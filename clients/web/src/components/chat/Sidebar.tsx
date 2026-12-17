@@ -17,6 +17,8 @@ export interface SidebarProps {
   users: Record<string, ChatUser>;
   currentUser: ChatUser;
   activeRoomId: string | null;
+  /** Target room currently loading (preview fetch simulation); shows a pending row. */
+  pendingRoomId?: string | null;
   connectedVoiceRoomId: string | null;
   voiceParticipants: Record<string, ChatVoiceParticipant[]>;
   threadCount: number;
@@ -46,6 +48,17 @@ const ActiveBar = () => (
   <span class="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent)]" aria-hidden="true" />
 );
 
+/** Tiny pending indicator shown in place of unread/mention badges while a room loads. */
+const PendingIndicator = () => (
+  <span
+    aria-hidden="true"
+    class="ml-auto inline-flex h-3 min-w-3 shrink-0 items-center justify-center text-[11px] leading-none text-[var(--accent-text)]"
+  >
+    <span class="room-pending-spinner block size-2.5 rounded-full border-[1.5px] border-current border-t-transparent" />
+    <span class="room-pending-dots hidden leading-none">…</span>
+  </span>
+);
+
 export const Sidebar = component$<SidebarProps>((props) => {
   const {
     onSelectRoom$,
@@ -57,37 +70,51 @@ export const Sidebar = component$<SidebarProps>((props) => {
   } = props;
   const collapsed = useSignal<Record<string, boolean>>({});
 
-  const rowClass = (active: boolean, unread: boolean) =>
+  const rowClass = (active: boolean, unread: boolean, pending = false) =>
     cx(
       rowBase,
       props.drawer && "min-h-10",
-      active
-        ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
-        : unread
-          ? "text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
-          : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
+      pending
+        ? "bg-[var(--surface-2)] font-medium text-[var(--text-secondary)]"
+        : active
+          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
+          : unread
+            ? "text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
+            : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
     );
 
   const renderRoom = (room: ChatRoom) => {
     if (room.kind === "voice") {
       const connected = props.connectedVoiceRoomId === room.id;
+      const pending = props.pendingRoomId === room.id;
       const participants = props.voiceParticipants[room.id] ?? [];
       return (
         <div key={room.id}>
           <button
             type="button"
             aria-current={connected ? "page" : undefined}
+            aria-busy={pending ? "true" : undefined}
+            data-room-pending={pending ? "true" : undefined}
             onClick$={() => onSelectRoom$(room.id)}
-            class={cx(rowClass(connected, (room.unread ?? 0) > 0), connected && "font-medium")}
+            class={cx(rowClass(connected, (room.unread ?? 0) > 0, pending), connected && !pending && "font-medium")}
           >
-            {connected && <ActiveBar />}
+            {connected && !pending && <ActiveBar />}
             <Icon
               name="volume-2"
               size={13}
-              class={cx("shrink-0", connected ? "text-[var(--accent-text)]" : "text-[var(--text-tertiary)]")}
+              class={cx(
+                "shrink-0",
+                pending
+                  ? "text-[var(--text-tertiary)]"
+                  : connected
+                    ? "text-[var(--accent-text)]"
+                    : "text-[var(--text-tertiary)]",
+              )}
             />
             <span class="min-w-0 flex-1 truncate">{room.name}</span>
-            {(room.mentions ?? 0) > 0 ? (
+            {pending ? (
+              <PendingIndicator />
+            ) : (room.mentions ?? 0) > 0 ? (
               <span class="ml-auto font-mono text-[10px] tabular-nums text-[var(--accent-text)]">{room.mentions}</span>
             ) : (room.unread ?? 0) > 0 ? (
               <span class="ml-auto size-1.5 rounded-full bg-[var(--accent)]" aria-label="Unread" />
@@ -122,16 +149,19 @@ export const Sidebar = component$<SidebarProps>((props) => {
       const peer = props.users[room.userId ?? ""];
       const name = peer?.name ?? room.name;
       const active = props.activeRoomId === room.id;
+      const pending = props.pendingRoomId === room.id;
       const unread = (room.unread ?? 0) > 0;
       return (
         <button
           key={room.id}
           type="button"
           aria-current={active ? "page" : undefined}
+          aria-busy={pending ? "true" : undefined}
+          data-room-pending={pending ? "true" : undefined}
           onClick$={() => onSelectRoom$(room.id)}
-          class={rowClass(active, unread)}
+          class={rowClass(active, unread, pending)}
         >
-          {active && <ActiveBar />}
+          {active && !pending && <ActiveBar />}
           <Avatar
             name={name}
             tone={peer?.tone}
@@ -140,7 +170,9 @@ export const Sidebar = component$<SidebarProps>((props) => {
             presenceRing="ring-[var(--surface-1)]"
           />
           <span class="min-w-0 flex-1 truncate">{name}</span>
-          {(room.mentions ?? 0) > 0 ? (
+          {pending ? (
+            <PendingIndicator />
+          ) : (room.mentions ?? 0) > 0 ? (
             <span class="ml-auto font-mono text-[10px] tabular-nums text-[var(--accent-text)]">{room.mentions}</span>
           ) : unread ? (
             <span class="ml-auto size-1.5 rounded-full bg-[var(--accent)]" aria-label="Unread" />
@@ -150,23 +182,35 @@ export const Sidebar = component$<SidebarProps>((props) => {
     }
 
     const active = props.activeRoomId === room.id;
+    const pending = props.pendingRoomId === room.id;
     const unread = (room.unread ?? 0) > 0;
     return (
       <button
         key={room.id}
         type="button"
         aria-current={active ? "page" : undefined}
+        aria-busy={pending ? "true" : undefined}
+        data-room-pending={pending ? "true" : undefined}
         onClick$={() => onSelectRoom$(room.id)}
-        class={cx(rowClass(active, unread), unread && "font-medium")}
+        class={cx(rowClass(active, unread, pending), unread && !pending && "font-medium")}
       >
-        {active && <ActiveBar />}
+        {active && !pending && <ActiveBar />}
         <Icon
           name={room.id === "announcements" ? "bell" : "hash"}
           size={13}
-          class={cx("shrink-0", active ? "text-[var(--accent-text)]" : "text-[var(--text-tertiary)]")}
+          class={cx(
+            "shrink-0",
+            pending
+              ? "text-[var(--text-tertiary)]"
+              : active
+                ? "text-[var(--accent-text)]"
+                : "text-[var(--text-tertiary)]",
+          )}
         />
         <span class="min-w-0 flex-1 truncate">{room.name}</span>
-        {(room.mentions ?? 0) > 0 ? (
+        {pending ? (
+          <PendingIndicator />
+        ) : (room.mentions ?? 0) > 0 ? (
           <span class="ml-auto font-mono text-[10px] tabular-nums text-[var(--accent-text)]">{room.mentions}</span>
         ) : unread ? (
           <span class="ml-auto size-1.5 rounded-full bg-[var(--accent)]" aria-label="Unread" />
@@ -287,7 +331,11 @@ export const Sidebar = component$<SidebarProps>((props) => {
       </nav>
 
       {/* Channels */}
-      <div class="mt-1.5 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-2">
+      <div
+        class="mt-1.5 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-2"
+        data-channel-list="true"
+        aria-busy={props.pendingRoomId ? "true" : undefined}
+      >
         {props.categories.map((cat) => {
           const isCollapsed = !!collapsed.value[cat.id];
           return (

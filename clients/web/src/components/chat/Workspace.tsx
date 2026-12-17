@@ -14,6 +14,7 @@ import { Composer } from "./Composer";
 import { EmptyStateView, type EmptyStateRoom } from "./EmptyStateView";
 import { MessageList } from "./MessageList";
 import { buildSeed } from "./mockView";
+import { ROOM_LOAD_MS, isRoomPrefetched } from "~/lib/room-load";
 import { SearchOverlay } from "./SearchOverlay";
 import {
   SETTINGS_DEFAULT_SECTION,
@@ -74,9 +75,10 @@ function cloneUser(u: ChatUser): ChatUser {
   return { ...u };
 }
 
-const SEED = buildSeed();
-
 export const Workspace = component$<WorkspaceProps>((props) => {
+  // Built inside the component so Qwik's chunk cycle never evaluates the mock
+  // seed at module-init time before the data chunk has initialized.
+  const SEED = buildSeed();
   const live = props.template === undefined;
   const roomList = SEED.rooms;
   const workspaceList = SEED.workspaces;
@@ -109,6 +111,10 @@ export const Workspace = component$<WorkspaceProps>((props) => {
 
   const activeWorkspaceId = useSignal(workspaceList[0]?.id ?? "chat");
   const activeRoomId = useSignal<string | null>(initialActiveRoomId);
+  /** Target of an in-flight preview room load (channel row pending + main aria-busy). */
+  const pendingRoomId = useSignal<string | null>(null);
+  const roomLoadTimer = useSignal<number | null>(null);
+  const navWarm = useSignal(false);
   const connectedVoiceRoomId = useSignal<string | null>(
     initialVoiceRoomId ?? (props.template === "voice" ? initialActiveRoomId : null),
   );
@@ -359,6 +365,41 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     cleanup(() => window.removeEventListener("popstate", onPopState));
   });
 
+  // Clear any in-flight preview room-load timer when the workspace unmounts.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    cleanup(() => {
+      if (roomLoadTimer.value !== null) {
+        window.clearTimeout(roomLoadTimer.value);
+        roomLoadTimer.value = null;
+      }
+    });
+  });
+
+  // Warm the workspace's reactive render chunk during idle so the very first
+  // channel click paints its pending row immediately instead of paying Qwik's
+  // first-resume fetch. The attribute is inert (no layout/visual change).
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    if (!isBrowser) return;
+    const warm = () => {
+      navWarm.value = true;
+    };
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(warm, { timeout: 300 });
+    } else {
+      timeoutId = window.setTimeout(warm, 80);
+    }
+    cleanup(() => {
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    });
+  });
+
   /* ---------------- actions ---------------- */
 
   const clearReply = $(() => {
@@ -489,6 +530,11 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   });
 
   const selectThread = $((parentId: string) => {
+    if (roomLoadTimer.value !== null) {
+      window.clearTimeout(roomLoadTimer.value);
+      roomLoadTimer.value = null;
+    }
+    pendingRoomId.value = null;
     const thread = threadsStore.find((t) => t.parentId === parentId);
     if (thread) {
       activeRoomId.value = thread.roomId;
@@ -582,7 +628,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     };
   });
 
-  const selectRoom = $((roomId: string) => {
+  const commitRoom = $((roomId: string) => {
     const room = roomList.find((r) => r.id === roomId);
     if (!room) return;
     activeRoomId.value = room.id;
@@ -590,9 +636,53 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     replyTarget.value = null;
     replyTargetId.value = null;
     if (room.kind === "voice") connectedVoiceRoomId.value = room.id;
+    if (sidebarOpen.value) sidebarOpen.value = false;
+  });
+
+  const cancelRoomLoad = $(() => {
+    if (roomLoadTimer.value !== null) {
+      window.clearTimeout(roomLoadTimer.value);
+      roomLoadTimer.value = null;
+    }
+    pendingRoomId.value = null;
+  });
+
+  const selectRoom = $((roomId: string) => {
+    const room = roomList.find((r) => r.id === roomId);
+    if (!room) return;
+    const targetId = room.id;
+    // Clicking the room already open never shows a loader.
+    if (targetId === activeRoomId.value) {
+      if (roomLoadTimer.value !== null) {
+        window.clearTimeout(roomLoadTimer.value);
+        roomLoadTimer.value = null;
+      }
+      pendingRoomId.value = null;
+      commitRoom(targetId);
+      return;
+    }
+    // Rapid clicks cancel the previous timer; only the latest target commits.
+    if (roomLoadTimer.value !== null) {
+      window.clearTimeout(roomLoadTimer.value);
+      roomLoadTimer.value = null;
+    }
+    pendingRoomId.value = targetId;
+    // Preview simulates the fetch (~200ms). Future hover/focus prefetch can
+    // call `markRoomPrefetched(id)` so ready rooms switch instantly.
+    if (isRoomPrefetched(targetId)) {
+      pendingRoomId.value = null;
+      commitRoom(targetId);
+      return;
+    }
+    roomLoadTimer.value = window.setTimeout(() => {
+      roomLoadTimer.value = null;
+      pendingRoomId.value = null;
+      commitRoom(targetId);
+    }, ROOM_LOAD_MS);
   });
 
   const leaveVoice = $(() => {
+    cancelRoomLoad();
     const leftId = connectedVoiceRoomId.value;
     connectedVoiceRoomId.value = null;
     if (leftId && activeRoomId.value === leftId) activeRoomId.value = designRoom?.id ?? null;
@@ -646,14 +736,42 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   });
 
   const selectSearchResult = $((result: ChatSearchResultView) => {
-    activeRoomId.value = result.roomId;
-    activeThreadParentId.value = null;
-    threadOpen.value = false;
-    replyTarget.value = null;
-    replyTargetId.value = null;
-    searchOpen.value = false;
+    const target = roomList.find((r) => r.id === result.roomId);
     const author = usersStore[result.authorId]?.name ?? "Unknown member";
-    toastMessage.value = `Jumped to ${result.roomLabel} · ${author}`;
+    const toast = `Jumped to ${result.roomLabel} · ${author}`;
+    searchOpen.value = false;
+    threadOpen.value = false;
+    if (!target) return;
+    const targetId = target.id;
+    const finishJump = () => {
+      activeRoomId.value = targetId;
+      activeThreadParentId.value = null;
+      replyTarget.value = null;
+      replyTargetId.value = null;
+      if (target.kind === "voice") connectedVoiceRoomId.value = targetId;
+      if (sidebarOpen.value) sidebarOpen.value = false;
+      toastMessage.value = toast;
+    };
+    if (roomLoadTimer.value !== null) {
+      window.clearTimeout(roomLoadTimer.value);
+      roomLoadTimer.value = null;
+    }
+    if (targetId === activeRoomId.value) {
+      pendingRoomId.value = null;
+      finishJump();
+      return;
+    }
+    pendingRoomId.value = targetId;
+    if (isRoomPrefetched(targetId)) {
+      pendingRoomId.value = null;
+      finishJump();
+      return;
+    }
+    roomLoadTimer.value = window.setTimeout(() => {
+      roomLoadTimer.value = null;
+      pendingRoomId.value = null;
+      finishJump();
+    }, ROOM_LOAD_MS);
   });
 
   const selectWorkspace = $((id: string) => {
@@ -673,7 +791,8 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   });
 
   const selectFromSidebar = $((roomId: string) => {
-    sidebarOpen.value = false;
+    // Keep the drawer open through the brief pending state so the tapped row's
+    // spinner is visible; commitRoom closes the drawer when the room opens.
     selectRoom(roomId);
   });
 
@@ -704,6 +823,14 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   /* ---------------- render ---------------- */
 
   const room = activeRoom.value;
+  const pendingRoom = pendingRoomId.value
+    ? (roomList.find((r) => r.id === pendingRoomId.value) ?? null)
+    : null;
+  const pendingRoomLabel = pendingRoom
+    ? pendingRoom.kind === "dm"
+      ? `@${pendingRoom.name}`
+      : `#${pendingRoom.name}`
+    : "";
   const voiceRoom = connectedVoiceRoom.value;
   const showVoice = inVoice.value && voiceRoom !== null;
   const threadPanelOpen = threadOpen.value && room !== null && !showVoice;
@@ -711,6 +838,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
 
   return (
     <div class="relative flex h-full min-h-0 w-full overflow-hidden bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
+      {navWarm.value ? <span hidden data-nav-ready="true" /> : null}
       {/* Persistent chrome: desktop / tablet. Below md the sidebar becomes an off-canvas drawer. */}
       <div class="hidden h-full shrink-0 md:flex">
         <WorkspaceRail
@@ -727,6 +855,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
           users={usersView.value}
           currentUser={currentUser.value}
           activeRoomId={activeRoomId.value}
+          pendingRoomId={pendingRoomId.value}
           connectedVoiceRoomId={connectedVoiceRoomId.value}
           voiceParticipants={voiceParticipants.value}
           threadCount={threadsView.value.length}
@@ -748,11 +877,32 @@ export const Workspace = component$<WorkspaceProps>((props) => {
 
       <main
         class="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        aria-busy={pendingRoomId.value ? "true" : undefined}
+        data-pending-room={pendingRoomId.value ?? undefined}
         style={{
           backgroundImage:
             "radial-gradient(1100px 520px at 84% -14%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 68%), radial-gradient(760px 460px at 0% 112%, color-mix(in oklab, var(--accent-2) 12%, transparent), transparent 72%)",
         }}
       >
+        {pendingRoomId.value ? (
+          <div
+            role="status"
+            aria-live="polite"
+            data-room-loading-cue="true"
+            class="pointer-events-none absolute left-1/2 top-[calc(var(--header-h)+10px)] z-40 -translate-x-1/2"
+          >
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-1)]">
+              <span
+                aria-hidden="true"
+                class="inline-flex h-3 min-w-3 shrink-0 items-center justify-center text-[var(--accent-text)]"
+              >
+                <span class="room-pending-spinner block size-2.5 rounded-full border-[1.5px] border-current border-t-transparent" />
+                <span class="room-pending-dots hidden leading-none">…</span>
+              </span>
+              <span>Loading {pendingRoomLabel}</span>
+            </span>
+          </div>
+        ) : null}
         {showVoice && voiceRoom ? (
           <VoiceStage
             roomName={voiceRoom.name}
@@ -892,6 +1042,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
               users={usersView.value}
               currentUser={currentUser.value}
               activeRoomId={activeRoomId.value}
+              pendingRoomId={pendingRoomId.value}
               connectedVoiceRoomId={connectedVoiceRoomId.value}
               voiceParticipants={voiceParticipants.value}
               threadCount={threadsView.value.length}

@@ -579,6 +579,36 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
   animation: ui-drawer-in 180ms ease-out both;
 }
 
+/* Channel-switch pending indicator: lightweight border ring while a room is
+ * loading; static ellipsis under reduced-motion (OS or app setting). */
+@keyframes room-pending-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.room-pending-spinner {
+  animation: room-pending-spin 720ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-pending-spinner {
+    display: none;
+  }
+
+  .room-pending-dots {
+    display: inline;
+  }
+}
+
+html[data-motion="reduced"] .room-pending-spinner {
+  display: none;
+}
+
+html[data-motion="reduced"] .room-pending-dots {
+  display: inline;
+}
+
 /* Theme / preset switches cross-fade through the View Transitions API. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -7,6 +7,8 @@ export interface PreviewRuntimeModule {
   PREVIEW_BOOT_SCRIPT: string;
   /** Preview-only root side effects; renders nothing in production. */
   PreviewRuntime: PreviewRuntimeComponent;
+  /** Route documents to warm after load/idle (preview adds lab/cursor/templates). */
+  PREFETCH_PATHS: readonly string[];
 }
 
 /**
@@ -15,3 +17,4 @@ export interface PreviewRuntimeModule {
  */
 export declare const PREVIEW_BOOT_SCRIPT: string;
 export declare const PreviewRuntime: PreviewRuntimeComponent;
+export declare const PREFETCH_PATHS: readonly string[];

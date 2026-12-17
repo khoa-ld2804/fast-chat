@@ -79,7 +79,9 @@ const PreviewRuntimeImpl = component$(() => (
 const impl = {
   PREVIEW_BOOT_SCRIPT: BOOT_THEME,
   PreviewRuntime: PreviewRuntimeImpl,
+  PREFETCH_PATHS: ["/", "/docs/", "/design/", "/templates/", "/cursors/"] as const,
 } satisfies PreviewRuntimeModule;
 
 export const PREVIEW_BOOT_SCRIPT = impl.PREVIEW_BOOT_SCRIPT;
 export const PreviewRuntime = impl.PreviewRuntime;
+export const PREFETCH_PATHS = impl.PREFETCH_PATHS;

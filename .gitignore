@@ -5,6 +5,7 @@ node_modules/
 dist/
 server/
 lib/
+!clients/web/src/lib/
 lib-types/
 tmp/
 *.tsbuildinfo

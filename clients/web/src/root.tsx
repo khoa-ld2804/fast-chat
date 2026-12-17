@@ -7,7 +7,9 @@ import {
   useLocation,
   useQwikRouter,
 } from "@qwik.dev/router";
-import { PREVIEW_BOOT_SCRIPT, PreviewRuntime } from "~/preview-runtime";
+import { PREVIEW_BOOT_SCRIPT, PREFETCH_PATHS, PreviewRuntime } from "~/preview-runtime";
+import { RoutePrefetch } from "~/components/RoutePrefetch";
+import { SPECULATION_RULES } from "~/lib/route-prefetch";
 
 import "./global.css";
 
@@ -41,6 +43,7 @@ export default component$(() => {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script dangerouslySetInnerHTML={PREVIEW_BOOT_SCRIPT} />
+        <script type="speculationrules" dangerouslySetInnerHTML={SPECULATION_RULES} />
 
         <HeadFallback />
         <DocumentHeadTags />
@@ -50,6 +53,7 @@ export default component$(() => {
       <body class="bg-surface-0 text-text-primary font-sans antialiased min-h-dvh">
         <PreviewRuntime />
         <OverlayScrollbars />
+        <RoutePrefetch paths={PREFETCH_PATHS} />
         <RouterOutlet />
       </body>
     </>

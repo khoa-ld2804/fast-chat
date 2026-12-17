@@ -6,7 +6,12 @@ Qwik 2 RC + Qwik Router (SSR) + Tailwind CSS 4. Editorial PC chat preview, Disco
 pnpm install
 pnpm dev      # http://localhost:5173 (binds 0.0.0.0; tailnet allowed hosts configured)
 pnpm build    # tsc + lint + client/preview builds
+pnpm build:preview  # preview-only entry points (VITE_CHAT_PREVIEW=1)
 ```
+
+## Built preview hosting & prefetch
+- **LAN host.** The built preview (`pnpm build:preview`) is served on `0.0.0.0:5173` with `vite preview` as the SSR upstream on `127.0.0.1:4173`. A lightweight Node HTTP front adds Brotli (preferred) / gzip for compressible text responses ≥512 B with `Vary: Accept-Encoding`, `Cache-Control: public, max-age=31536000, immutable` for hashed `/build/*`, `/assets/*` and `/cursors/*`, `max-age=86400` for `/fonts/*`, `no-cache` + `ETag`/`304` for SSR HTML, and `no-store` for non-200 responses. While the preview occupies `5173`, run dev on `0.0.0.0:5174`: `pnpm exec vite --mode ssr --host 0.0.0.0 --port 5174 --strictPort`.
+- **Native-anchor prefetch.** Routes keep plain SSR `<a>` anchors (no Qwik `Link` interception). `RoutePrefetch` (`src/components/RoutePrefetch.tsx` → `src/lib/route-prefetch.ts`) warms the current route list after load/idle with `<link rel="prefetch" as="document" data-route-prefetch="true">` (preview: `/`, `/docs/`, `/design/`, `/templates/`, `/cursors/`; production stub: `/`, `/docs/`), prefetches on hover/focus/touch intent, dedupes by path+search, and skips same-page, external, download, new-tab, `data-no-prefetch` and `Save-Data`. Root head also emits conservative Speculation Rules (`href_matches: "/*"`). Verified at 1440×900 on localhost and LAN: hover adds one document prefetch link, native click navigates, no console/page errors or failed requests; existing settings (130), channel-loading (49) and docs-nav (35) suites pass.
 
 ## Routes
 - `/` — live PC chat workspace (mock data, local interactions: rooms, sending, replies, reactions, threads, right-side channel details/config panel with topic editing, members filter, notifications, link copy, ⌘K search, voice stage, settings)
