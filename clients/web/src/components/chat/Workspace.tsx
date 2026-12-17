@@ -1,0 +1,868 @@
+import { $, component$, useComputed$, useOnDocument, useSignal, useStore } from "@qwik.dev/core";
+import { ChannelPanel, type ChannelNotifyMode } from "./ChannelPanel";
+import { ChatHeader } from "./ChatHeader";
+import { Composer } from "./Composer";
+import { EmptyStateView, type EmptyStateRoom } from "./EmptyStateView";
+import { MessageList } from "./MessageList";
+import { buildSeed } from "./mockView";
+import { SearchOverlay } from "./SearchOverlay";
+import { SettingsDialog } from "./SettingsDialog";
+import { Sidebar } from "./Sidebar";
+import { ThreadPanel } from "./ThreadPanel";
+import { VoiceStage } from "./VoiceStage";
+import { WorkspaceRail } from "./WorkspaceRail";
+import {
+  Toast,
+  clockNow,
+  type ChatAttachment,
+  type ChatMessage,
+  type ChatReplyRef,
+  type ChatRoom,
+  type ChatSearchResultView,
+  type ChatThreadSummaryView,
+  type ChatUser,
+  type ChatVoiceParticipant,
+  type SearchScope,
+} from "./primitives";
+
+export type WorkspaceTemplate = "chat" | "threads" | "search" | "voice" | "empty" | "settings";
+
+export interface WorkspaceProps {
+  /** Gallery previews pass a template; the live `/` route leaves it unset. */
+  template?: WorkspaceTemplate;
+  initialRoomId?: string | null;
+  initialThreadOpen?: boolean;
+  initialThreadParentId?: string;
+  initialSearchOpen?: boolean;
+  initialVoice?: boolean | string;
+  initialSettingsOpen?: boolean;
+  initialToast?: string;
+}
+
+const DEFAULT_SEARCH = "design tokens";
+
+function cloneMessage(m: ChatMessage): ChatMessage {
+  return {
+    ...m,
+    replyTo: m.replyTo ? { ...m.replyTo } : null,
+    attachments: m.attachments?.map((a) => ({ ...a })),
+    reactions: m.reactions?.map((r) => ({ ...r })),
+    thread: m.thread
+      ? {
+          ...m.thread,
+          participantIds: m.thread.participantIds ? [...m.thread.participantIds] : undefined,
+        }
+      : null,
+  };
+}
+
+function cloneUser(u: ChatUser): ChatUser {
+  return { ...u };
+}
+
+const SEED = buildSeed();
+
+export const Workspace = component$<WorkspaceProps>((props) => {
+  const live = props.template === undefined;
+  const roomList = SEED.rooms;
+  const workspaceList = SEED.workspaces;
+  const voiceMemberIds = SEED.voiceMembers;
+  const meId = SEED.currentUser.id;
+  const meFallback = SEED.currentUser;
+  const workspaceNameFallback = SEED.workspaceName;
+
+  const designRoom = roomList.find((r) => r.id === "design") ?? roomList[0];
+  const firstVoiceRoom = roomList.find((r) => r.kind === "voice");
+  const mayaDmRoom = roomList.find((r) => r.kind === "dm" && r.userId === "maya") ?? roomList.find((r) => r.kind === "dm");
+
+  const initialVoiceRoomId =
+    typeof props.initialVoice === "string"
+      ? props.initialVoice
+      : props.initialVoice
+        ? (firstVoiceRoom?.id ?? null)
+        : null;
+
+  const initialActiveRoomId: string | null =
+    props.initialRoomId !== undefined
+      ? props.initialRoomId
+      : props.template === "empty"
+        ? null
+        : props.template === "voice"
+          ? (initialVoiceRoomId ?? firstVoiceRoom?.id ?? designRoom?.id ?? null)
+          : (designRoom?.id ?? null);
+
+  /* ---------------- reactive state ---------------- */
+
+  const activeWorkspaceId = useSignal(workspaceList[0]?.id ?? "chat");
+  const activeRoomId = useSignal<string | null>(initialActiveRoomId);
+  const connectedVoiceRoomId = useSignal<string | null>(
+    initialVoiceRoomId ?? (props.template === "voice" ? initialActiveRoomId : null),
+  );
+  const wantsThreads = !!props.initialThreadOpen || props.template === "threads";
+  const threadOpen = useSignal(wantsThreads);
+  const activeThreadParentId = useSignal<string | null>(
+    wantsThreads || props.initialThreadParentId
+      ? (props.initialThreadParentId ?? SEED.primaryThreadParentId)
+      : null,
+  );
+  const searchOpen = useSignal(!!props.initialSearchOpen || props.template === "search");
+  const searchQuery = useSignal(DEFAULT_SEARCH);
+  const searchScope = useSignal<SearchScope>("all");
+  const settingsOpen = useSignal(!!props.initialSettingsOpen || props.template === "settings");
+  const detailsOpen = useSignal(false);
+  const sidebarOpen = useSignal(false);
+  const roomOverrides = useStore<Record<string, { topic?: string; notify?: ChannelNotifyMode }>>({});
+  const micMuted = useSignal(false);
+  const deafened = useSignal(false);
+  const replyTarget = useSignal<ChatReplyRef | null>(null);
+  const replyTargetId = useSignal<string | null>(null);
+  const toastMessage = useSignal<string | null>(props.initialToast ?? null);
+
+  const messagesStore = useStore<Record<string, ChatMessage[]>>(() => {
+    const copy: Record<string, ChatMessage[]> = {};
+    for (const [rid, list] of Object.entries(SEED.messages)) copy[rid] = list.map(cloneMessage);
+    return copy;
+  });
+  const repliesStore = useStore<Record<string, ChatMessage[]>>(() => {
+    const copy: Record<string, ChatMessage[]> = {};
+    for (const [pid, list] of Object.entries(SEED.threadReplies)) copy[pid] = list.map(cloneMessage);
+    return copy;
+  });
+  const threadsStore = useStore<ChatThreadSummaryView[]>(() => SEED.threads.map((t) => ({ ...t })));
+  const usersStore = useStore<Record<string, ChatUser>>(() => {
+    const copy: Record<string, ChatUser> = {};
+    for (const [id, u] of Object.entries(SEED.users)) copy[id] = cloneUser(u);
+    return copy;
+  });
+
+  /* ---------------- derived view data ---------------- */
+
+  const usersView = useComputed$<Record<string, ChatUser>>(() => {
+    const out: Record<string, ChatUser> = {};
+    for (const id of Object.keys(usersStore)) out[id] = cloneUser(usersStore[id]);
+    return out;
+  });
+
+  const currentUser = useComputed$<ChatUser>(() =>
+    cloneUser(usersStore[meId] ?? meFallback),
+  );
+
+  const activeWorkspaceName = useComputed$(() => {
+    const ws = workspaceList.find((w) => w.id === activeWorkspaceId.value);
+    return ws?.name ?? workspaceNameFallback;
+  });
+
+  const activeRoom = useComputed$<ChatRoom | null>(() => {
+    const id = activeRoomId.value;
+    const room = id ? roomList.find((r) => r.id === id) : undefined;
+    if (!room) return null;
+    const override = roomOverrides[room.id];
+    return {
+      ...room,
+      topic: override?.topic ?? room.topic,
+      muted: override?.notify ? override.notify === "none" : room.muted,
+    };
+  });
+
+  const activeRoomNotify = useComputed$<ChannelNotifyMode>(() => {
+    const id = activeRoomId.value;
+    if (!id) return "all";
+    const override = roomOverrides[id];
+    if (override?.notify) return override.notify;
+    const room = roomList.find((r) => r.id === id);
+    return room?.muted ? "none" : "all";
+  });
+
+  const activeRoomMembers = useComputed$<ChatUser[]>(() => {
+    const room = activeRoom.value;
+    if (!room) return [];
+    const ids =
+      room.memberIds && room.memberIds.length > 0
+        ? room.memberIds
+        : room.userId
+          ? [meId, room.userId]
+          : Object.keys(usersStore);
+    const out: ChatUser[] = [];
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const user = usersStore[id];
+      if (user) out.push(cloneUser(user));
+    }
+    return out;
+  });
+
+  const connectedVoiceRoom = useComputed$<ChatRoom | null>(() => {
+    const id = connectedVoiceRoomId.value;
+    return id ? (roomList.find((r) => r.kind === "voice" && r.id === id) ?? null) : null;
+  });
+
+  const voiceParticipants = useComputed$<Record<string, ChatVoiceParticipant[]>>(() => {
+    const out: Record<string, ChatVoiceParticipant[]> = {};
+    for (const [rid, ids] of Object.entries(voiceMemberIds)) {
+      const list: ChatVoiceParticipant[] = [];
+      for (const uid of ids) {
+        const user = usersStore[uid];
+        if (!user) continue;
+        list.push({
+          user: cloneUser(user),
+          muted: uid === meId ? micMuted.value : false,
+        });
+      }
+      out[rid] = list;
+    }
+    return out;
+  });
+
+  const activeMessages = useComputed$<ChatMessage[]>(() => {
+    const id = activeRoomId.value;
+    return id ? (messagesStore[id] ?? []).map(cloneMessage) : [];
+  });
+
+  const voiceMessages = useComputed$<ChatMessage[]>(() => {
+    const id = connectedVoiceRoomId.value;
+    return id ? (messagesStore[id] ?? []).map(cloneMessage) : [];
+  });
+
+  const threadsView = useComputed$<ChatThreadSummaryView[]>(() => threadsStore.map((t) => ({ ...t })));
+
+  const activeParentMessage = useComputed$<ChatMessage | null>(() => {
+    const pid = activeThreadParentId.value;
+    if (!pid) return null;
+    for (const id of Object.keys(messagesStore)) {
+      const found = messagesStore[id].find((m) => m.id === pid);
+      if (found) return cloneMessage(found);
+    }
+    return null;
+  });
+
+  const activeReplies = useComputed$<ChatMessage[]>(() => {
+    const pid = activeThreadParentId.value;
+    return pid ? (repliesStore[pid] ?? []).map(cloneMessage) : [];
+  });
+
+  const inVoice = useComputed$(
+    () => connectedVoiceRoomId.value !== null && activeRoomId.value === connectedVoiceRoomId.value,
+  );
+
+  const recentRooms: EmptyStateRoom[] = roomList
+    .filter((r) => ["design", "engineering", "general", "dm-maya"].includes(r.id))
+    .slice(0, 4)
+    .map((r) => ({ id: r.id, name: r.name, kind: r.kind, unread: r.unread }));
+  if (recentRooms.length === 0) {
+    roomList.slice(0, 4).forEach((r) => recentRooms.push({ id: r.id, name: r.name, kind: r.kind, unread: r.unread }));
+  }
+
+  /* ---------------- global keyboard shortcuts (live only) ---------------- */
+
+  useOnDocument(
+    "keydown",
+    $((e) => {
+      if (!live) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (settingsOpen.value) return;
+        if (searchOpen.value) {
+          searchOpen.value = false;
+        } else {
+          searchQuery.value = DEFAULT_SEARCH;
+          searchScope.value = "all";
+          searchOpen.value = true;
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        if (sidebarOpen.value) {
+          sidebarOpen.value = false;
+        } else if (settingsOpen.value) {
+          settingsOpen.value = false;
+        } else if (searchOpen.value) {
+          searchOpen.value = false;
+        } else if (detailsOpen.value) {
+          detailsOpen.value = false;
+        } else if (threadOpen.value) {
+          threadOpen.value = false;
+        } else if (replyTarget.value) {
+          replyTarget.value = null;
+          replyTargetId.value = null;
+        }
+      }
+    }),
+  );
+
+  /* ---------------- actions ---------------- */
+
+  const clearReply = $(() => {
+    replyTarget.value = null;
+    replyTargetId.value = null;
+  });
+
+  const sendMessage = $((roomId: string, text: string, attachment?: ChatAttachment) => {
+    const me = usersStore[meId] ?? meFallback;
+    const replyId = replyTargetId.value;
+    const ref = replyTarget.value;
+    const message: ChatMessage = {
+      id: `m-local-${Date.now().toString(36)}`,
+      authorId: me.id,
+      time: clockNow(),
+      day: "Today",
+      text,
+      replyTo: replyId && ref ? { author: ref.author, text: ref.text } : null,
+      attachments: attachment ? [attachment] : undefined,
+    };
+    messagesStore[roomId] = [...(messagesStore[roomId] ?? []), message];
+    replyTarget.value = null;
+    replyTargetId.value = null;
+  });
+
+  const toggleReaction = $((messageId: string, emoji: string) => {
+    const toggle = (msg: ChatMessage) => {
+      const reactions = (msg.reactions ?? []).map((r) => ({ ...r }));
+      const existing = reactions.find((r) => r.emoji === emoji);
+      if (!existing) {
+        reactions.push({ emoji, count: 1, mine: true });
+      } else if (existing.mine) {
+        existing.count -= 1;
+        existing.mine = false;
+        if (existing.count <= 0) reactions.splice(reactions.indexOf(existing), 1);
+      } else {
+        existing.count += 1;
+        existing.mine = true;
+      }
+      msg.reactions = reactions;
+    };
+    for (const rid of Object.keys(messagesStore)) {
+      const index = messagesStore[rid].findIndex((m) => m.id === messageId);
+      if (index >= 0) {
+        toggle(messagesStore[rid][index]);
+        return;
+      }
+    }
+    for (const pid of Object.keys(repliesStore)) {
+      const index = repliesStore[pid].findIndex((m) => m.id === messageId);
+      if (index >= 0) {
+        toggle(repliesStore[pid][index]);
+        return;
+      }
+    }
+  });
+
+  const openThread = $((messageId: string) => {
+    activeThreadParentId.value = messageId;
+    threadOpen.value = true;
+    detailsOpen.value = false;
+    const idx = threadsStore.findIndex((t) => t.parentId === messageId);
+    if (idx >= 0 && threadsStore[idx].unread) threadsStore[idx].unread = false;
+  });
+
+  const showThreadList = $(() => {
+    activeThreadParentId.value = null;
+    threadOpen.value = true;
+    detailsOpen.value = false;
+  });
+
+  const closeThreads = $(() => {
+    threadOpen.value = false;
+  });
+
+  const toggleThreads = $(() => {
+    if (threadOpen.value) {
+      threadOpen.value = false;
+    } else {
+      activeThreadParentId.value = null;
+      threadOpen.value = true;
+      detailsOpen.value = false;
+    }
+  });
+
+  const toggleDetails = $(() => {
+    detailsOpen.value = !detailsOpen.value;
+    if (detailsOpen.value) threadOpen.value = false;
+  });
+
+  const saveRoomTopic = $((topic: string) => {
+    const id = activeRoomId.value;
+    if (!id) return;
+    roomOverrides[id] = { ...roomOverrides[id], topic };
+    toastMessage.value = topic ? "Channel topic updated" : "Channel topic cleared";
+  });
+
+  const setRoomNotify = $((mode: ChannelNotifyMode) => {
+    const id = activeRoomId.value;
+    if (!id) return;
+    roomOverrides[id] = { ...roomOverrides[id], notify: mode };
+    const room = roomList.find((r) => r.id === id);
+    if (mode === "none") {
+      toastMessage.value = room?.kind === "dm" ? "Conversation muted" : "Channel muted";
+    } else if (mode === "mentions") {
+      toastMessage.value = "Only mentions will notify";
+    } else {
+      toastMessage.value = "All messages will notify";
+    }
+  });
+
+  const copyChannelLink = $(() => {
+    const room = activeRoom.value;
+    if (!room) return;
+    const link = `${window.location.origin}${window.location.pathname}#${room.id}`;
+    if (navigator.clipboard) void navigator.clipboard.writeText(link).catch(() => undefined);
+    toastMessage.value = "Link copied to clipboard";
+  });
+
+  const leaveChannel = $(() => {
+    const room = activeRoom.value;
+    if (!room) return;
+    detailsOpen.value = false;
+    toastMessage.value =
+      room.kind === "dm"
+        ? "Conversation closed — preview only"
+        : `Left #${room.name} — preview only`;
+  });
+
+  const selectThread = $((parentId: string) => {
+    const thread = threadsStore.find((t) => t.parentId === parentId);
+    if (thread) {
+      activeRoomId.value = thread.roomId;
+      replyTarget.value = null;
+      replyTargetId.value = null;
+    }
+    activeThreadParentId.value = parentId;
+    threadOpen.value = true;
+    if (thread?.unread) thread.unread = false;
+  });
+
+  const sendReply = $((parentId: string, text: string) => {
+    const me = usersStore[meId] ?? meFallback;
+    const existingReplies = repliesStore[parentId] ?? [];
+    const reply: ChatMessage = {
+      id: `m-thread-local-${Date.now().toString(36)}`,
+      authorId: me.id,
+      time: clockNow(),
+      day: "Today",
+      text,
+    };
+    repliesStore[parentId] = [...existingReplies, reply];
+
+    let parent: ChatMessage | undefined;
+    let parentRoomId = activeRoomId.value ?? designRoom?.id ?? "design";
+    for (const rid of Object.keys(messagesStore)) {
+      const found = messagesStore[rid].find((m) => m.id === parentId);
+      if (found) {
+        parent = found;
+        parentRoomId = rid;
+        break;
+      }
+    }
+    if (parent) {
+      parent.thread = {
+        count: existingReplies.length + 1,
+        lastAt: reply.time,
+        unread: false,
+        participantIds: [parent.authorId, me.id],
+      };
+    } else {
+      const list = messagesStore[parentRoomId] ?? [];
+      const summary = threadsStore.find((t) => t.parentId === parentId);
+      messagesStore[parentRoomId] = [
+        ...list,
+        {
+          id: parentId,
+          authorId: summary?.authorId ?? me.id,
+          time: summary?.lastAt ?? reply.time,
+          day: "Today",
+          text: summary?.title ?? "Thread started from the gallery",
+          thread: { count: existingReplies.length + 1, lastAt: reply.time, unread: false },
+        },
+      ];
+    }
+
+    const idx = threadsStore.findIndex((t) => t.parentId === parentId);
+    const room = roomList.find((r) => r.id === parentRoomId);
+    if (idx >= 0) {
+      threadsStore[idx].count = existingReplies.length + 1;
+      threadsStore[idx].lastAt = reply.time;
+      threadsStore[idx].lastReplyAuthorId = me.id;
+      threadsStore[idx].snippet = text;
+      threadsStore[idx].unread = false;
+    } else {
+      threadsStore.push({
+        id: `thread-local-${Date.now().toString(36)}`,
+        parentId,
+        roomId: parentRoomId,
+        roomName: room?.name ?? parentRoomId,
+        title: "New thread",
+        authorId: parent?.authorId ?? me.id,
+        lastReplyAuthorId: me.id,
+        count: 1,
+        lastAt: reply.time,
+        unread: false,
+        snippet: text,
+      });
+    }
+  });
+
+  const setReply = $((messageId: string) => {
+    const roomId = activeRoomId.value;
+    if (!roomId) return;
+    const msg = messagesStore[roomId]?.find((m) => m.id === messageId);
+    if (!msg) return;
+    replyTargetId.value = messageId;
+    replyTarget.value = {
+      author: usersStore[msg.authorId]?.name ?? "Unknown member",
+      text: msg.text,
+    };
+  });
+
+  const selectRoom = $((roomId: string) => {
+    const room = roomList.find((r) => r.id === roomId);
+    if (!room) return;
+    activeRoomId.value = room.id;
+    activeThreadParentId.value = null;
+    replyTarget.value = null;
+    replyTargetId.value = null;
+    if (room.kind === "voice") connectedVoiceRoomId.value = room.id;
+  });
+
+  const leaveVoice = $(() => {
+    const leftId = connectedVoiceRoomId.value;
+    connectedVoiceRoomId.value = null;
+    if (leftId && activeRoomId.value === leftId) activeRoomId.value = designRoom?.id ?? null;
+    toastMessage.value = "Left the voice room";
+  });
+
+  const toggleMic = $(() => {
+    micMuted.value = !micMuted.value;
+    toastMessage.value = micMuted.value ? "Microphone muted" : "Microphone on";
+  });
+
+  const toggleDeafen = $(() => {
+    deafened.value = !deafened.value;
+    toastMessage.value = deafened.value ? "Audio deafened" : "Audio restored";
+  });
+
+  const openSettings = $(() => {
+    settingsOpen.value = true;
+    searchOpen.value = false;
+  });
+
+  const saveSettings = $((name: string) => {
+    const me = usersStore[meId];
+    if (me) me.name = name;
+    settingsOpen.value = false;
+    toastMessage.value = "Settings saved";
+  });
+
+  const signOut = $(() => {
+    settingsOpen.value = false;
+    toastMessage.value = "Signed out — demo only";
+  });
+
+  const openSearch = $(() => {
+    searchQuery.value = DEFAULT_SEARCH;
+    searchScope.value = "all";
+    searchOpen.value = true;
+  });
+
+  const openMentions = $(() => {
+    searchQuery.value = "";
+    searchScope.value = "messages";
+    searchOpen.value = true;
+  });
+
+  const selectSearchResult = $((result: ChatSearchResultView) => {
+    activeRoomId.value = result.roomId;
+    activeThreadParentId.value = null;
+    threadOpen.value = false;
+    replyTarget.value = null;
+    replyTargetId.value = null;
+    searchOpen.value = false;
+    const author = usersStore[result.authorId]?.name ?? "Unknown member";
+    toastMessage.value = `Jumped to ${result.roomLabel} · ${author}`;
+  });
+
+  const selectWorkspace = $((id: string) => {
+    activeWorkspaceId.value = id;
+    const ws = workspaceList.find((w) => w.id === id);
+    if (ws) toastMessage.value = `Switched to ${ws.name}`;
+  });
+
+  /* ---------------- mobile sidebar drawer ---------------- */
+
+  const openSidebar = $(() => {
+    sidebarOpen.value = true;
+  });
+
+  const closeSidebar = $(() => {
+    sidebarOpen.value = false;
+  });
+
+  const selectFromSidebar = $((roomId: string) => {
+    sidebarOpen.value = false;
+    selectRoom(roomId);
+  });
+
+  const threadsFromSidebar = $(() => {
+    sidebarOpen.value = false;
+    showThreadList();
+  });
+
+  const mentionsFromSidebar = $(() => {
+    sidebarOpen.value = false;
+    openMentions();
+  });
+
+  const settingsFromSidebar = $(() => {
+    sidebarOpen.value = false;
+    openSettings();
+  });
+
+  const searchFromSidebar = $(() => {
+    sidebarOpen.value = false;
+    openSearch();
+  });
+
+  /* ---------------- render ---------------- */
+
+  const room = activeRoom.value;
+  const voiceRoom = connectedVoiceRoom.value;
+  const showVoice = inVoice.value && voiceRoom !== null;
+  const threadPanelOpen = threadOpen.value && room !== null && !showVoice;
+  const detailsPanelOpen = detailsOpen.value && room !== null && !showVoice && !threadPanelOpen;
+
+  return (
+    <div class="relative flex h-full min-h-0 w-full overflow-hidden bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
+      {/* Persistent chrome: desktop / tablet. Below md the sidebar becomes an off-canvas drawer. */}
+      <div class="hidden h-full shrink-0 md:flex">
+        <WorkspaceRail
+          workspaces={workspaceList}
+          activeWorkspaceId={activeWorkspaceId.value}
+          onSelectWorkspace$={selectWorkspace}
+          onAddWorkspace$={() => (toastMessage.value = "Workspace creation isn't part of this preview")}
+        />
+
+        <Sidebar
+          workspaceName={activeWorkspaceName.value}
+          categories={SEED.categories}
+          users={usersView.value}
+          currentUser={currentUser.value}
+          activeRoomId={activeRoomId.value}
+          connectedVoiceRoomId={connectedVoiceRoomId.value}
+          voiceParticipants={voiceParticipants.value}
+          threadCount={threadsView.value.length}
+          mentionCount={SEED.mentionCount}
+          threadActive={threadOpen.value && !showVoice}
+          micMuted={micMuted.value}
+          deafened={deafened.value}
+          onSelectRoom$={selectRoom}
+          onOpenSearch$={openSearch}
+          onOpenThreads$={showThreadList}
+          onOpenMentions$={openMentions}
+          onToggleMic$={toggleMic}
+          onToggleDeafen$={toggleDeafen}
+          onOpenSettings$={openSettings}
+        />
+      </div>
+
+      <main
+        class="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        style={{
+          backgroundImage:
+            "radial-gradient(1100px 520px at 84% -14%, color-mix(in oklab, var(--accent) 20%, transparent), transparent 68%), radial-gradient(760px 460px at 0% 112%, color-mix(in oklab, var(--accent-2) 12%, transparent), transparent 72%)",
+        }}
+      >
+        {showVoice && voiceRoom ? (
+          <VoiceStage
+            roomName={voiceRoom.name}
+            participants={voiceParticipants.value[voiceRoom.id] ?? []}
+            currentUserId={currentUser.value.id}
+            messages={voiceMessages.value}
+            users={usersView.value}
+            micMuted={micMuted.value}
+            deafened={deafened.value}
+            onToggleMic$={toggleMic}
+            onToggleDeafen$={toggleDeafen}
+            onLeave$={leaveVoice}
+            onInvite$={() => (toastMessage.value = "Invites aren't part of this preview")}
+            onSendChat$={(text, attachment) => {
+              const rid = connectedVoiceRoomId.value;
+              if (rid) sendMessage(rid, text, attachment);
+            }}
+          />
+        ) : room ? (
+          <div class="flex min-h-0 min-w-0 flex-1">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+              <ChatHeader
+                name={room.name}
+                kind={room.kind}
+                topic={room.topic}
+                memberCount={room.memberCount}
+                pinnedCount={room.kind === "dm" ? 0 : SEED.pinnedCount}
+                threadOpen={threadOpen.value}
+                detailsOpen={detailsPanelOpen}
+                dmPresence={
+                  room.kind === "dm" && room.userId ? usersView.value[room.userId]?.presence : undefined
+                }
+                onToggleThreads$={toggleThreads}
+                onToggleDetails$={toggleDetails}
+                onOpenSearch$={openSearch}
+                onOpenSidebar$={openSidebar}
+              />
+
+              <MessageList
+                messages={activeMessages.value}
+                users={usersView.value}
+                currentUserId={currentUser.value.id}
+                roomName={room.name}
+                roomKind={room.kind}
+                topic={room.topic}
+                anchor={live ? "bottom" : "top"}
+                onOpenThread$={openThread}
+                onReply$={setReply}
+                onReact$={toggleReaction}
+              />
+
+              <Composer
+                roomName={room.name}
+                roomKind={room.kind}
+                replyTo={replyTarget.value}
+                onCancelReply$={clearReply}
+                onSend$={(text, attachment) => {
+                  const rid = activeRoomId.value;
+                  if (rid) sendMessage(rid, text, attachment);
+                }}
+              />
+            </div>
+
+            {threadPanelOpen && (
+              <ThreadPanel
+                parent={activeParentMessage.value}
+                replies={activeReplies.value}
+                threads={threadsView.value}
+                activeParentId={activeThreadParentId.value}
+                roomLabel={room.kind === "dm" ? `@${room.name}` : `#${room.name}`}
+                highlightComposer={props.template === "threads"}
+                users={usersView.value}
+                onClose$={closeThreads}
+                onShowList$={showThreadList}
+                onSelectThread$={selectThread}
+                onSendReply$={(text) => {
+                  const pid = activeThreadParentId.value;
+                  if (pid) sendReply(pid, text);
+                }}
+              />
+            )}
+
+            {detailsPanelOpen && (
+              <ChannelPanel
+                room={room}
+                members={activeRoomMembers.value}
+                currentUserId={currentUser.value.id}
+                pinnedCount={room.kind === "dm" ? 0 : SEED.pinnedCount}
+                notify={activeRoomNotify.value}
+                onClose$={toggleDetails}
+                onSaveTopic$={saveRoomTopic}
+                onSetNotify$={setRoomNotify}
+                onOpenSearch$={openSearch}
+                onCopyLink$={copyChannelLink}
+                onLeave$={leaveChannel}
+              />
+            )}
+          </div>
+        ) : (
+          <EmptyStateView
+            primaryRoom={
+              designRoom
+                ? { id: designRoom.id, name: designRoom.name, kind: designRoom.kind, unread: designRoom.unread }
+                : undefined
+            }
+            dmRoom={
+              mayaDmRoom
+                ? { id: mayaDmRoom.id, name: mayaDmRoom.name, kind: mayaDmRoom.kind, unread: mayaDmRoom.unread }
+                : undefined
+            }
+            recentRooms={recentRooms}
+            onOpenRoom$={selectRoom}
+            onOpenSearch$={openSearch}
+          />
+        )}
+      </main>
+
+      {/* Mobile sidebar drawer (below md only) */}
+      {sidebarOpen.value && (
+        <div class="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick$={closeSidebar}
+            class="absolute inset-0 block h-full w-full bg-[var(--overlay)] focus-visible:outline-none"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+            class="absolute inset-y-0 left-0 flex w-[min(84vw,300px)] max-w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-2)]"
+          >
+            <Sidebar
+              drawer
+              workspaceName={activeWorkspaceName.value}
+              categories={SEED.categories}
+              users={usersView.value}
+              currentUser={currentUser.value}
+              activeRoomId={activeRoomId.value}
+              connectedVoiceRoomId={connectedVoiceRoomId.value}
+              voiceParticipants={voiceParticipants.value}
+              threadCount={threadsView.value.length}
+              mentionCount={SEED.mentionCount}
+              threadActive={threadOpen.value && !showVoice}
+              micMuted={micMuted.value}
+              deafened={deafened.value}
+              onSelectRoom$={selectFromSidebar}
+              onOpenSearch$={searchFromSidebar}
+              onOpenThreads$={threadsFromSidebar}
+              onOpenMentions$={mentionsFromSidebar}
+              onToggleMic$={toggleMic}
+              onToggleDeafen$={toggleDeafen}
+              onOpenSettings$={settingsFromSidebar}
+              onClose$={closeSidebar}
+            />
+          </div>
+        </div>
+      )}
+
+      {searchOpen.value && (
+        <SearchOverlay
+          query={searchQuery.value}
+          scope={searchScope.value}
+          results={SEED.searchResults}
+          users={usersView.value}
+          autoFocus={live}
+          onQueryChange$={(q) => (searchQuery.value = q)}
+          onScopeChange$={(scope) => (searchScope.value = scope)}
+          onSelectResult$={selectSearchResult}
+          onClose$={() => (searchOpen.value = false)}
+        />
+      )}
+
+      {settingsOpen.value && (
+        <SettingsDialog
+          currentUser={currentUser.value}
+          onSave$={saveSettings}
+          onClose$={() => (settingsOpen.value = false)}
+          onSignOut$={signOut}
+        />
+      )}
+
+      {toastMessage.value && (
+        <Toast
+          message={toastMessage.value}
+          contained
+          onDismiss$={$(() => {
+            toastMessage.value = null;
+          })}
+        />
+      )}
+    </div>
+  );
+});

@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+// Realtime event payloads published by the core to Centrifugo channels.
+// Channel mapping:
+//   room.{room_id}          -> RoomEvent   (ordered, durable events; carries room_seq)
+//   room.{room_id}.typing   -> TypingEvent (ephemeral, no seq)
+//   user.{user_id}          -> UserEvent   (own-device sync / membership changes)
+package chat.v1;
+
+option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
+
+import "chat/v1/chat.proto";
+
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  EVENT_TYPE_MESSAGE_CREATED = 1;
+  EVENT_TYPE_MESSAGE_UPDATED = 2;
+  EVENT_TYPE_MESSAGE_DELETED = 3;
+  EVENT_TYPE_ROOM_UPDATED = 4;
+}
+
+message RoomEvent {
+  uint32 version = 1;                     // event schema version; currently 1
+  string room_id = 2;
+  int64 room_seq = 3;                     // monotonic per room, contiguous; every durable room event consumes one seq
+  EventType type = 4;
+  int64 committed_at_ms = 5;
+  oneof payload {
+    Message message = 10;                 // MESSAGE_CREATED / MESSAGE_UPDATED (MESSAGE_DELETED sets deleted_at on Message too)
+    DeletedMessage deleted = 11;
+    Room room = 12;                       // ROOM_UPDATED
+  }
+}
+
+message DeletedMessage {
+  string message_id = 1;
+  string deleted_by = 2;
+  int64 deleted_at_ms = 3;
+}
+
+message TypingEvent {
+  string room_id = 1;
+  string user_id = 2;
+  bool typing = 3;
+  int64 sent_at_ms = 4;
+}
+
+enum UserEventType {
+  USER_EVENT_TYPE_UNSPECIFIED = 0;
+  USER_EVENT_TYPE_READ_STATE_UPDATED = 1;
+  USER_EVENT_TYPE_SESSION_REVOKED = 2;
+  USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED = 3;
+}
+
+message UserEvent {
+  uint32 version = 1;
+  UserEventType type = 2;
+  int64 sent_at_ms = 3;
+  oneof payload {
+    ReadState read_state = 10;
+    SessionRevoked session_revoked = 11;
+    RoomMembershipChanged membership_changed = 12;
+  }
+}
+
+message SessionRevoked {
+  string session_id = 1;
+  string reason = 2;
+}
+
+message RoomMembershipChanged {
+  string room_id = 1;
+  string room_event = 2;                  // "joined" | "left" | "removed"
+  string room_seq_hint = 3;               // unused v1; reserved
+}

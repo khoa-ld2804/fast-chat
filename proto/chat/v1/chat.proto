@@ -1,0 +1,306 @@
+syntax = "proto3";
+
+// Public client API contract (ConnectRPC: Connect, gRPC, gRPC-Web from one handler).
+package chat.v1;
+
+option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
+
+import "google/protobuf/timestamp.proto";
+
+// ---------- Common types ----------
+
+enum RoomKind {
+  ROOM_KIND_UNSPECIFIED = 0;
+  ROOM_KIND_GROUP = 1;
+  ROOM_KIND_DIRECT = 2;
+}
+
+enum MemberRole {
+  MEMBER_ROLE_UNSPECIFIED = 0;
+  MEMBER_ROLE_MEMBER = 1;
+  MEMBER_ROLE_ADMIN = 2;
+  MEMBER_ROLE_OWNER = 3;
+}
+
+enum MessageKind {
+  MESSAGE_KIND_UNSPECIFIED = 0;
+  MESSAGE_KIND_TEXT = 1;
+  MESSAGE_KIND_IMAGE = 2;
+  MESSAGE_KIND_FILE = 3;
+  MESSAGE_KIND_AUDIO = 4;
+  MESSAGE_KIND_SYSTEM = 5;
+}
+
+enum AttachmentStatus {
+  ATTACHMENT_STATUS_UNSPECIFIED = 0;
+  ATTACHMENT_STATUS_PENDING = 1;
+  ATTACHMENT_STATUS_READY = 2;
+  ATTACHMENT_STATUS_DELETED = 3;
+}
+
+enum PushPlatform {
+  PUSH_PLATFORM_UNSPECIFIED = 0;
+  PUSH_PLATFORM_IOS = 1;
+  PUSH_PLATFORM_ANDROID = 2;
+  PUSH_PLATFORM_WEB = 3;
+}
+
+message User {
+  string id = 1;
+  string handle = 2;
+  string display_name = 3;
+  string avatar_url = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message Room {
+  string id = 1;
+  RoomKind kind = 2;
+  string name = 3;
+  string topic = 4;
+  string owner_id = 5;
+  int64 last_seq = 6;
+  int64 last_activity_at_ms = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message RoomMember {
+  string room_id = 1;
+  string user_id = 2;
+  MemberRole role = 3;
+  google.protobuf.Timestamp joined_at = 4;
+}
+
+message Attachment {
+  string id = 1;
+  string filename = 2;
+  string content_type = 3;
+  uint64 size = 4;
+  AttachmentStatus status = 5;
+  string download_url = 6;
+  uint32 width = 7;
+  uint32 height = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message Message {
+  string id = 1;
+  string room_id = 2;
+  int64 room_seq = 3;
+  string sender_id = 4;
+  string client_message_id = 5;
+  MessageKind kind = 6;
+  string text = 7;
+  repeated Attachment attachments = 8;
+  string reply_to_message_id = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp edited_at = 11;
+  google.protobuf.Timestamp deleted_at = 12;
+}
+
+message ReadState {
+  string room_id = 1;
+  string user_id = 2;
+  int64 last_read_seq = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+// Structured application error detail; attached to Connect errors in details.
+message ErrorInfo {
+  string reason = 1;       // stable machine code, e.g. "session_expired", "room_full"
+  string field = 2;        // optional offending field
+  bool retryable = 3;
+  uint32 retry_after_ms = 4;
+  uint64 limit = 5;        // violated limit value when applicable (bytes, count, etc.)
+}
+
+// ---------- SessionService ----------
+
+service SessionService {
+  rpc GetMe(GetMeRequest) returns (User);
+  rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc LogoutAll(LogoutAllRequest) returns (LogoutAllResponse);
+}
+
+message GetMeRequest {}
+
+message RefreshSessionRequest {}
+
+message RefreshSessionResponse {
+  string token = 1;                       // new opaque token
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message LogoutAllRequest {}
+
+message LogoutAllResponse {}
+
+// ---------- RoomService ----------
+
+service RoomService {
+  rpc CreateRoom(CreateRoomRequest) returns (Room);
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
+  rpc GetRoom(GetRoomRequest) returns (Room);
+  rpc JoinRoom(JoinRoomRequest) returns (RoomMember);
+  rpc LeaveRoom(LeaveRoomRequest) returns (LeaveRoomResponse);
+  rpc MarkRead(MarkReadRequest) returns (ReadState);
+  rpc GetReadStates(GetReadStatesRequest) returns (GetReadStatesResponse);
+}
+
+message CreateRoomRequest {
+  RoomKind kind = 1;
+  string name = 2;
+  string topic = 3;
+  repeated string member_ids = 4;
+  string client_request_id = 5;           // idempotency key
+}
+
+message ListRoomsRequest {
+  uint32 page_size = 1;                   // default 50, max 200
+  string cursor = 2;
+}
+
+message ListRoomsResponse {
+  repeated Room rooms = 1;
+  repeated ReadState read_states = 2;
+  string next_cursor = 3;
+}
+
+message GetRoomRequest {
+  string room_id = 1;
+}
+
+message JoinRoomRequest {
+  string room_id = 1;
+  string client_request_id = 2;
+}
+
+message LeaveRoomRequest {
+  string room_id = 1;
+  string client_request_id = 2;
+}
+
+message LeaveRoomResponse {}
+
+message MarkReadRequest {
+  string room_id = 1;
+  int64 up_to_seq = 2;
+}
+
+message GetReadStatesRequest {
+  repeated string room_ids = 1;
+}
+
+message GetReadStatesResponse {
+  repeated ReadState read_states = 1;
+}
+
+// ---------- MessageService ----------
+
+service MessageService {
+  rpc SendMessage(SendMessageRequest) returns (Message);
+  rpc EditMessage(EditMessageRequest) returns (Message);
+  rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse);
+  rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse);
+}
+
+message SendMessageRequest {
+  string room_id = 1;
+  string client_message_id = 2;           // client-generated UUIDv7; idempotency key
+  MessageKind kind = 3;
+  string text = 4;
+  repeated string attachment_ids = 5;
+  string reply_to_message_id = 6;
+}
+
+message EditMessageRequest {
+  string message_id = 1;
+  string text = 2;
+  string client_request_id = 3;
+}
+
+message DeleteMessageRequest {
+  string message_id = 1;
+  string client_request_id = 2;
+}
+
+message DeleteMessageResponse {}
+
+message GetHistoryRequest {
+  string room_id = 1;
+  int64 after_seq = 2;                    // exclusive lower bound (gap fill)
+  int64 before_seq = 3;                   // exclusive upper bound (pagination upward)
+  uint32 limit = 4;                       // default 50, max 200
+}
+
+message GetHistoryResponse {
+  repeated Message messages = 1;          // ascending by room_seq
+  bool has_more = 2;
+  int64 first_seq = 3;
+  int64 last_seq = 4;
+}
+
+// ---------- AttachmentService ----------
+
+service AttachmentService {
+  rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
+  rpc CompleteUpload(CompleteUploadRequest) returns (Attachment);
+}
+
+message CreateUploadRequest {
+  string filename = 1;
+  string content_type = 2;
+  uint64 size = 3;
+  string room_id = 4;                     // optional binding
+}
+
+message CreateUploadResponse {
+  string attachment_id = 1;
+  string upload_url = 2;                  // presigned PUT URL
+  string method = 3;                      // "PUT"
+  map<string, string> headers = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}
+
+message CompleteUploadRequest {
+  string attachment_id = 1;
+}
+
+// ---------- RealtimeService ----------
+
+service RealtimeService {
+  rpc SendTyping(SendTypingRequest) returns (SendTypingResponse);
+}
+
+message SendTypingRequest {
+  string room_id = 1;
+  bool typing = 2;
+}
+
+message SendTypingResponse {}
+
+// ---------- PushService (post-v1 client milestone) ----------
+
+service PushService {
+  rpc RegisterPushToken(RegisterPushTokenRequest) returns (RegisterPushTokenResponse);
+  rpc UnregisterPushToken(UnregisterPushTokenRequest) returns (UnregisterPushTokenResponse);
+}
+
+message RegisterPushTokenRequest {
+  PushPlatform platform = 1;
+  string token = 2;
+  string device_id = 3;
+}
+
+message RegisterPushTokenResponse {}
+
+message UnregisterPushTokenRequest {
+  string token = 1;
+}
+
+message UnregisterPushTokenResponse {}

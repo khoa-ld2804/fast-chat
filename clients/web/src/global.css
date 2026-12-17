@@ -1,0 +1,625 @@
+@import "tailwindcss";
+@import "./styles/palettes.css";
+@import "./styles/cursors.css";
+
+/* Map the semantic tokens onto Tailwind's theme namespaces. */
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-inset: var(--surface-inset);
+
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-on-accent: var(--text-on-accent);
+
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+  --color-accent-2: var(--accent-2);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-bubble-mine: var(--bubble-mine-bg);
+  --color-bubble-mine-text: var(--bubble-mine-text);
+  --color-bubble-other: var(--bubble-other-bg);
+  --color-bubble-other-text: var(--bubble-other-text);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-editorial);
+  --font-editorial: var(--font-editorial);
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Design presets (chosen in /design/) — sizing + corner radius          */
+/* Defaults match Soft corners + Comfortable density.                    */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --rail-w: 52px;
+  --sidebar-w: 260px;
+  --header-h: 50px;
+  --panel-w: 340px;
+  --row-h: 28px;
+}
+
+html[data-radius="sharp"] {
+  --radius-sm: 2px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+html[data-radius="round"] {
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+}
+
+html[data-density="compact"] {
+  --rail-w: 48px;
+  --sidebar-w: 236px;
+  --header-h: 46px;
+  --panel-w: 320px;
+  --row-h: 26px;
+}
+
+html[data-density="roomy"] {
+  --rail-w: 60px;
+  --sidebar-w: 280px;
+  --header-h: 56px;
+  --panel-w: 360px;
+  --row-h: 32px;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface-0);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Native scrollbars are hidden: OverlayScrollbars renders slim themed
+     rails that keep the custom cursor on hover. */
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none;
+  }
+
+  .osb-track {
+    position: fixed;
+    width: 12px;
+    z-index: 45;
+    border-radius: 999px;
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 140ms ease,
+      background-color 120ms ease;
+    touch-action: none;
+  }
+
+  .osb-track[data-visible="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .osb-track[data-elevated="true"] {
+    z-index: 60;
+  }
+
+  .osb-track:hover,
+  .osb-track[data-dragging="true"] {
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+
+  .osb-thumb {
+    position: absolute;
+    top: 0;
+    left: 3px;
+    width: 6px;
+    min-height: 28px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-tertiary) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
+    transition:
+      background-color 120ms ease,
+      left 120ms ease,
+      width 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .osb-track:hover .osb-thumb,
+  .osb-track[data-dragging="true"] .osb-thumb {
+    left: 2px;
+    width: 8px;
+    background: var(--accent);
+    border-color: var(--accent-border);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Message layouts — CSS-only switch via html[data-messages]            */
+/* stream  = Slack / Discord: one left-aligned, flat message column     */
+/* bubbles = Messenger: own right accent bubbles, others left bubbles   */
+/* ------------------------------------------------------------------ */
+
+.msg-row {
+  position: relative;
+  padding: 0 16px;
+  transition: background-color 120ms ease;
+}
+
+.msg-row:hover {
+  background: color-mix(in srgb, var(--surface-2) 30%, transparent);
+}
+
+.msg-vrow {
+  display: flow-root;
+}
+
+.msg-lead {
+  padding-top: 10px;
+}
+
+.msg-grouped {
+  padding-top: 2px;
+}
+
+.msg-row-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.msg-avatar {
+  display: flex;
+  width: 32px;
+  flex: 0 0 32px;
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+
+.msg-avatar-grouped {
+  justify-content: flex-end;
+}
+
+.msg-group-time {
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.msg-row:hover .msg-group-time {
+  opacity: 1;
+}
+
+.msg-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.msg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.msg-author {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.msg-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.msg-you {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.msg-reply {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  opacity: 0.82;
+}
+
+.msg-reply-author {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.msg-reply-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.msg-bubble {
+  max-width: 100%;
+}
+
+.msg-text {
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+.msg-thread {
+  display: flex;
+  margin-left: -2px;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-row-inner {
+  flex-direction: row-reverse;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-avatar {
+  display: none;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-meta {
+  justify-content: flex-end;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-bubble {
+  max-width: 72%;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="false"] .msg-bubble {
+  display: inline-block;
+  max-width: 78%;
+}
+
+/* Solid: filled bubbles with accent depth */
+html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-bubble {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-border) 65%, transparent);
+  border-radius: 15px 15px 5px 15px;
+  background-image: linear-gradient(
+    135deg,
+    var(--bubble-mine-bg) 0%,
+    color-mix(in oklab, var(--bubble-mine-bg) 88%, var(--accent-2)) 100%
+  );
+  color: var(--bubble-mine-fg);
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-text,
+html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-reply {
+  color: var(--bubble-mine-fg);
+}
+
+html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .msg-bubble {
+  padding: 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 15px 15px 15px 5px;
+  background: var(--bubble-other-bg);
+  color: var(--bubble-other-fg);
+}
+
+html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .msg-text {
+  color: var(--bubble-other-fg);
+}
+
+/* Outline: light outlined shells, no heavy fill */
+html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="true"] .msg-bubble {
+  padding: 5px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 15px 15px 5px 15px;
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="false"] .msg-bubble {
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 15px 15px 15px 5px;
+  background: transparent;
+}
+
+/* Transparent: barely-there tinted glass — hairline edge, no heavy fill */
+html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="true"] .msg-bubble {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
+  border-radius: 15px 15px 5px 15px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="false"] .msg-bubble {
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+  border-radius: 15px 15px 15px 5px;
+  background: color-mix(in srgb, var(--surface-2) 30%, transparent);
+}
+
+/* None: alignment only, no bubble chrome */
+html[data-messages="bubbles"][data-bubbles="none"] .msg-row[data-own="true"] .msg-bubble,
+html[data-messages="bubbles"][data-bubbles="none"] .msg-row[data-own="false"] .msg-bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  max-width: 86%;
+}
+
+/* Bubbles already separate own messages by side + color — drop the redundant YOU chip */
+html[data-messages="bubbles"] .msg-you {
+  display: none;
+}
+
+html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
+  justify-content: flex-end;
+}
+
+@media (max-width: 639px) {
+  .msg-row {
+    padding: 0 12px;
+  }
+
+  .msg-lead {
+    padding-top: 8px;
+  }
+
+  html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-bubble {
+    max-width: 86%;
+  }
+
+  html[data-messages="bubbles"] .msg-row[data-own="false"] .msg-bubble {
+    max-width: 88%;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion — short, light fades and micro transitions                   */
+/* ------------------------------------------------------------------ */
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.page-enter {
+  animation: ui-page-in 200ms ease-out both;
+}
+
+.ui-overlay {
+  animation: ui-fade-in 140ms ease-out both;
+}
+
+[role="dialog"],
+[role="menu"] {
+  animation: ui-pop-in 150ms ease-out both;
+}
+
+.ui-toast {
+  animation: ui-toast-in 180ms ease-out both;
+}
+
+/* Theme / preset switches cross-fade through the View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a[href],
+  summary,
+  [role="button"],
+  [role="option"],
+  [role="tab"],
+  input,
+  textarea,
+  select {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 140ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-motion="reduced"]::view-transition-old(root),
+html[data-motion="reduced"]::view-transition-new(root) {
+  animation: none !important;
+}
+
+html[data-timestamps="off"] .msg-time,
+html[data-timestamps="off"] .msg-group-time {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Stateful theme-aware cursors (styles/cursors.css is generated)       */
+/* Rest = fat folded V arrowhead; hover = accent V; pressed = deep V;   */
+/* text = bold I-beam; disabled = not-allowed. Same hotspot per size.   */
+/* data-cursor-size is set by CursorMotion only during fast movement.   */
+/* ------------------------------------------------------------------ */
+@media (pointer: fine) {
+  html,
+  body {
+    cursor: var(--cursor-arrow);
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  .osb-track,
+  .osb-thumb,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: var(--cursor-hover);
+  }
+
+  button:not(:disabled):active,
+  a[href]:active,
+  .osb-track:active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  [role="option"]:active,
+  [role="tab"]:active,
+  [role="menuitem"]:active,
+  [role="switch"]:not([aria-disabled="true"]):active {
+    cursor: var(--cursor-pressed);
+  }
+
+  input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: var(--cursor-text);
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+server/
+lib/
+lib-types/
+tmp/
+*.tsbuildinfo
+.qwik/
+
+# Local env & logs
+.env
+.env.*
+*.local
+*.log
+
+# Editor / OS
+.DS_Store
+.idea/

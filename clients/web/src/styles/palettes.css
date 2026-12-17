@@ -1,0 +1,502 @@
+/* ------------------------------------------------------------------ */
+/* Typefaces                                                           */
+/* Variable latin subsets. Licenses live in /fonts.                    */
+/* Geist Sans + Geist Mono (Vercel, OFL 1.1), Bricolage Grotesque      */
+/* (Atelier Triay, OFL 1.1).                                           */
+/* ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin-wght-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-standard-normal.woff2")
+    format("woff2");
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared scales (inherited by every palette)                          */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-editorial: "Geist", system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/* Discord — deep space navy, crisp ink and electric blurple           */
+/* :root is dark so an unset html or html.dark still gets a full set.   */
+/* ------------------------------------------------------------------ */
+
+:root,
+html.dark,
+html.dark[data-palette="discord"] {
+  color-scheme: dark;
+
+  --surface-0: #0b0d12;
+  --surface-1: #12151d;
+  --surface-2: #1a1e2a;
+  --surface-3: #242938;
+  --surface-inset: #07080c;
+
+  --border-subtle: #2a3044;
+  --border-strong: #3f4864;
+
+  --text-primary: #f5f7ff;
+  --text-secondary: #c3c9e0;
+  --text-tertiary: #9aa3c2;
+  --text-on-accent: #ffffff;
+
+  --accent: #5865f2;
+  --accent-hover: #4752c4;
+  --accent-soft: #1a1f47;
+  --accent-border: #4f5bd6;
+  --accent-text: #b4bcff;
+  --accent-2: #eb459e;
+
+  --success: #2ee59d;
+  --success-soft: #0e3b2c;
+  --warning: #ffc857;
+  --warning-soft: #3d2f0e;
+  --danger: #ff5c72;
+  --danger-solid: #c92a3c;
+  --danger-fg: #ffffff;
+  --danger-soft: #431a23;
+
+  --bubble-mine-bg: #5865f2;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #1a1e2a;
+  --bubble-other-fg: #f5f7ff;
+  --bubble-other-text: #f5f7ff;
+
+  --focus-ring: #8f9bff;
+  --overlay: rgba(3, 5, 10, 0.72);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-2:
+    0 24px 60px -20px rgba(0, 0, 0, 0.85), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-palette="discord"]:not(.dark) {
+  color-scheme: light;
+
+  --surface-0: #ffffff;
+  --surface-1: #f4f6fd;
+  --surface-2: #e9edfa;
+  --surface-3: #dde3f6;
+  --surface-inset: #f8f9ff;
+
+  --border-subtle: #d8ddf0;
+  --border-strong: #b4bee0;
+
+  --text-primary: #10121a;
+  --text-secondary: #3b4258;
+  --text-tertiary: #56607e;
+  --text-on-accent: #ffffff;
+
+  --accent: #4b57e8;
+  --accent-hover: #3b46cc;
+  --accent-soft: #e4e7ff;
+  --accent-border: #a6aff5;
+  --accent-text: #3742c4;
+  --accent-2: #d6338a;
+
+  --success: #0f7a4b;
+  --success-soft: #ddf7ea;
+  --warning: #8a5200;
+  --warning-soft: #fff0cc;
+  --danger: #c2253f;
+  --danger-solid: #c2253f;
+  --danger-fg: #ffffff;
+  --danger-soft: #ffe4e9;
+
+  --bubble-mine-bg: #4b57e8;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #eef1fa;
+  --bubble-other-fg: #10121a;
+  --bubble-other-text: #10121a;
+
+  --focus-ring: #3b46cc;
+  --overlay: rgba(10, 13, 28, 0.42);
+  --shadow-1:
+    0 1px 2px rgba(16, 18, 26, 0.08), 0 2px 8px rgba(16, 18, 26, 0.06);
+  --shadow-2:
+    0 18px 40px -16px rgba(16, 18, 26, 0.25), 0 4px 14px rgba(16, 18, 26, 0.08);
+}
+
+/* ------------------------------------------------------------------ */
+/* Slack — aubergine sidebar, slack dark gray, blue active channel,    */
+/* with Slack blue / green / yellow / red accents                     */
+/* ------------------------------------------------------------------ */
+
+html.dark[data-palette="slack"] {
+  color-scheme: dark;
+
+  --surface-0: #1a1d21;
+  --surface-1: #222529;
+  --surface-2: #2c2e33;
+  --surface-3: #383b40;
+  --surface-inset: #111317;
+
+  --border-subtle: #35373c;
+  --border-strong: #4e5157;
+
+  --text-primary: #f8f8f8;
+  --text-secondary: #d0d1d3;
+  --text-tertiary: #a6a9ad;
+  --text-on-accent: #ffffff;
+
+  --accent: #1164a3;
+  --accent-hover: #0e548a;
+  --accent-soft: #14324a;
+  --accent-border: #2c7eb8;
+  --accent-text: #7cc4f5;
+  --accent-2: #e01e5a;
+
+  --success: #2eb67d;
+  --success-soft: #123a2c;
+  --warning: #ecb22e;
+  --warning-soft: #3d3010;
+  --danger: #ff6b8a;
+  --danger-solid: #be1e48;
+  --danger-fg: #ffffff;
+  --danger-soft: #431426;
+
+  --bubble-mine-bg: #1164a3;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #222529;
+  --bubble-other-fg: #f8f8f8;
+  --bubble-other-text: #f8f8f8;
+
+  --focus-ring: #7cc4f5;
+  --overlay: rgba(8, 9, 11, 0.74);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-2:
+    0 24px 60px -20px rgba(0, 0, 0, 0.85), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+html[data-palette="slack"]:not(.dark) {
+  color-scheme: light;
+
+  --surface-0: #ffffff;
+  --surface-1: #f8f8f8;
+  --surface-2: #ececec;
+  --surface-3: #e0e0e0;
+  --surface-inset: #fafafa;
+
+  --border-subtle: #e0e0e0;
+  --border-strong: #b8b8b8;
+
+  --text-primary: #1d1c1d;
+  --text-secondary: #4a4a4d;
+  --text-tertiary: #5e5f62;
+  --text-on-accent: #ffffff;
+
+  --accent: #611f69;
+  --accent-hover: #4a154b;
+  --accent-soft: #f4e3f8;
+  --accent-border: #c58ed6;
+  --accent-text: #611f69;
+  --accent-2: #e01e5a;
+
+  --success: #0b7a52;
+  --success-soft: #ddf5ec;
+  --warning: #8a5a00;
+  --warning-soft: #fff0cc;
+  --danger: #be1e4b;
+  --danger-solid: #be1e4b;
+  --danger-fg: #ffffff;
+  --danger-soft: #ffe3ea;
+
+  --bubble-mine-bg: #611f69;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #f0f0f0;
+  --bubble-other-fg: #1d1c1d;
+  --bubble-other-text: #1d1c1d;
+
+  --focus-ring: #7a2a85;
+  --overlay: rgba(29, 11, 36, 0.42);
+  --shadow-1:
+    0 1px 2px rgba(29, 11, 36, 0.08), 0 2px 8px rgba(29, 11, 36, 0.06);
+  --shadow-2:
+    0 18px 40px -16px rgba(29, 11, 36, 0.25), 0 4px 14px rgba(29, 11, 36, 0.08);
+}
+
+/* Slack app chrome: dark mode uses Slack's near-black rail; light mode
+   uses the classic aubergine sidebar with the #1164A3 active channel. */
+html.dark[data-palette="slack"] .chat-sidebar,
+html.dark[data-palette="slack"] .chat-rail {
+  --surface-0: #101014;
+  --surface-1: #19171d;
+  --surface-2: #222529;
+  --surface-3: #2e3035;
+  --surface-inset: #0d0d11;
+  --border-subtle: #2c2d32;
+  --border-strong: #43454b;
+  --text-primary: #f8f8f8;
+  --text-secondary: #d0d1d3;
+  --text-tertiary: #a6a9ad;
+  --text-on-accent: #08222e;
+  --accent: #36c5f0;
+  --accent-hover: #62d3f5;
+  --accent-soft: #1164a3;
+  --accent-border: #2b7ab0;
+  --accent-text: #ffffff;
+  --accent-2: #ecb22e;
+  --focus-ring: #7cc4f5;
+}
+
+html[data-palette="slack"]:not(.dark) .chat-sidebar,
+html[data-palette="slack"]:not(.dark) .chat-rail {
+  --surface-0: #2f0a31;
+  --surface-1: #3f0e40;
+  --surface-2: #521b55;
+  --surface-3: #642568;
+  --surface-inset: #260827;
+  --border-subtle: #350d36;
+  --border-strong: #6b3b6e;
+  --text-primary: #ffffff;
+  --text-secondary: #ead9ec;
+  --text-tertiary: #d3b8d7;
+  --text-on-accent: #08222e;
+  --accent: #36c5f0;
+  --accent-hover: #62d3f5;
+  --accent-soft: #1164a3;
+  --accent-border: #2c86c6;
+  --accent-text: #ffffff;
+  --accent-2: #ecb22e;
+  --focus-ring: #7fd7ff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Linear — measured ink, crisp white type and electric indigo         */
+/* ------------------------------------------------------------------ */
+
+html.dark[data-palette="linear"] {
+  color-scheme: dark;
+
+  --surface-0: #08090a;
+  --surface-1: #111214;
+  --surface-2: #181a1d;
+  --surface-3: #22252a;
+  --surface-inset: #050607;
+
+  --border-subtle: #2a2d33;
+  --border-strong: #41454e;
+
+  --text-primary: #f8f9fb;
+  --text-secondary: #c9ced8;
+  --text-tertiary: #a0a6b2;
+  --text-on-accent: #07080a;
+
+  --accent: #6e79ff;
+  --accent-hover: #8b94ff;
+  --accent-soft: #1b1f45;
+  --accent-border: #4a54b8;
+  --accent-text: #a7aeff;
+  --accent-2: #00d4e8;
+
+  --success: #3ddc97;
+  --success-soft: #0e3528;
+  --warning: #ffb347;
+  --warning-soft: #3d2b10;
+  --danger: #ff6b6b;
+  --danger-solid: #cf3b3b;
+  --danger-fg: #ffffff;
+  --danger-soft: #431a1e;
+
+  --bubble-mine-bg: #6e79ff;
+  --bubble-mine-fg: #07080a;
+  --bubble-mine-text: #07080a;
+  --bubble-other-bg: #181a1d;
+  --bubble-other-fg: #f8f9fb;
+  --bubble-other-text: #f8f9fb;
+
+  --focus-ring: #a7aeff;
+  --overlay: rgba(2, 3, 4, 0.74);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-2:
+    0 24px 64px -20px rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+html[data-palette="linear"]:not(.dark) {
+  color-scheme: light;
+
+  --surface-0: #fcfcfd;
+  --surface-1: #f4f5f8;
+  --surface-2: #eaecef;
+  --surface-3: #dfe2eb;
+  --surface-inset: #f8f9fb;
+
+  --border-subtle: #d8dce6;
+  --border-strong: #b4bbc9;
+
+  --text-primary: #111318;
+  --text-secondary: #3a3f4b;
+  --text-tertiary: #5c6270;
+  --text-on-accent: #ffffff;
+
+  --accent: #4f5bdc;
+  --accent-hover: #3f4bc4;
+  --accent-soft: #e8eaff;
+  --accent-border: #a8aff2;
+  --accent-text: #3f4bc4;
+  --accent-2: #008ba3;
+
+  --success: #0f7a4b;
+  --success-soft: #ddf5ec;
+  --warning: #8a5200;
+  --warning-soft: #fff0cc;
+  --danger: #c2253f;
+  --danger-solid: #c2253f;
+  --danger-fg: #ffffff;
+  --danger-soft: #ffe4e9;
+
+  --bubble-mine-bg: #4f5bdc;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #f0f1f6;
+  --bubble-other-fg: #111318;
+  --bubble-other-text: #111318;
+
+  --focus-ring: #3f4bc4;
+  --overlay: rgba(10, 12, 18, 0.42);
+  --shadow-1:
+    0 1px 2px rgba(10, 12, 18, 0.07), 0 2px 8px rgba(10, 12, 18, 0.05);
+  --shadow-2:
+    0 18px 40px -16px rgba(10, 12, 18, 0.24), 0 4px 14px rgba(10, 12, 18, 0.08);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mono — pure black and white, zero hue, maximum contrast             */
+/* ------------------------------------------------------------------ */
+
+html.dark[data-palette="mono"] {
+  color-scheme: dark;
+
+  --surface-0: #050505;
+  --surface-1: #0d0d0d;
+  --surface-2: #161616;
+  --surface-3: #212121;
+  --surface-inset: #000000;
+
+  --border-subtle: #2c2c2c;
+  --border-strong: #4a4a4a;
+
+  --text-primary: #ffffff;
+  --text-secondary: #d4d4d4;
+  --text-tertiary: #a8a8a8;
+  --text-on-accent: #050505;
+
+  --accent: #ffffff;
+  --accent-hover: #e5e5e5;
+  --accent-soft: #1e1e1e;
+  --accent-border: #8a8a8a;
+  --accent-text: #ffffff;
+  --accent-2: #9a9a9a;
+
+  --success: #f2f2f2;
+  --success-soft: #232323;
+  --warning: #cfcfcf;
+  --warning-soft: #2a2a2a;
+  --danger: #ffffff;
+  --danger-solid: #ffffff;
+  --danger-fg: #050505;
+  --danger-soft: #303030;
+
+  --bubble-mine-bg: #ffffff;
+  --bubble-mine-fg: #050505;
+  --bubble-mine-text: #050505;
+  --bubble-other-bg: #161616;
+  --bubble-other-fg: #ffffff;
+  --bubble-other-text: #ffffff;
+
+  --focus-ring: #ffffff;
+  --overlay: rgba(0, 0, 0, 0.78);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-2:
+    0 24px 60px -20px rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+html[data-palette="mono"]:not(.dark) {
+  color-scheme: light;
+
+  --surface-0: #ffffff;
+  --surface-1: #f4f4f4;
+  --surface-2: #e8e8e8;
+  --surface-3: #dadada;
+  --surface-inset: #fafafa;
+
+  --border-subtle: #d0d0d0;
+  --border-strong: #9a9a9a;
+
+  --text-primary: #000000;
+  --text-secondary: #383838;
+  --text-tertiary: #595959;
+  --text-on-accent: #ffffff;
+
+  --accent: #000000;
+  --accent-hover: #262626;
+  --accent-soft: #ededed;
+  --accent-border: #9a9a9a;
+  --accent-text: #000000;
+  --accent-2: #666666;
+
+  --success: #1a1a1a;
+  --success-soft: #ececec;
+  --warning: #4a4a4a;
+  --warning-soft: #f0f0f0;
+  --danger: #000000;
+  --danger-solid: #000000;
+  --danger-fg: #ffffff;
+  --danger-soft: #e8e8e8;
+
+  --bubble-mine-bg: #000000;
+  --bubble-mine-fg: #ffffff;
+  --bubble-mine-text: #ffffff;
+  --bubble-other-bg: #f0f0f0;
+  --bubble-other-fg: #000000;
+  --bubble-other-text: #000000;
+
+  --focus-ring: #000000;
+  --overlay: rgba(0, 0, 0, 0.38);
+  --shadow-1:
+    0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-2:
+    0 18px 40px -16px rgba(0, 0, 0, 0.24), 0 4px 14px rgba(0, 0, 0, 0.08);
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs><linearGradient id="bp" x1="0.15" y1="0.1" x2="0.85" y2="0.95"><stop offset="0.00" stop-color="#abb3f2"/><stop offset="0.50" stop-color="#9096cc"/><stop offset="1.00" stop-color="#7378a3"/></linearGradient><linearGradient id="fp" x1="0.15" y1="0.1" x2="0.85" y2="0.95"><stop offset="0.00" stop-color="#dde1ff"/><stop offset="0.50" stop-color="#cad0ff"/><stop offset="1.00" stop-color="#b4bcff"/></linearGradient><clipPath id="cp"><path d="M2.55 3.10 Q2.5 2.5 3.00 2.84 L25.38 17.97 Q27.2 19.2 25.00 19.17 L14.10 19.02 Q12.6 19.0 11.73 20.22 L5.88 28.41 Q4.6 30.2 4.43 28.01 Z"/></clipPath></defs>
+  <path d="M2.55 3.10 Q2.5 2.5 3.00 2.84 L25.38 17.97 Q27.2 19.2 25.00 19.17 L14.10 19.02 Q12.6 19.0 11.73 20.22 L5.88 28.41 Q4.6 30.2 4.43 28.01 Z" transform="translate(0.36 0.50)" fill="#000000" opacity="0.23"/><path d="M2.55 3.10 Q2.5 2.5 3.00 2.84 L25.38 17.97 Q27.2 19.2 25.00 19.17 L14.10 19.02 Q12.6 19.0 11.73 20.22 L5.88 28.41 Q4.6 30.2 4.43 28.01 Z" transform="translate(0.65 0.90)" fill="#000000" opacity="0.42"/>
+  <path d="M2.55 3.10 Q2.5 2.5 3.00 2.84 L25.38 17.97 Q27.2 19.2 25.00 19.17 L14.10 19.02 Q12.6 19.0 11.73 20.22 L5.88 28.41 Q4.6 30.2 4.43 28.01 Z" fill="url(#bp)"/>
+  <path d="M2.5 2.5 L27.2 19.2 L12.6 19.0 Z" fill="url(#fp)" clip-path="url(#cp)"/>
+  <path d="M4.2 4.2 L12.3 18.8" fill="none" stroke="#d9ddf9" stroke-width="1.2" stroke-linecap="round" opacity="0.4"/>
+  <path d="M25.4 19.3 L12.7 19.0 L5.6 28.6" fill="none" stroke="#000000" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="0.30"/>
+  <path d="M2.55 3.10 Q2.5 2.5 3.00 2.84 L25.38 17.97 Q27.2 19.2 25.00 19.17 L14.10 19.02 Q12.6 19.0 11.73 20.22 L5.88 28.41 Q4.6 30.2 4.43 28.01 Z" fill="none" stroke="#0b0d12" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>
