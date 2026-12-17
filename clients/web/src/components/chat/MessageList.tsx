@@ -384,7 +384,7 @@ const MessageRow = (props: MessageRowProps) => {
           </div>
         ) : (
           <div class="msg-avatar">
-            <Avatar name={authorName} tone={props.author?.tone} size={32} />
+            <Avatar name={authorName} tone={props.author?.tone} size={30} />
           </div>
         )}
         <div class="msg-body">

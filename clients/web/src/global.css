@@ -224,10 +224,10 @@ html[data-density="roomy"] {
 
 .msg-avatar {
   display: flex;
-  width: 32px;
-  flex: 0 0 32px;
+  width: 30px;
+  flex: 0 0 30px;
   justify-content: flex-start;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .msg-avatar-grouped {
@@ -235,7 +235,7 @@ html[data-density="roomy"] {
 }
 
 .msg-group-time {
-  padding-top: 4px;
+  padding-top: 3px;
   font-family: var(--font-mono);
   font-size: 9px;
   line-height: 1.4;
