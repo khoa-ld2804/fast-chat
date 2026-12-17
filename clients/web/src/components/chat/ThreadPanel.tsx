@@ -1,6 +1,7 @@
 import { $, component$, useSignal, type JSXChildren, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { useSendMode } from "~/lib/design";
+import { useSendMode } from "~/preview-settings";
+import { createSendStrategy } from "~/lib/send-strategy";
 import { AttachmentCard } from "./MessageList";
 import {
   Avatar,
@@ -74,16 +75,18 @@ const ThreadComposer = component$<ThreadComposerProps>((props) => {
             el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
           }}
           onKeyDown$={(e) => {
-            if (e.key === "Enter") {
-              if (sendMode.value === "editor") {
-                if (e.ctrlKey || e.metaKey) {
-                  e.preventDefault();
-                  submit();
-                }
-              } else if (!e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
+            if (
+              createSendStrategy(sendMode.value).shouldSend({
+                key: e.key,
+                shiftKey: e.shiftKey,
+                ctrlKey: e.ctrlKey,
+                metaKey: e.metaKey,
+                altKey: e.altKey,
+                isComposing: e.isComposing,
+              })
+            ) {
+              e.preventDefault();
+              submit();
             }
           }}
           class="block max-h-[120px] min-h-[42px] w-full resize-none bg-transparent px-3.5 pb-0.5 pt-2.5 text-[13px] leading-[1.6] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none max-md:min-h-[46px] max-md:text-[16px]"
@@ -91,8 +94,8 @@ const ThreadComposer = component$<ThreadComposerProps>((props) => {
         <div class="flex items-center justify-between px-2.5 pb-2">
           <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
             {sendMode.value === "editor"
-              ? "Ctrl/⌘+Enter to send · Enter new line"
-              : "Enter to send · Shift+Enter new line"}
+              ? "Ctrl/⌘+Enter sends · Enter new line"
+              : "Enter sends · Shift+Enter new line"}
           </span>
           <button
             type="button"
@@ -101,12 +104,13 @@ const ThreadComposer = component$<ThreadComposerProps>((props) => {
             disabled={text.value.trim().length === 0}
             onClick$={() => submit()}
             class={cx(
-              "inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:size-10",
+              "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-3 text-[11.5px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:h-10",
               text.value.trim().length > 0
-                ? "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[0_4px_12px_-4px_color-mix(in_srgb,var(--accent)_70%,transparent)] hover:bg-[var(--accent-hover)]"
+                ? "bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]"
                 : "cursor-not-allowed bg-[var(--surface-2)] text-[var(--text-tertiary)]",
             )}
           >
+            <span>Send</span>
             <Icon name="send" size={12} />
           </button>
         </div>

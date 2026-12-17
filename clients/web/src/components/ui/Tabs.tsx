@@ -74,7 +74,7 @@ export const Tabs = component$<TabsProps>((props) => {
               props.onChange$?.(item.id);
             }}
             class={cx(
-              "relative inline-flex shrink-0 items-center gap-1.5 rounded-t-[var(--radius-sm)] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40",
+              "relative inline-flex shrink-0 items-center gap-1.5 font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40",
               sizes[size],
               selected
                 ? "text-[var(--text-primary)]"

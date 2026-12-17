@@ -25,8 +25,8 @@ const TAB_NOTES: Record<string, string> = {
 };
 
 const DENSITY_NOTES: Record<string, string> = {
-  compact: "Compact · 36px rows, tighter gaps, more messages per screen.",
-  comfortable: "Comfortable · 44px rows, roomier padding, easier scanning.",
+  compact: "Compact: 36px rows, tighter gaps, more messages per screen.",
+  comfortable: "Comfortable: 44px rows, roomier padding, easier scanning.",
 };
 
 const FILTER_OPTIONS = [
@@ -132,25 +132,25 @@ export const LabControls = component$(() => {
             <Button
               size="sm"
               onClick$={() => {
-                lastClick.value = "Small · 32px";
+                lastClick.value = "Small, 32px";
               }}
             >
-              Small · 32
+              Small, 32
             </Button>
             <Button
               onClick$={() => {
-                lastClick.value = "Medium · 36px";
+                lastClick.value = "Medium, 36px";
               }}
             >
-              Medium · 36
+              Medium, 36
             </Button>
             <Button
               size="lg"
               onClick$={() => {
-                lastClick.value = "Large · 40px";
+                lastClick.value = "Large, 40px";
               }}
             >
-              Large · 40
+              Large, 40
             </Button>
           </DemoRow>
           <DemoRow label="State">
@@ -166,7 +166,7 @@ export const LabControls = component$(() => {
             </Button>
           </DemoRow>
           <p class="pl-16 font-mono text-[11px] text-[var(--text-tertiary)]" aria-live="polite">
-            {lastClick.value ? `Clicked · ${lastClick.value}` : "Click a button — the last label shows here."}
+            {lastClick.value ? `Clicked, ${lastClick.value}` : "Click a button; the last label shows here."}
           </p>
         </div>
       </Specimen>
@@ -217,13 +217,13 @@ export const LabControls = component$(() => {
           </Tooltip>
         </div>
         <p class="mt-3 font-mono text-[11px] text-[var(--text-tertiary)]">
-          subtle · toggled (pressed={String(pinned.value)}) · ghost · danger · disabled
+          Subtle toggled (pressed={String(pinned.value)}), ghost, danger, disabled
         </p>
       </Specimen>
 
       <Specimen
         label="switch"
-        caption="Takes effect immediately — no save button. The whole row is the hit target."
+        caption="Takes effect immediately, with no save button. The whole row is the hit target."
       >
         <div class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
           <Switch
@@ -257,7 +257,7 @@ export const LabControls = component$(() => {
           }}
         />
         <div class="mt-3.5 rounded-[var(--radius-md)] bg-[var(--surface-inset)] px-3.5 py-3">
-          <p class="font-mono text-[11px] text-[var(--text-tertiary)]">tab · {activeTab.value}</p>
+          <p class="font-mono text-[11px] text-[var(--text-tertiary)]">Tab: {activeTab.value}</p>
           <p class="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
             {TAB_NOTES[activeTab.value]}
           </p>
@@ -313,7 +313,7 @@ export const LabControls = component$(() => {
           <Dropdown label="Sort" items={SORT_MENU} size="sm" align="end" />
         </div>
         <p class="mt-3 font-mono text-[11px] text-[var(--text-tertiary)]" aria-live="polite">
-          {menuPick.value ? `Selected · ${menuPick.value}` : "Pick an item — the choice is reported here."}
+          {menuPick.value ? `Selected: ${menuPick.value}` : "Pick an item; the choice is reported here."}
         </p>
       </Specimen>
 

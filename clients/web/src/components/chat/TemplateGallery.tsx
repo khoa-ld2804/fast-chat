@@ -2,6 +2,8 @@ import { $, component$, useOnWindow, useSignal, type JSXChildren } from "@qwik.d
 import { Icon } from "~/components/Icon";
 import SettingsMenu from "~/components/SettingsMenu";
 import { Workspace, type WorkspaceTemplate } from "./Workspace";
+import { GradientMark } from "~/components/ui/GradientMark";
+import { focusRing } from "~/components/ui/cx";
 import { cx } from "./primitives";
 
 interface TemplateDef {
@@ -84,33 +86,27 @@ const TEMPLATES: TemplateDef[] = [
   },
 ];
 
-const cap = "font-mono text-[9.5px] font-semibold uppercase tracking-[0.15em]";
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
+const cap = "text-[11px] font-medium";
 const brandMark =
   "grid size-8 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[linear-gradient(135deg,var(--accent),var(--accent-2))] font-display text-[17px] font-extrabold leading-none text-[var(--text-on-accent)]";
 
 const WindowFrame = ({ tpl, children }: { tpl: TemplateDef; children: JSXChildren }) => (
-  <div class="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[0_30px_80px_-34px_color-mix(in_srgb,var(--accent)_55%,transparent),var(--shadow-2)]">
-    <div class="relative flex h-12 items-center gap-2.5 border-b border-[var(--border-strong)] bg-[linear-gradient(90deg,var(--surface-2),var(--surface-1))] px-3 sm:gap-3 sm:px-4">
-      <span
-        aria-hidden="true"
-        class="absolute inset-x-0 top-0 h-[2px] bg-[linear-gradient(90deg,var(--accent),var(--accent-2))]"
-      />
-      <span class="grid size-7 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[var(--accent)] font-mono text-[10px] font-bold tabular-nums text-[var(--text-on-accent)] shadow-[0_4px_12px_-4px_color-mix(in_srgb,var(--accent)_70%,transparent)]">
+  <div class="relative overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-strong)] bg-[var(--surface-1)]">
+    <div class="relative flex h-12 items-center gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 sm:gap-3 sm:px-4">
+      <span class="grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[var(--accent)] font-mono text-[10px] font-bold tabular-nums text-[var(--text-on-accent)]">
         {tpl.index}
       </span>
       <span class="truncate font-display text-[14px] font-bold tracking-[-0.02em] text-[var(--text-primary)]">
         {tpl.name}
       </span>
-      <span class="ml-auto hidden min-w-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--surface-0)_75%,transparent)] px-2.5 py-1 font-mono text-[9.5px] text-[var(--text-tertiary)] sm:inline-flex">
+      <span class="ml-auto hidden min-w-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-1 font-mono text-[9.5px] text-[var(--text-tertiary)] sm:inline-flex">
         <Icon name="lock" size={10} class="shrink-0" />
         <span class="truncate">{tpl.route}</span>
       </span>
       <span
         class={cx(
           cap,
-          "hidden shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-[9px] text-[var(--accent-text)] sm:inline-flex",
+          "hidden shrink-0 items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-[10.5px] text-[var(--accent-text)] sm:inline-flex",
         )}
       >
         <span class="relative flex size-1.5" aria-hidden="true">
@@ -151,12 +147,12 @@ export const TemplateGallery = component$(() => {
   return (
     <div class="page-enter min-h-dvh overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
       {/* Top bar */}
-      <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--surface-0)_90%,transparent)] backdrop-blur-md">
+      <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-0)]">
         <div class="flex h-14 w-full items-center gap-3 px-4 sm:h-16 sm:gap-5 sm:px-8 lg:px-10 xl:px-14">
           <a
             href="/"
             class={cx(
-              "flex shrink-0 items-center gap-2.5 rounded-[var(--radius-sm)] max-md:min-h-10",
+              "flex shrink-0 items-center gap-2.5 rounded-full max-md:min-h-10",
               focusRing,
             )}
           >
@@ -167,7 +163,7 @@ export const TemplateGallery = component$(() => {
               <span class="font-display text-[24px] font-extrabold leading-none tracking-[-0.055em] text-[var(--text-primary)]">
                 Chat
               </span>
-              <span class="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase leading-none tracking-[0.14em] text-[var(--accent-text)]">
+              <span class="rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold leading-none text-[var(--accent-text)]">
                 Preview
               </span>
             </span>
@@ -175,11 +171,11 @@ export const TemplateGallery = component$(() => {
 
           <span class="hidden h-4 w-px bg-[var(--border-strong)] sm:block" aria-hidden="true" />
 
-          <nav aria-label="Preview pages" class="hidden items-center gap-1.5 md:flex">
+          <nav aria-label="Preview pages" class="hidden items-center gap-1 md:flex">
             <a
               href="/"
               class={cx(
-                "rounded-[var(--radius-sm)] px-3 py-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+                "rounded-full px-3 py-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
                 focusRing,
               )}
             >
@@ -189,7 +185,7 @@ export const TemplateGallery = component$(() => {
               href="/templates"
               aria-current="page"
               class={cx(
-                "relative rounded-[var(--radius-sm)] px-3 py-2 text-[12.5px] font-semibold text-[var(--text-primary)] after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[linear-gradient(90deg,var(--accent),var(--accent-2))] after:content-['']",
+                "rounded-full bg-[var(--accent-soft)] px-3 py-2 text-[12.5px] font-semibold text-[var(--accent-text)]",
                 focusRing,
               )}
             >
@@ -198,11 +194,20 @@ export const TemplateGallery = component$(() => {
             <a
               href="/design"
               class={cx(
-                "rounded-[var(--radius-sm)] px-3 py-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+                "rounded-full px-3 py-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
                 focusRing,
               )}
             >
               Design lab
+            </a>
+            <a
+              href="/docs/"
+              class={cx(
+                "rounded-full px-3 py-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+                focusRing,
+              )}
+            >
+              Docs
             </a>
           </nav>
 
@@ -218,7 +223,7 @@ export const TemplateGallery = component$(() => {
           <a
             href="/"
             class={cx(
-              "inline-flex h-10 shrink-0 items-center rounded-[var(--radius-sm)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+              "inline-flex h-10 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
               focusRing,
             )}
           >
@@ -228,7 +233,7 @@ export const TemplateGallery = component$(() => {
             href="/templates"
             aria-current="page"
             class={cx(
-              "inline-flex h-10 shrink-0 items-center rounded-[var(--radius-sm)] bg-[var(--accent-soft)] px-2.5 text-[12px] font-semibold text-[var(--accent-text)]",
+              "inline-flex h-10 shrink-0 items-center rounded-full bg-[var(--accent-soft)] px-2.5 text-[12px] font-semibold text-[var(--accent-text)]",
               focusRing,
             )}
           >
@@ -237,72 +242,40 @@ export const TemplateGallery = component$(() => {
           <a
             href="/design"
             class={cx(
-              "inline-flex h-10 shrink-0 items-center rounded-[var(--radius-sm)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+              "inline-flex h-10 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
               focusRing,
             )}
           >
             Design lab
+          </a>
+          <a
+            href="/docs/"
+            class={cx(
+              "inline-flex h-10 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-1)] hover:text-[var(--text-primary)]",
+              focusRing,
+            )}
+          >
+            Docs
           </a>
         </nav>
       </header>
 
       <main class="w-full px-4 pb-14 sm:px-8 sm:pb-20 lg:px-10 xl:px-14">
         {/* Bold product-editorial hero */}
-        <section class="relative mt-4 overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-1)] sm:mt-6 lg:mt-8">
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--accent),var(--accent-2))]"
-          />
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute -right-32 -top-44 size-[560px] rounded-full opacity-60"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in oklab, var(--accent) 52%, transparent), transparent 68%)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute -bottom-48 -left-24 size-[440px] rounded-full opacity-45"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in oklab, var(--accent-2) 36%, transparent), transparent 70%)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute inset-0 opacity-60"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, color-mix(in oklab, var(--border-subtle) 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--border-subtle) 55%, transparent) 1px, transparent 1px)",
-              backgroundSize: "56px 56px",
-              maskImage: "linear-gradient(to bottom, black, transparent 88%)",
-            }}
-          />
-          <div
-            aria-hidden="true"
-            class="pointer-events-none absolute -bottom-16 right-4 hidden select-none font-display text-[300px] font-extrabold leading-none tracking-[-0.08em] text-[var(--accent)] opacity-[0.07] lg:block"
-          >
-            06
-          </div>
-
+        <section class="relative mt-4 overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] sm:mt-6 lg:mt-8">
           <div class="relative grid gap-5 p-4 sm:gap-9 sm:p-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-end lg:gap-12 lg:p-10 xl:gap-16 xl:p-12">
             <div class="min-w-0">
-              <div class="inline-flex items-center gap-2.5 rounded-full border border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--surface-0)_72%,transparent)] py-1 pl-1.5 pr-3">
-                <span class="grid size-5 place-items-center rounded-full bg-[var(--accent)] text-[var(--text-on-accent)]">
-                  <Icon name="sparkles" size={11} />
-                </span>
+              <div class="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] py-1 pl-2.5 pr-3">
+                <GradientMark rule />
                 <span class={cx(cap, "text-[var(--text-secondary)]")}>Template gallery</span>
-                <span class="font-mono text-[9.5px] font-bold tabular-nums text-[var(--accent-text)]">
+                <span class="font-mono text-[10px] font-bold tabular-nums text-[var(--accent-text)]">
                   06
                 </span>
               </div>
 
               <h1 class="mt-5 pb-[0.06em] text-balance font-display text-[clamp(2.75rem,12.5vw,4.25rem)] font-extrabold leading-[0.9] tracking-[-0.055em] text-[var(--text-primary)] sm:mt-6 sm:text-[68px] lg:text-[clamp(3.9rem,6vw,5.8rem)] lg:leading-[0.87]">
                 Six live views.
-                <span class="mt-1 block bg-[linear-gradient(100deg,var(--accent-text),var(--accent-2))] bg-clip-text text-transparent">
-                  One workspace.
-                </span>
+                <span class="mt-1 block text-[var(--text-primary)]">One workspace.</span>
               </h1>
 
               <p class="mt-4 max-w-[54ch] text-[14px] leading-relaxed text-[var(--text-secondary)] sm:mt-6 sm:text-[14.5px]">
@@ -315,7 +288,7 @@ export const TemplateGallery = component$(() => {
                 <a
                   href="/"
                   class={cx(
-                    "inline-flex h-11 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--accent)] px-5 text-[13px] font-semibold text-[var(--text-on-accent)] shadow-[0_10px_26px_-10px_color-mix(in_srgb,var(--accent)_85%,transparent)] transition-all duration-150 hover:bg-[var(--accent-hover)] motion-safe:hover:-translate-y-px max-sm:w-full max-sm:justify-center",
+                    "inline-flex h-11 items-center gap-2.5 rounded-full bg-[var(--accent)] px-5 text-[13px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] max-sm:w-full max-sm:justify-center",
                     focusRing,
                   )}
                 >
@@ -326,7 +299,7 @@ export const TemplateGallery = component$(() => {
                   href="#chat"
                   onClick$={() => (active.value = "chat")}
                   class={cx(
-                    "inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--surface-0)_72%,transparent)] px-4 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--surface-2)] max-sm:w-full max-sm:justify-center",
+                    "inline-flex h-11 items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-0)] px-4 text-[13px] font-semibold text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--surface-2)] max-sm:w-full max-sm:justify-center",
                     focusRing,
                   )}
                 >
@@ -348,7 +321,7 @@ export const TemplateGallery = component$(() => {
                     <span class="size-2 rounded-full bg-[var(--success)]" />
                     <span class="size-2 rounded-full bg-[var(--warning)]" />
                   </span>
-                  Four palettes · light &amp; dark
+                  Four palettes, light &amp; dark
                 </span>
                 <span class="hidden h-3 w-px bg-[var(--border-strong)] sm:block" aria-hidden="true" />
                 <span class={cx(cap, "text-[var(--text-tertiary)]")}>Live Qwik embeds</span>
@@ -358,11 +331,11 @@ export const TemplateGallery = component$(() => {
             {/* Table of contents */}
             <aside
               aria-label="Gallery contents"
-              class="relative rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--surface-0)_78%,transparent)] p-3.5 shadow-[var(--shadow-1)] sm:p-5"
+              class="relative rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-0)] p-3.5 sm:p-5"
             >
               <div class="flex items-center justify-between gap-3 pb-3">
-                <span class={cx(cap, "text-[var(--text-tertiary)]")}>Contents</span>
-                <span class="rounded-full bg-[var(--accent)] px-2 py-0.5 font-mono text-[9px] font-bold tabular-nums text-[var(--text-on-accent)]">
+                <span class={cx(cap, "font-semibold text-[var(--text-secondary)]")}>Contents</span>
+                <span class="inline-flex h-5 items-center rounded-full bg-[var(--accent)] px-2 font-mono text-[10px] font-bold tabular-nums text-[var(--text-on-accent)]">
                   06
                 </span>
               </div>
@@ -382,8 +355,7 @@ export const TemplateGallery = component$(() => {
                       >
                         <span
                           class={cx(
-                            cap,
-                            "w-5 shrink-0 tabular-nums transition-colors duration-150",
+                            "w-5 shrink-0 font-mono text-[10.5px] font-semibold tabular-nums transition-colors duration-150",
                             current
                               ? "text-[var(--accent-text)]"
                               : "text-[var(--text-tertiary)]",
@@ -410,8 +382,8 @@ export const TemplateGallery = component$(() => {
                 })}
               </ol>
               <p class="mt-2 border-t border-[var(--border-subtle)] pt-3 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
-                Change palette or light with the control above —{" "}
-                <span class="font-medium text-[var(--accent-text)]">all six follow.</span>
+                Change palette or light with the control above.{" "}
+                <span class="font-medium text-[var(--text-secondary)]">All six follow.</span>
               </p>
             </aside>
           </div>
@@ -420,7 +392,7 @@ export const TemplateGallery = component$(() => {
         {/* Anchor tabs */}
         <nav
           aria-label="Template index"
-          class="sticky top-[98px] z-30 -mx-4 border-b border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--surface-0)_94%,transparent)] px-3 backdrop-blur-md sm:top-[106px] sm:-mx-8 sm:px-8 md:top-16 lg:-mx-10 lg:px-10"
+          class="sticky top-[98px] z-30 -mx-4 border-b border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 sm:top-[106px] sm:-mx-8 sm:px-8 md:top-16 lg:-mx-10 lg:px-10"
         >
           <div class="flex items-center gap-1 overflow-x-auto overscroll-x-contain py-0 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden">
             {TEMPLATES.map((tpl) => {
@@ -432,19 +404,15 @@ export const TemplateGallery = component$(() => {
                   aria-current={current ? "location" : undefined}
                   onClick$={() => (active.value = tpl.id)}
                   class={cx(
-                    "relative inline-flex h-12 shrink-0 items-center gap-2 rounded-t-[var(--radius-sm)] px-3 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
+                    "relative inline-flex h-12 shrink-0 items-center gap-2 rounded-t-[var(--radius-sm)] px-3 text-[12px] transition-colors duration-150",
                     cap,
+                    focusRing,
                     current
-                      ? "bg-[var(--accent-soft)] text-[var(--text-primary)] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[linear-gradient(90deg,var(--accent),var(--accent-2))] after:content-['']"
+                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)] after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-[var(--accent)] after:content-['']"
                       : "text-[var(--text-tertiary)] hover:bg-[var(--surface-1)] hover:text-[var(--text-secondary)]",
                   )}
                 >
-                  <span
-                    class={cx(
-                      "tabular-nums",
-                      current ? "text-[var(--accent-text)]" : "opacity-70",
-                    )}
-                  >
+                  <span class="font-mono text-[10.5px] font-semibold tabular-nums">
                     {tpl.index}
                   </span>
                   {tpl.name}
@@ -460,8 +428,8 @@ export const TemplateGallery = component$(() => {
             <section key={tpl.id} id={tpl.id} class="scroll-mt-[163px] sm:scroll-mt-[171px] md:scroll-mt-[136px]">
               <div class="flex flex-col gap-4 pb-5 sm:gap-6 sm:pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
                 <div class="flex min-w-0 items-start gap-3.5 sm:gap-6">
-                  <div class="flex shrink-0 flex-col items-start gap-1 rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-2 shadow-[var(--shadow-1)] sm:px-4 sm:py-3">
-                    <span class={cx(cap, "text-[8px] text-[var(--accent-text)] opacity-80")}>
+                  <div class="flex shrink-0 flex-col items-start gap-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2.5 py-2 sm:px-4 sm:py-3">
+                    <span class="text-[10.5px] font-medium text-[var(--text-secondary)]">
                       Plate
                     </span>
                     <span class="font-display text-[28px] font-extrabold tabular-nums leading-none tracking-[-0.05em] text-[var(--accent-text)] sm:text-[34px]">
@@ -482,14 +450,9 @@ export const TemplateGallery = component$(() => {
                     <span
                       key={tag}
                       class={cx(
-                        cap,
-                        "inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)] px-3 py-1.5 text-[var(--text-secondary)]",
+                        "inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-1 text-[11.5px] font-medium text-[var(--text-secondary)]",
                       )}
                     >
-                      <span
-                        class="size-1.5 rounded-full bg-[linear-gradient(135deg,var(--accent),var(--accent-2))]"
-                        aria-hidden="true"
-                      />
                       {tag}
                     </span>
                   ))}
@@ -522,7 +485,7 @@ export const TemplateGallery = component$(() => {
               href="/"
               class={cx(
                 cap,
-                "rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)] max-md:inline-flex max-md:min-h-10 max-md:items-center",
+                "rounded-full px-2.5 py-1.5 text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-md:inline-flex max-md:min-h-10 max-md:items-center",
                 focusRing,
               )}
             >
@@ -532,7 +495,7 @@ export const TemplateGallery = component$(() => {
               href="/design"
               class={cx(
                 cap,
-                "rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)] max-md:inline-flex max-md:min-h-10 max-md:items-center",
+                "rounded-full px-2.5 py-1.5 text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-md:inline-flex max-md:min-h-10 max-md:items-center",
                 focusRing,
               )}
             >

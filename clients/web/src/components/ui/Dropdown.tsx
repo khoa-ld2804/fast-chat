@@ -60,12 +60,9 @@ export const Dropdown = component$<DropdownProps>((props) => {
   );
 
   const triggerTone = open.value
-    ? cx(
-        "border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-primary)]",
-        props.icon && "shadow-[var(--shadow-1)]",
-      )
+    ? "border-[var(--border-strong)] bg-[var(--surface-2)] text-[var(--text-primary)]"
     : props.icon
-      ? "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-[var(--shadow-1)] hover:bg-[var(--surface-2)]"
+      ? "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
       : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]";
 
   return (
@@ -80,7 +77,7 @@ export const Dropdown = component$<DropdownProps>((props) => {
           open.value = !open.value;
         }}
         class={cx(
-          "inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border font-medium whitespace-nowrap transition-colors duration-150",
+          "inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap transition-colors duration-150",
           focusRing,
           triggerSizes[props.size ?? "md"],
           triggerTone,
@@ -104,7 +101,7 @@ export const Dropdown = component$<DropdownProps>((props) => {
         aria-label={props["aria-label"] ?? props.label}
         hidden={!open.value}
         class={cx(
-          "absolute top-full z-40 mt-1.5 min-w-[208px] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1 shadow-[var(--shadow-2)]",
+          "absolute top-full z-40 mt-1.5 min-w-[208px] rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-1 shadow-[var(--shadow-2)]",
           props.align === "end" ? "right-0" : "left-0",
         )}
         onKeyDown$={(event) => {

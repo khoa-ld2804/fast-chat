@@ -400,15 +400,15 @@ def build_tokens() -> dict:
 
     geometry: dict = {
         "radius": {
-            "sm": {"$value": 6, "$type": "dimension", "description": "Chips, keys"},
-            "md": {"$value": 10, "$type": "dimension", "description": "Controls"},
-            "lg": {"$value": 14, "$type": "dimension", "description": "Cards, dialogs"},
-            "xl": {"$value": 20, "$type": "dimension", "description": "Hero sheets"},
+            "sm": {"$value": 3, "$type": "dimension", "description": "Chips, keys, buttons, inputs"},
+            "md": {"$value": 5, "$type": "dimension", "description": "Controls, menus, dialogs"},
+            "lg": {"$value": 7, "$type": "dimension", "description": "Cards, feature surfaces"},
+            "xl": {"$value": 10, "$type": "dimension", "description": "Large surfaces"},
         },
         "radius-preset": {
-            "sharp": {"$value": "2 / 5 / 8 / 12", "$type": "string"},
-            "soft": {"$value": "6 / 10 / 14 / 20", "$type": "string"},
-            "round": {"$value": "10 / 16 / 22 / 30", "$type": "string"},
+            "sharp": {"$value": "1 / 2 / 3 / 5", "$type": "string"},
+            "soft": {"$value": "3 / 5 / 7 / 10", "$type": "string"},
+            "round": {"$value": "7 / 11 / 16 / 22", "$type": "string"},
         },
         "layout": {
             "rail-w": {"$value": 60, "$type": "dimension"},
@@ -515,7 +515,7 @@ def add_kbd(parent: Node, x: float, y: float, label: str, p: dict[str, str],
     f = frame(f"Kbd · {label}", x, y, w, 21,
               color=P(p, "surface-inset") if not subtle else None,
               border=P(p, "border-subtle") if not subtle else None,
-              radius=5)
+              radius=3)
     f.add(centered_text("Key", 0, 0, w, 21, label, size=10.5,
                         color=P(p, "text-tertiary"), weight="500", family="Geist Mono"))
     parent.add(f)
@@ -527,7 +527,7 @@ def add_badge(parent: Node, x: float, y: float, label: str, p: dict[str, str],
     bg, fg, _border = tone_colors(p, tone)
     w = (26 if dot else 0) + 14 + len(label) * 6.1
     h = 20
-    f = frame(f"Badge · {label}", x, y, w, h, color=bg, radius=h / 2)
+    f = frame(f"Badge · {label}", x, y, w, h, color=bg, radius=3)
     tx = 0
     if dot:
         f.add(circle("Dot", 8, (h - 6) / 2, 6, color=fg))
@@ -559,13 +559,15 @@ def add_button(parent: Node, x: float, y: float, label: str, p: dict[str, str], 
     return w
 
 
-P_RADIUS_MD = 10
+P_RADIUS_SM = 3
+P_RADIUS_MD = 5
+P_RADIUS_LG = 7
 
 
 def add_icon_button(parent: Node, x: float, y: float, glyph: str, p: dict[str, str], *,
                     size: float = 32, active: bool = False, label: str | None = None) -> Node:
     f = frame(f"Icon button · {label or glyph}", x, y, size, size,
-              color=P(p, "surface-2") if active else None, radius=8)
+              color=P(p, "surface-2") if active else None, radius=5)
     f.add(centered_text("Glyph", 0, 0, size, size, glyph, size=size * 0.46,
                         color=P(p, "text-primary") if active else P(p, "text-secondary"),
                         weight="500"))
@@ -584,7 +586,7 @@ def add_switch(parent: Node, x: float, y: float, p: dict[str, str], on: bool = T
 def add_checkbox(parent: Node, x: float, y: float, p: dict[str, str], checked: bool = True) -> None:
     f = frame("Checkbox", x, y, 16, 16,
               color=P(p, "accent") if checked else P(p, "surface-inset"),
-              border=None if checked else P(p, "border-strong"), radius=4)
+              border=None if checked else P(p, "border-strong"), radius=3)
     if checked:
         f.add(centered_text("Check", 0, 0, 16, 16, "✓", size=11, color=P(p, "text-on-accent"),
                             weight="700"))
@@ -617,7 +619,7 @@ def add_input(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
     border = P(p, "danger") if (error or invalid) else (
         P(p, "accent-border") if focused else P(p, "border-subtle"))
     field = frame(f"Input · {label or placeholder or 'field'}", x, cy, w, h,
-                  color=bg, border=border, radius=10)
+                  color=bg, border=border, radius=5)
     if focused:
         field.strokes.append(stroke(P(p, "focus-ring"), 2.0, 0.45))
     tx = 12.0
@@ -676,13 +678,13 @@ def add_segmented(parent: Node, x: float, y: float, p: dict[str, str],
     total = width or (len(options) * seg_w + 8)
     each = (total - 8) / len(options)
     f = frame("Segmented control", x, y, total, 36, color=P(p, "surface-inset"),
-              border=P(p, "border-subtle"), radius=10)
+              border=P(p, "border-subtle"), radius=3)
     for i, label in enumerate(options):
         sx = 4 + i * each
         is_active = label == active
         if is_active:
             f.add(rect(f"Selected · {label}", sx, 4, each, 28, color=P(p, "surface-1"),
-                       border=P(p, "border-subtle"), radius=7))
+                       border=P(p, "border-subtle"), radius=3))
         f.add(centered_text(label, sx, 4, each, 28, label, size=12.5,
                             color=P(p, "text-primary") if is_active else P(p, "text-secondary"),
                             weight="500" if is_active else "400"))
@@ -692,7 +694,7 @@ def add_segmented(parent: Node, x: float, y: float, p: dict[str, str],
 
 def add_callout_bubble(parent: Node, x: float, y: float, w: float, h: float, p: dict[str, str],
                        *, color: str | None = None, border: str | None = None,
-                       radius: float = 14, name: str = "Bubble") -> Node:
+                       radius: float = 7, name: str = "Bubble") -> Node:
     return parent.add(rect(name, x, y, w, h, color=color, border=border, radius=radius))
 
 
@@ -749,7 +751,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
     # Right meta chips
     meta_x = W - pad - 512
     board.add(frame("Meta card", meta_x, 58, 512, 138, color=P(dp, "surface-1"),
-                    border=P(dp, "border-subtle"), radius=16))
+                    border=P(dp, "border-subtle"), radius=7))
     board.add(text("Meta label", meta_x + 22, 76, 460, 16, "SOURCE OF TRUTH",
                    size=10, color=P(dp, "accent-text"), weight="600", family="Geist Mono", ls=1.1))
     board.add(text("Meta line 1", meta_x + 22, 100, 470, 22,
@@ -780,7 +782,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
         cx, cy = pad + col * (card_w + gap), y + row * (card_h + gap)
         dark = mode == "dark"
         card = frame(f"Theme · {label} {mode.capitalize()}", cx, cy, card_w, card_h,
-                     color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=16)
+                     color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=7)
         board.add(card)
         # Swatch band
         band = frame("Swatch band", 12, 12, card_w - 24, 108, color=P(p, "surface-0"),
@@ -869,7 +871,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
 
     geo_w = (W - pad * 2 - 2 * 20) / 3
     # Card 1: radius presets
-    c1 = frame("Card · Radius presets", pad, y, geo_w, 258, color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=16)
+    c1 = frame("Card · Radius presets", pad, y, geo_w, 258, color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=7)
     board.add(c1)
     c1.add(text("Card title", 20, 18, geo_w - 40, 20, "Corner radius", size=14,
                 color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
@@ -877,7 +879,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
                 "Sharp · Soft (default) · Round, applied across four radius steps",
                 size=11.5, color=P(dp, "text-secondary")))
     # 3 columns presets, tiles
-    presets = [("Sharp", [2, 5, 8, 12]), ("Soft", [6, 10, 14, 20]), ("Round", [10, 16, 22, 30])]
+    presets = [("Sharp", [1, 2, 3, 5]), ("Soft", [3, 5, 7, 10]), ("Round", [7, 11, 16, 22])]
     colw = (geo_w - 40 - 24) / 3
     for ci, (pname, vals) in enumerate(presets):
         px = 20 + ci * (colw + 12)
@@ -892,7 +894,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
                         size=10, color=P(dp, "text-tertiary"), family="Geist Mono"))
     # Card 2: density
     c2 = frame("Card · Density", pad + geo_w + 20, y, geo_w, 258, color=P(dp, "surface-1"),
-               border=P(dp, "border-subtle"), radius=16)
+               border=P(dp, "border-subtle"), radius=7)
     board.add(c2)
     c2.add(text("Card title", 20, 18, geo_w - 40, 20, "Density", size=14,
                 color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
@@ -927,7 +929,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
 
     # Card 3: elevation + typography summary
     c3 = frame("Card · Typography", pad + (geo_w + 20) * 2, y, geo_w, 258, color=P(dp, "surface-1"),
-               border=P(dp, "border-subtle"), radius=16)
+               border=P(dp, "border-subtle"), radius=7)
     board.add(c3)
     c3.add(text("Card title", 20, 18, geo_w - 40, 20, "Four voices", size=14,
                 color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
@@ -955,7 +957,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
                    family="Geist", lh=1.45, align="right"))
     y += 52
     typecard = frame("Typography specimen", pad, y, W - pad * 2, 512, color=P(dp, "surface-1"),
-                     border=P(dp, "border-subtle"), radius=16)
+                     border=P(dp, "border-subtle"), radius=7)
     board.add(typecard)
     # left big display
     typecard.add(text("Big display", 32, 30, 900, 64, "Make room for the conversation.",
@@ -995,7 +997,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
                    size=13.5, color=P(dp, "text-secondary"), family="Geist", lh=1.45, align="right"))
     y += 52
     half = (W - pad * 2 - 20) / 2
-    icons_card = frame("Card · Icon set", pad, y, half, 286, color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=16)
+    icons_card = frame("Card · Icon set", pad, y, half, 286, color=P(dp, "surface-1"), border=P(dp, "border-subtle"), radius=7)
     board.add(icons_card)
     icons_card.add(text("Card title", 20, 18, 300, 20, "45 glyphs · 24px grid", size=14,
                         color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
@@ -1017,7 +1019,7 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
                         size=10.5, color=P(dp, "text-tertiary"), family="Geist Mono", lh=1.45))
 
     cur_card = frame("Card · Cursor system", pad + half + 20, y, half, 286, color=P(dp, "surface-1"),
-                     border=P(dp, "border-subtle"), radius=16)
+                     border=P(dp, "border-subtle"), radius=7)
     board.add(cur_card)
     cur_card.add(text("Card title", 20, 18, 400, 20, "Leaf cursors · 5 shapes × 5 states × 8 themes",
                       size=14, color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
@@ -1111,7 +1113,7 @@ def lab_section_header(board: Node, y: float, index: str, title: str, intro: str
 def swatch_tile(parent: Node, x: float, y: float, w: float, h: float, p: dict[str, str],
                 token: str, role: str, bg: str | None = None, fg: str | None = None,
                 border: str | None = None, border_w: float = 1.0, sample: str | None = None,
-                radius: float = 10, inside_role: bool = False) -> None:
+                radius: float = 5, inside_role: bool = False) -> None:
     parent.add(rect(f"Swatch · {token}", x, y, w, h, color=bg or P(p, "surface-0"),
                     border=border or P(p, "border-subtle"), border_w=border_w, radius=radius))
     if sample == "Aa":
@@ -1120,7 +1122,7 @@ def swatch_tile(parent: Node, x: float, y: float, w: float, h: float, p: dict[st
     elif sample == "chip":
         cw = 66
         parent.add(frame("Selected chip", x + (w - cw) / 2, y + h / 2 - 11, cw, 22,
-                         color=P(p, "accent-soft"), radius=11))
+                         color=P(p, "accent-soft"), radius=3))
         parent.add(centered_text("Selected chip label", x + (w - cw) / 2, y + h / 2 - 11, cw, 22,
                                  "Selected", size=11, color=P(p, "accent-text"), weight="500"))
     elif inside_role and role:
@@ -1135,18 +1137,23 @@ def swatch_tile(parent: Node, x: float, y: float, w: float, h: float, p: dict[st
 
 def add_toast(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
               title: str, detail: str, tone: str = "neutral", glyph: str = "●",
-              height: float = 58) -> Node:
+              height: float | None = None) -> Node:
     bg, fg, border = tone_colors(p, tone)
+    if height is None:
+        height = 64 if detail else 46
+    label = {"accent": "Info", "neutral": "Notice", "danger": "Error",
+             "success": "Done", "warning": "Warning"}.get(tone, "Notice")
     toast = frame(f"Toast · {title}", x, y, w, height, color=P(p, "surface-1"),
-                  border=P(p, "border-subtle"), radius=14)
-    toast.add(rect("Tone edge", 0, 10, 3, height - 20, color=fg, radius=2))
-    toast.add(frame("Icon chip", 14, (height - 32) / 2, 32, 32, color=bg, radius=9))
-    toast.add(centered_text("Glyph", 14, (height - 32) / 2, 32, 32, glyph, size=14, color=fg))
-    toast.add(text("Title", 56, 10 if detail else height / 2 - 9, w - 70, 18, title,
-                   size=12.5, color=P(p, "text-primary"), weight="500"))
+                  border=P(p, "border-strong"), radius=3)
+    toast.add(frame("Icon chip", 12, 12, 20, 20, color=bg, radius=3))
+    toast.add(centered_text("Glyph", 12, 12, 20, 20, glyph, size=11, color=fg))
+    toast.add(text("Kicker", 40, 9, w - 80, 12, label.upper(), size=8.5,
+                   color=fg, family="Geist Mono", weight="600", ls=1.0))
+    toast.add(text("Title", 40, 22, w - 80, 17, title, size=12.5,
+                   color=P(p, "text-primary"), weight="600"))
     if detail:
-        toast.add(text("Detail", 56, 29, w - 70, 16, detail, size=11.5,
-                       color=P(p, "text-tertiary")))
+        toast.add(text("Detail", 40, 39, w - 80, 16, detail, size=11.5,
+                       color=P(p, "text-secondary")))
     toast.add(text("Dismiss", w - 26, height / 2 - 10, 16, 18, "✕", size=11,
                    color=P(p, "text-tertiary"), align="center"))
     parent.add(toast)
@@ -1318,7 +1325,7 @@ def build_design_lab() -> Page:
                 ("surface-inset", "Well", p["surface-inset"])]
     tw = (LAB_DEMO_W - 4 * 16) / 5
     for i, (tok, role, bg) in enumerate(surfaces):
-        swatch_tile(demo, i * (tw + 16), 0, tw, 74, p, tok, role, bg=bg, radius=10, inside_role=True)
+        swatch_tile(demo, i * (tw + 16), 0, tw, 74, p, tok, role, bg=bg, radius=5, inside_role=True)
 
     # accent & status
     demo, y = add_specimen(board, y, "accent & status",
@@ -1338,7 +1345,7 @@ def build_design_lab() -> Page:
     for i, (label, tok, fg, bg) in enumerate(stat):
         x = i * (tw + 16)
         sy = 122.0
-        demo.add(frame(f"Status chip · {label}", x, sy, tw, 30, color=bg, radius=15))
+        demo.add(frame(f"Status chip · {label}", x, sy, tw, 30, color=bg, radius=3))
         demo.add(circle("Status dot", x + 12, sy + 11, 8, color=fg))
         demo.add(text("Status label", x + 28, sy + 7, tw - 40, 16, label, size=12, color=fg, weight="500"))
         demo.add(text("Status token", x, sy + 36, tw, 14, tok, size=10.5, color=P(p, "text-tertiary"),
@@ -1366,10 +1373,10 @@ def build_design_lab() -> Page:
 
     # radius & elevation
     demo, y = add_specimen(board, y, "radius & elevation",
-                           "Small radii for chips and keys, medium for controls, large for sheets and dialogs. Two shadows: resting and overlay.", p, 160)
-    shapes = [("radius-sm", "6px · chips, keys", 6, 0), ("radius-md", "10px · controls", 10, 0),
-              ("radius-lg", "14px · cards", 14, 0), ("radius-xl", "20px · sheets", 20, 0),
-              ("shadow-1", "Resting", 10, 1), ("shadow-2", "Overlays", 10, 2)]
+                           "Tight radii: 3px chips and keys, 5px controls, 7px cards, 10px large surfaces. Two shadows: resting and overlay.", p, 160)
+    shapes = [("radius-sm", "3px · chips, keys", 3, 0), ("radius-md", "5px · controls", 5, 0),
+              ("radius-lg", "7px · cards", 7, 0), ("radius-xl", "10px · sheets", 10, 0),
+              ("shadow-1", "Resting", 5, 1), ("shadow-2", "Overlays", 5, 2)]
     tw = (LAB_DEMO_W - 5 * 14) / 6
     for i, (tok, role, rad, elev) in enumerate(shapes):
         x = i * (tw + 14)
@@ -1587,8 +1594,8 @@ def build_design_lab() -> Page:
                                color=P(p, "text-secondary")))
     comp.add(text("Counter", 730, 108, 80, 16, "0 / 2000", size=10, color=P(p, "text-tertiary"),
                   family="Geist Mono", align="right"))
-    comp.add(frame("Send button", 824, 104, 48, 26, color=P(p, "accent"), radius=10))
-    comp.add(centered_text("Send", 824, 104, 48, 26, "➤", size=12, color=P(p, "text-on-accent")))
+    comp.add(frame("Send button", 816, 104, 64, 26, color=P(p, "accent"), radius=10))
+    comp.add(centered_text("Send", 816, 104, 64, 26, "Send  ➤", size=10.5, color=P(p, "text-on-accent"), weight="600"))
     demo.add(comp)
     demo.add(text("Hint", 920, 14, 300, 90,
                   "Enter sends.\nShift+Enter adds a line break.\nDrag a file anywhere to attach.\nEmoji and mentions stay one click away.",
@@ -1968,7 +1975,7 @@ def build_design_lab() -> Page:
 
     # toast
     demo, y = add_specimen(board, y, "toast",
-                           "One line of outcome plus optional detail. Tone colors the edge and the icon chip; nothing else.", p, 108)
+                           "Flat, mostly square notice: hairline border, square tone icon and mono kicker, title plus optional detail. No colored edge bar or glow.", p, 108)
     tx = 0.0
     for title, detail, tone, glyph in [
         ("Message pinned", "Pinned to #design-review.", "neutral", "📌"),
@@ -1979,21 +1986,21 @@ def build_design_lab() -> Page:
 
     # toast.stack
     demo, y = add_specimen(board, y, "toast.stack",
-                           "A contained sample on the right. The live ToastStack anchors to the bottom-right of the viewport: press Send test toast to push one, three at most, and dismiss it from the stack.", p, 274)
-    stack = frame("Toast stack sample", 0, 0, LAB_DEMO_W, 214, color=P(p, "surface-0"),
-                  border=P(p, "border-subtle"), radius=14)
+                           "A contained sample on the right. The live ToastStack anchors to the bottom-right of the viewport: press Send test toast to push one, three at most, and dismiss it from the stack.", p, 304)
+    stack = frame("Toast stack sample", 0, 0, LAB_DEMO_W, 244, color=P(p, "surface-0"),
+                  border=P(p, "border-subtle"), radius=7)
     sx = LAB_DEMO_W - 392
-    add_toast(stack, sx, 24, 368, p, title="Message pinned", detail="Pinned to #design-review.",
+    add_toast(stack, sx, 20, 368, p, title="Message pinned", detail="Pinned to #design-review.",
               tone="neutral", glyph="📌")
-    add_toast(stack, sx, 90, 368, p, title="Link copied", detail="Anyone in Design team can open it.",
+    add_toast(stack, sx, 92, 368, p, title="Link copied", detail="Anyone in Design team can open it.",
               tone="success", glyph="✓")
-    add_toast(stack, sx, 156, 368, p, title="Invite sent", detail="Mina Park can now join Design team.",
+    add_toast(stack, sx, 164, 368, p, title="Invite sent", detail="Mina Park can now join Design team.",
               tone="success", glyph="+")
     # phantom next toast hint
     stack.add(text("Stack hint", 24, 28, 380, 50,
-                   "Anchored bottom-right, 14px radius, shadow-2.\nUp to three visible; newest enters at the bottom with a 150ms fade/slide.",
+                   "Anchored bottom-right, radius-sm, hairline border, flat.\nUp to three visible; newest enters at the bottom with a 150ms fade/slide.",
                    size=12, color=P(p, "text-tertiary"), lh=1.65))
-    add_button(stack, 24, 152, "Send test toast", p, variant="secondary", size="md")
+    add_button(stack, 24, 184, "Send test toast", p, variant="secondary", size="md")
     demo.add(stack)
 
     # tooltip (overlays)
@@ -2288,15 +2295,15 @@ def build_workspace() -> Page:
     main.add(comp)
     comp.add(text("Placeholder", 16, 13, 500, 24, "Message #design", size=13.5,
                   color=P(p, "text-tertiary")))
-    comp.add(text("Hint", 16, 50, 480, 18, "Enter to send  ·  Shift+Enter for a new line",
+    comp.add(text("Hint", 16, 50, 560, 18, "Enter to send  ·  Shift+Enter new line  ·  or click Send",
                   size=10, color=P(p, "text-tertiary"), family="Geist Mono"))
     for i, glyph in enumerate(["+", "☺", "📎"]):
         comp.add(centered_text(f"Composer tool {i}", 10 + i * 32, 78, 28, 28, glyph, size=14,
                                color=P(p, "text-tertiary")))
-    comp.add(text("Counter", main_w - 48 - 176, 86, 76, 16, "0 / 2000", size=9.5,
+    comp.add(text("Counter", main_w - 48 - 200, 86, 76, 16, "0 / 2000", size=9.5,
                   color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
-    send = frame("Send button", main_w - 48 - 56, 80, 40, 28, color=P(p, "accent"), radius=9)
-    send.add(centered_text("Send glyph", 0, 0, 40, 28, "➤", size=11, color=P(p, "text-on-accent")))
+    send = frame("Send button", main_w - 48 - 80, 80, 64, 28, color=P(p, "accent"), radius=9)
+    send.add(centered_text("Send label", 0, 0, 64, 28, "Send  ➤", size=10.5, color=P(p, "text-on-accent"), weight="600"))
     comp.add(send)
     main.add(text("Footer hint", 24, 886, main_w - 48, 14,
                   "Markdown  ·  Drag files to attach  ·  ↑ to edit your last message",
@@ -3562,16 +3569,15 @@ def teams_desktop_frame(theme_label: str, p: dict[str, str]) -> Node:
     msgs.add(comp)
     comp.add(text("Placeholder", 16, 13, 500, 24, "Message #design", size=13.5,
                   color=P(p, "text-tertiary")))
-    comp.add(text("Hint", 16, 44, 500, 18, "Enter to send  ·  Shift+Enter for a new line",
+    comp.add(text("Hint", 16, 44, 560, 18, "Enter to send  ·  Shift+Enter new line  ·  or click Send",
                   size=10, color=P(p, "text-tertiary"), family="Geist Mono"))
     for i, glyph in enumerate(["+", "☺", "📎"]):
         comp.add(centered_text(f"Composer tool {i}", 10 + i * 32, 58, 28, 28, glyph, size=14,
                                color=P(p, "text-tertiary")))
-    comp.add(text("Counter", mw - 154, 64, 70, 16, "0 / 2000", size=9.5,
+    comp.add(text("Counter", mw - 164, 64, 70, 16, "0 / 2000", size=9.5,
                   color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
-    send = frame("Send button", mw - 74, 54, 58, 30, color=P(p, "accent"), radius=10)
-    send.add(centered_text("Send label", 0, 0, 58, 30, "Send ↑", size=11.5,
-                           color=P(p, "text-on-accent"), weight="600"))
+    send = frame("Send button", mw - 86, 54, 70, 30, color=P(p, "accent"), radius=10)
+    send.add(centered_text("Send label", 0, 0, 70, 30, "Send  ➤", size=11, color=P(p, "text-on-accent"), weight="600"))
     comp.add(send)
     return screen
 
@@ -4348,19 +4354,19 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
 
     # ---- 01 Buttons & controls -----------------------------------------
     heading(0, 128, "01", "Buttons & controls")
-    f = master("Primary", "Button", 0, 162, 124, 36, color=p["accent"], radius=10)
+    f = master("Primary", "Button", 0, 162, 124, 36, color=p["accent"], radius=P_RADIUS_MD)
     f.add(centered_text("Label", 0, 0, 124, 36, "Create room", size=13, color=p["text-on-accent"], weight="500"))
-    f = master("Secondary", "Button", 136, 162, 124, 36, color=p["surface-1"], border=p["border-strong"], radius=10)
+    f = master("Secondary", "Button", 136, 162, 124, 36, color=p["surface-1"], border=p["border-strong"], radius=P_RADIUS_MD)
     f.add(centered_text("Label", 0, 0, 124, 36, "Invite people", size=13, color=p["text-primary"], weight="500"))
-    f = master("Subtle", "Button", 272, 162, 108, 36, color=p["surface-2"], radius=10)
+    f = master("Subtle", "Button", 272, 162, 108, 36, color=p["surface-2"], radius=P_RADIUS_MD)
     f.add(centered_text("Label", 0, 0, 108, 36, "Copy link", size=13, color=p["text-primary"], weight="500"))
-    f = master("Ghost", "Button", 392, 162, 92, 36, radius=10)
+    f = master("Ghost", "Button", 392, 162, 92, 36, radius=P_RADIUS_MD)
     f.add(centered_text("Label", 0, 0, 92, 36, "Cancel", size=13, color=p["text-secondary"], weight="500"))
-    f = master("Danger", "Button", 496, 162, 136, 36, color=p.get("danger-solid", p["danger"]), radius=10)
+    f = master("Danger", "Button", 496, 162, 136, 36, color=p.get("danger-solid", p["danger"]), radius=P_RADIUS_MD)
     f.add(centered_text("Label", 0, 0, 136, 36, "Leave channel", size=13, color=p.get("danger-fg", p["text-on-accent"]), weight="500"))
-    f = master("Default", "Icon Button", 656, 162, 34, 34, radius=8)
+    f = master("Default", "Icon Button", 656, 162, 34, 34, radius=P_RADIUS_MD)
     f.add(centered_text("Glyph", 0, 0, 34, 34, "⌕", size=15, color=p["text-secondary"]))
-    f = master("Active", "Icon Button", 702, 162, 34, 34, color=p["surface-2"], radius=8)
+    f = master("Active", "Icon Button", 702, 162, 34, 34, color=p["surface-2"], radius=P_RADIUS_MD)
     f.add(centered_text("Glyph", 0, 0, 34, 34, "▥", size=15, color=p["text-primary"]))
     f = master("On", "Switch", 760, 168, 38, 22, color=p["accent"], radius=11)
     f.add(circle("Knob", 19, 3, 16, color="#FFFFFF"))
@@ -4368,11 +4374,11 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
     f.add(circle("Knob", 3, 3, 16, color="#FFFFFF"))
     f = master("Checked", "Checkbox", 870, 171, 16, 16, color=p["accent"], radius=4)
     f.add(centered_text("Check", 0, 0, 16, 16, "✓", size=11, color=p["text-on-accent"], weight="700"))
-    f = master("Command", "Kbd", 908, 168, 44, 21, color=p["surface-inset"], border=p["border-subtle"], radius=5)
+    f = master("Command", "Kbd", 908, 168, 44, 21, color=p["surface-inset"], border=p["border-subtle"], radius=3)
     f.add(centered_text("Key", 0, 0, 44, 21, "⌘K", size=10.5, color=p["text-tertiary"], weight="500", family="Geist Mono"))
-    f = master("Accent", "Badge", 976, 169, 56, 20, color=p["accent-soft"], radius=10)
+    f = master("Accent", "Badge", 976, 169, 56, 20, color=p["accent-soft"], radius=3)
     f.add(centered_text("Label", 0, 0, 56, 20, "Accent", size=10.5, color=p["accent-text"], weight="600"))
-    f = master("Online Dot", "Badge", 1044, 169, 70, 20, color=p["success-soft"], radius=10)
+    f = master("Online Dot", "Badge", 1044, 169, 70, 20, color=p["success-soft"], radius=3)
     f.add(circle("Dot", 8, 7, 6, color=p["success"]))
     f.add(centered_text("Label", 8, 0, 56, 20, "Online", size=10.5, color=p["success"], weight="600"))
     # tabs + segmented as masters
@@ -4391,23 +4397,23 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
             tf.add(rect("Indicator", cur, 37, 56, 2.5, color=p["accent"], radius=1.5))
         cur += w
     tf.add(rect("Baseline", 0, 39, 300, 1, color=p["border-subtle"]))
-    sf = master("Display Filter", "Segmented Control", 340, 224, 250, 36, color=p["surface-inset"], border=p["border-subtle"], radius=10)
+    sf = master("Display Filter", "Segmented Control", 340, 224, 250, 36, color=p["surface-inset"], border=p["border-subtle"], radius=3)
     each = 242 / 3
     for i, label in enumerate(["All", "Unread", "Mentions"]):
         sx = 4 + i * each
         if i == 0:
-            sf.add(rect("Selected", sx, 4, each, 28, color=p["surface-1"], border=p["border-subtle"], radius=7))
+            sf.add(rect("Selected", sx, 4, each, 28, color=p["surface-1"], border=p["border-subtle"], radius=3))
         sf.add(centered_text(label, sx, 4, each, 28, label, size=12.5,
                              color=p["text-primary"] if i == 0 else p["text-secondary"],
                              weight="500" if i == 0 else "400"))
     # dropdown
     df = master("Room Menu", "Dropdown", 620, 214, 240, 176, color=p["surface-1"],
-                border=p["border-subtle"], radius=12)
+                border=p["border-strong"], radius=P_RADIUS_MD)
     for i, (glyph, label, shortcut) in enumerate([("✓", "Mark as read", "⇧E"), ("🔔", "Mute room", None),
                                                    ("📌", "Pin to top", None), ("⧉", "Copy room link", None)]):
         iy = 6 + i * 40
         if i == 0:
-            df.add(rect("Highlight", 5, iy, 230, 34, color=p["surface-2"], radius=7))
+            df.add(rect("Highlight", 5, iy, 230, 34, color=p["surface-2"], radius=3))
         df.add(centered_text("Glyph", 12, iy, 22, 34, glyph, size=12.5,
                              color=p["text-secondary"]))
         df.add(centered_text("Label", 38, iy, 150, 34, label, size=12.5, color=p["text-primary"]))
@@ -4418,31 +4424,31 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
     heading(0, 462, "02", "Inputs & composer")
     f = master("Text Field", "Input", 0, 496, 360, 68, clip=False)
     f.add(text("Label", 0, 0, 200, 16, "Display name", size=12.5, color=p["text-primary"], weight="500", lh=1.2))
-    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["border-subtle"], radius=10))
+    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["border-subtle"], radius=P_RADIUS_MD))
     f.add(text("Value", 12, 29, 320, 20, "Mina Park", size=13.5, color=p["text-primary"]))
     f.add(text("Hint", 0, 62, 340, 14, "Shown to members of your workspace.", size=11.5, color=p["text-tertiary"]))
     f = master("Text Field / Error", "Input", 392, 496, 360, 82)
     f.add(text("Label", 0, 0, 200, 16, "Workspace slug", size=12.5, color=p["text-primary"], weight="500", lh=1.2))
-    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["danger"], radius=10))
+    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["danger"], radius=P_RADIUS_MD))
     f.add(text("Value", 12, 29, 320, 20, "design team", size=13.5, color=p["text-primary"]))
     f.add(text("Error", 0, 62, 340, 28, "Use lowercase letters, numbers and dashes only.", size=11.5, color=p["danger"]))
     f = master("Text Field / Focused", "Input", 784, 496, 360, 68)
     f.add(text("Label", 0, 0, 200, 16, "Topic", size=12.5, color=p["text-primary"], weight="500", lh=1.2))
-    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["accent-border"], radius=10))
+    f.add(frame("Field", 0, 21, 360, 36, color=p["surface-inset"], border=p["accent-border"], radius=P_RADIUS_MD))
     f.add(text("Value", 12, 29, 320, 20, "Design system, critique, and interface craft", size=13.5, color=p["text-primary"]))
     f.add(text("Hint", 0, 62, 340, 14, "Focused fields use accent-border plus a soft focus ring.", size=11.5, color=p["text-tertiary"]))
     # composer master
     f = master("Message Composer", "Composer", 1176, 496, 700, 122, color=p["surface-1"],
-               border=p["border-subtle"], radius=14)
+               border=p["border-subtle"], radius=P_RADIUS_LG)
     f.add(text("Placeholder", 16, 13, 500, 24, "Message #design", size=13.5, color=p["text-tertiary"]))
-    f.add(text("Hint", 16, 50, 480, 18, "Enter to send  ·  Shift+Enter for a new line", size=10,
+    f.add(text("Hint", 16, 50, 560, 18, "Enter to send  ·  Shift+Enter new line  ·  or click Send", size=10,
                color=p["text-tertiary"], family="Geist Mono"))
     for i, glyph in enumerate(["+", "☺", "📎"]):
         f.add(centered_text("Tool", 10 + i * 32, 78, 28, 28, glyph, size=14, color=p["text-tertiary"]))
-    f.add(text("Counter", 700 - 176, 86, 76, 16, "0 / 2000", size=9.5, color=p["text-tertiary"],
+    f.add(text("Counter", 700 - 200, 86, 76, 16, "0 / 2000", size=9.5, color=p["text-tertiary"],
                family="Geist Mono", align="right"))
-    f.add(frame("Send", 700 - 56, 80, 40, 28, color=p["accent"], radius=9))
-    f.add(centered_text("Send glyph", 700 - 56, 80, 40, 28, "➤", size=11, color=p["text-on-accent"]))
+    f.add(frame("Send", 700 - 80, 80, 64, 28, color=p["accent"], radius=P_RADIUS_SM))
+    f.add(centered_text("Send label", 700 - 80, 80, 64, 28, "Send  ➤", size=10.5, color=p["text-on-accent"], weight="600"))
 
     # ---- 03 Data display -----------------------------------------------
     heading(0, 654, "03", "Data display")
@@ -4456,11 +4462,11 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
     for i, (label, tone) in enumerate([("Success", "success"), ("Warning", "warning"),
                                         ("Danger", "danger"), ("Neutral", "neutral")]):
         bg, fg, _ = tone_colors(p, tone)
-        f = master(label, "Badge", 160 + i * 78, 694, 68, 20, color=bg, radius=10)
+        f = master(label, "Badge", 160 + i * 78, 694, 68, 20, color=bg, radius=3)
         f.add(centered_text("Label", 0, 0, 68, 20, label, size=10.5, color=fg, weight="600"))
     # card master
     f = master("Elevated", "Card", 0, 742, 300, 178, color=p["surface-0"],
-               border=p["border-subtle"], radius=14)
+               border=p["border-subtle"], radius=P_RADIUS_LG)
     f.add(text("Title", 16, 14, 200, 20, "Release checklist", size=14, color=p["text-primary"], weight="500"))
     f.add(text("Description", 16, 36, 200, 16, "3 of 5 steps done", size=11.5, color=p["text-tertiary"]))
     add_badge(f, 224, 14, "v0.9", p, tone="accent")
@@ -4482,14 +4488,15 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
     f.add(centered_text("Mention", 232, 0, 22, 30, "1", size=10, color=p["accent-text"],
                         weight="600", family="Geist Mono"))
     # toast master
-    tf2 = master("Success Toast", "Toast", 0, 950, 380, 58, color=p["surface-1"],
-                 border=p["border-subtle"], radius=14)
-    tf2.add(rect("Tone edge", 0, 10, 3, 38, color=p["success"], radius=2))
-    tf2.add(frame("Icon chip", 14, 13, 32, 32, color=p["success-soft"], radius=9))
-    tf2.add(centered_text("Glyph", 14, 13, 32, 32, "✓", size=14, color=p["success"]))
-    tf2.add(text("Title", 56, 10, 280, 18, "Link copied", size=12.5, color=p["text-primary"], weight="500"))
-    tf2.add(text("Detail", 56, 29, 280, 16, "Anyone in Design team can open it.", size=11.5, color=p["text-tertiary"]))
-    tf2.add(centered_text("Dismiss", 344, 19, 20, 20, "✕", size=11, color=p["text-tertiary"]))
+    tf2 = master("Success Toast", "Toast", 0, 950, 380, 64, color=p["surface-1"],
+                 border=p["border-strong"], radius=3)
+    tf2.add(frame("Icon chip", 12, 12, 20, 20, color=p["success-soft"], radius=3))
+    tf2.add(centered_text("Glyph", 12, 12, 20, 20, "✓", size=11, color=p["success"]))
+    tf2.add(text("Kicker", 40, 9, 280, 12, "DONE", size=8.5, color=p["success"],
+                 family="Geist Mono", weight="600", ls=1.0))
+    tf2.add(text("Title", 40, 22, 280, 17, "Link copied", size=12.5, color=p["text-primary"], weight="600"))
+    tf2.add(text("Detail", 40, 39, 280, 16, "Anyone in Design team can open it.", size=11.5, color=p["text-secondary"]))
+    tf2.add(centered_text("Dismiss", 344, 22, 20, 20, "✕", size=11, color=p["text-tertiary"]))
     # loading master
     lf = master("Skeleton Row", "Loading", 400, 950, 360, 50)
     lf.add(circle("Avatar", 0, 6, 30, color=p["surface-2"]))
@@ -4522,7 +4529,7 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
                size=13.5, color=p["text-primary"], lh=1.6))
     # reaction pill
     f = master("Reaction", "Pill", 980, 1084, 52, 24, color=p["accent-soft"],
-               border=p["accent-border"], radius=12)
+               border=p["accent-border"], radius=3)
     f.add(centered_text("Emoji", 8, 0, 18, 24, "👍", size=11.5, color=p["text-primary"]))
     f.add(centered_text("Count", 26, 0, 20, 24, "3", size=10, color=p["accent-text"], family="Geist Mono"))
     # attachment master
@@ -4534,7 +4541,7 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
     f.add(rect("Horizon", 24, 92, 292, 1, color=p["accent-text"], color_opacity=0.5))
     f.add(text("Preview label", 24, 88, 200, 18, "unread, softly", size=13, color=p["accent-text"],
                family="Geist", italic=True))
-    f.add(circle("File icon chip", 12, 128, 28, color=p["accent-soft"]))
+    f.add(frame("File icon chip", 12, 128, 28, 28, color=p["accent-soft"], radius=3))
     f.add(centered_text("File glyph", 12, 128, 28, 28, "▣", size=11, color=p["accent-text"]))
     f.add(text("File name", 48, 126, 220, 16, "badge-motion-study.png", size=12.5, color=p["text-primary"], weight="500"))
     f.add(text("File meta", 48, 142, 220, 14, "PNG · 1.2 MB", size=10, color=p["text-tertiary"], family="Geist Mono"))

@@ -9,20 +9,23 @@ export interface SwitchProps {
   label?: string;
   description?: string;
   disabled?: boolean;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
   class?: string;
   "aria-label"?: string;
 }
 
-const trackSizes: Record<"sm" | "md", string> = {
+const trackSizes: Record<"xs" | "sm" | "md", string> = {
+  xs: "h-[18px] w-8",
   sm: "h-5 w-9",
   md: "h-6 w-11",
 };
-const thumbSizes: Record<"sm" | "md", string> = {
-  sm: "h-4 w-4",
-  md: "h-5 w-5",
+const thumbSizes: Record<"xs" | "sm" | "md", string> = {
+  xs: "size-3",
+  sm: "size-4",
+  md: "size-5",
 };
-const thumbOn: Record<"sm" | "md", string> = {
+const thumbOn: Record<"xs" | "sm" | "md", string> = {
+  xs: "translate-x-4",
   sm: "translate-x-4",
   md: "translate-x-5",
 };

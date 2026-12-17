@@ -29,7 +29,7 @@ export interface AttachmentProps {
 const WAVEFORM = [5, 9, 13, 8, 15, 10, 6, 12, 16, 7, 11, 6, 9, 14, 8, 5, 10, 7];
 
 const cardTone =
-  "rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-1)]";
+  "rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)]";
 
 /** File, image and voice-note attachments with ready, uploading and failed states. */
 export const Attachment = component$<AttachmentProps>((props) => {
@@ -40,10 +40,10 @@ export const Attachment = component$<AttachmentProps>((props) => {
   if (kind === "image") {
     return (
       <div class={cx("w-[252px] max-w-full overflow-hidden", cardTone, props.class)}>
-        <div class="relative flex h-[142px] items-center justify-center bg-[linear-gradient(135deg,var(--surface-2),var(--surface-3))] text-[var(--text-tertiary)]">
+        <div class="relative flex h-[142px] items-center justify-center bg-[var(--surface-2)] text-[var(--text-tertiary)]">
           <Icon name="image" size={26} />
           {state === "uploading" ? (
-            <span class="absolute right-2 bottom-2 rounded-full bg-[var(--surface-0)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-1)]">
+            <span class="absolute right-2 bottom-2 rounded-full bg-[var(--surface-0)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
               Uploading {Math.round(props.progress ?? 64)}%
             </span>
           ) : null}
@@ -65,7 +65,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
             <button
               type="button"
               onClick$={() => props.onAction$?.()}
-              class="shrink-0 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+              class="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
             >
               Retry
             </button>
@@ -89,7 +89,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
           type="button"
           aria-label={props.playing ? `Pause ${props.name}` : `Play ${props.name}`}
           onClick$={() => props.onAction$?.()}
-          class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-1)] transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          class="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <Icon name={props.playing ? "pause" : "play"} size={15} />
         </button>
@@ -106,10 +106,9 @@ export const Attachment = component$<AttachmentProps>((props) => {
               />
             ))}
           </div>
-          <p class="mt-0.5 truncate text-[11.5px] text-[var(--text-tertiary)]">
-            {props.duration ?? "0:00"}
-            <span class="mx-1.5 opacity-60">·</span>
-            {props.name}
+          <p class="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-[var(--text-tertiary)]">
+            <span class="font-mono tabular-nums">{props.duration ?? "0:00"}</span>
+            <span class="truncate">{props.name}</span>
           </p>
         </div>
       </div>
@@ -127,7 +126,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
   return (
     <div
       class={cx(
-        "flex w-[300px] max-w-full items-center gap-2.5 rounded-[var(--radius-md)] border bg-[var(--surface-1)] shadow-[var(--shadow-1)]",
+        "flex w-[300px] max-w-full items-center gap-2.5 rounded-[var(--radius-lg)] border bg-[var(--surface-1)]",
         state === "failed" ? "border-[var(--danger)]" : "border-[var(--border-subtle)]",
         pad,
         props.class,
@@ -135,7 +134,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
     >
       <span
         aria-hidden="true"
-        class={cx("grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-sm)]", iconTone)}
+        class={cx("grid size-9 shrink-0 place-items-center rounded-full", iconTone)}
       >
         <Icon name={fileIcon} size={17} />
       </span>
@@ -151,13 +150,13 @@ export const Attachment = component$<AttachmentProps>((props) => {
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p class="mt-1 text-[11.5px] text-[var(--text-tertiary)]">
-              Uploading · {progress}%
+            <p class="mt-1 font-mono text-[10.5px] tabular-nums text-[var(--text-tertiary)]">
+              Uploading {progress}%
             </p>
           </>
         ) : state === "failed" ? (
           <p class="mt-0.5 truncate text-[11.5px] text-[var(--danger)]">
-            Upload failed{props.size ? ` · ${props.size}` : ""}
+            Upload failed{props.size ? `, ${props.size}` : ""}
           </p>
         ) : (
           props.size && <p class="mt-0.5 text-[11.5px] text-[var(--text-tertiary)]">{props.size}</p>
@@ -167,7 +166,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
         <button
           type="button"
           onClick$={() => props.onAction$?.()}
-          class="shrink-0 self-center rounded-[var(--radius-sm)] px-2 py-1 text-[12px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          class="shrink-0 self-center rounded-full px-2.5 py-1 text-[12px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
         >
           Retry
         </button>
@@ -176,7 +175,7 @@ export const Attachment = component$<AttachmentProps>((props) => {
           type="button"
           aria-label={`Download ${props.name}`}
           onClick$={() => props.onAction$?.()}
-          class="grid h-7 w-7 shrink-0 place-items-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          class="grid size-7 shrink-0 place-items-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
         >
           <Icon name="download" size={15} />
         </button>

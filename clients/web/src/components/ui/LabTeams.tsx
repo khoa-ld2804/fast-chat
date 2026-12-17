@@ -57,7 +57,7 @@ const SAMPLE: TeamMessage[] = [
     id: "teams-1",
     userId: "priya",
     time: "10:24",
-    text: "Teams layout is in review — your team sits right, everyone else stays left.",
+    text: "Teams layout is in review. Your team sits right, everyone else stays left.",
   },
   {
     id: "teams-2",
@@ -69,7 +69,7 @@ const SAMPLE: TeamMessage[] = [
     id: "teams-3",
     userId: "alex",
     time: "10:28",
-    text: "Chronology stays put — only the side changes, no re-sorting or thread splitting.",
+    text: "Chronology stays put. Only the side changes; no re-sorting or thread splitting.",
   },
   {
     id: "teams-4",
@@ -81,7 +81,7 @@ const SAMPLE: TeamMessage[] = [
     id: "teams-5",
     userId: "lena",
     time: "10:32",
-    text: "Quality signs off — other teams stay left, your team sits right.",
+    text: "Quality signs off. Other teams stay left, your team sits right.",
   },
   {
     id: "teams-6",
@@ -94,8 +94,8 @@ const SAMPLE: TeamMessage[] = [
 const BUBBLE_TONES: Record<BubbleStyleId, { right: string; left: string }> = {
   solid: {
     right:
-      "border border-[var(--accent-border)] bg-[var(--bubble-mine-bg)] text-[var(--bubble-mine-fg)] shadow-[var(--shadow-1)]",
-    left: "border border-[var(--border-subtle)] bg-[var(--bubble-other-bg)] text-[var(--bubble-other-fg)] shadow-[var(--shadow-1)]",
+      "border border-[var(--accent-border)] bg-[var(--bubble-mine-bg)] text-[var(--bubble-mine-fg)]",
+    left: "border border-[var(--border-subtle)] bg-[var(--bubble-other-bg)] text-[var(--bubble-other-fg)]",
   },
   outline: {
     right:
@@ -118,8 +118,8 @@ function bubbleShell(styleId: BubbleStyleId, right: boolean): string {
   return cx(
     "px-3.5 py-2",
     right
-      ? "rounded-[var(--radius-lg)] rounded-br-[var(--radius-sm)]"
-      : "rounded-[var(--radius-lg)] rounded-tl-[var(--radius-sm)]",
+      ? "rounded-[var(--radius-2xl)] rounded-br-[calc(var(--radius-md)+1px)]"
+      : "rounded-[var(--radius-2xl)] rounded-tl-[calc(var(--radius-md)+1px)]",
   );
 }
 
@@ -166,7 +166,7 @@ interface TeamsMessageProps {
   styleId?: BubbleStyleId;
 }
 
-/** One Teams row: same-team right, other-team left; self hides the whole meta row. */
+/** One Teams row: same-team right, other-team left; self keeps name + time + a quiet You chip. */
 const TeamsMessage = component$<TeamsMessageProps>((props) => {
   const message = props.message;
   const author = memberOf(message.userId);
@@ -200,21 +200,23 @@ const TeamsMessage = component$<TeamsMessageProps>((props) => {
           right ? "items-end" : "items-start",
         )}
       >
-        {!isSelf ? (
-          <div class="mb-1 flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 leading-none">
-            <span class="min-w-0 truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-              {author.name}
+        <div class="mb-1 flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 px-0.5 leading-none">
+          <span class="min-w-0 truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
+            {author.name}
+          </span>
+          {isSelf ? (
+            <span class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[9.5px] leading-none font-medium text-[var(--text-secondary)]">
+              You
             </span>
-            {!right && team ? (
-              <span class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-1.5 py-0.5 font-mono text-[8.5px] leading-none font-medium tracking-[0.04em] text-[var(--text-tertiary)] uppercase">
-                {team.label}
-              </span>
-            ) : null}
-            <span class="shrink-0 font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
-              {message.time}
+          ) : !right && team ? (
+            <span class="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2 py-0.5 text-[10px] leading-none font-medium text-[var(--text-tertiary)]">
+              {team.label}
             </span>
-          </div>
-        ) : null}
+          ) : null}
+          <span class="shrink-0 font-mono text-[10px] text-[var(--text-secondary)] tabular-nums">
+            {message.time}
+          </span>
+        </div>
         <TeamsBubble
           side={right ? "right" : "left"}
           text={message.text}
@@ -234,19 +236,19 @@ const LAYOUT_OPTIONS: Array<{
   {
     id: "bubbles",
     label: "Bubbles",
-    blurb: "Messenger — your bubbles right, theirs left.",
+    blurb: "Messenger: your bubbles right, theirs left.",
     hint: "2 sides",
   },
   {
     id: "stream",
     label: "Stream",
-    blurb: "Slack / Discord — one left-aligned message column.",
+    blurb: "Slack / Discord: one left-aligned message column.",
     hint: "1 column",
   },
   {
     id: "teams",
     label: "Teams",
-    blurb: "Your team right, other teams left, self drops meta.",
+    blurb: "Your team right, other teams left, self keeps its name.",
     hint: "By team",
   },
 ];
@@ -256,9 +258,9 @@ const LayoutMini = component$<{ id: MessageLayoutId }>((props) => {
   if (props.id === "bubbles") {
     return (
       <>
-        <span class="block h-[9px] w-1/2 max-w-[76px] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] self-start" />
-        <span class="block h-[9px] w-2/5 max-w-[64px] rounded-[var(--radius-sm)] bg-[var(--accent)] self-end" />
-        <span class="block h-[9px] w-1/3 max-w-[52px] rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] self-start" />
+        <span class="block h-[9px] w-1/2 max-w-[76px] rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] self-start" />
+        <span class="block h-[9px] w-2/5 max-w-[64px] rounded-full bg-[var(--accent)] self-end" />
+        <span class="block h-[9px] w-1/3 max-w-[52px] rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] self-start" />
       </>
     );
   }
@@ -284,13 +286,13 @@ const LayoutMini = component$<{ id: MessageLayoutId }>((props) => {
     <>
       <span class="flex flex-col gap-[3px]">
         <span class="h-[3px] w-9 rounded-full bg-[var(--text-tertiary)] opacity-55" />
-        <span class="h-[8px] w-20 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)]" />
+        <span class="h-[8px] w-20 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)]" />
       </span>
       <span class="flex flex-col gap-[3px] self-end">
         <span class="h-[3px] w-10 rounded-full bg-[var(--text-tertiary)] opacity-55" />
-        <span class="h-[8px] w-24 rounded-[var(--radius-sm)] bg-[var(--accent)]" />
+        <span class="h-[8px] w-24 rounded-full bg-[var(--accent)]" />
       </span>
-      <span class="block h-[8px] w-16 self-end rounded-[var(--radius-sm)] bg-[var(--accent)] opacity-80" />
+      <span class="block h-[8px] w-16 self-end rounded-full bg-[var(--accent)] opacity-80" />
     </>
   );
 });
@@ -304,7 +306,7 @@ const BUBBLE_STYLES: Array<{ id: BubbleStyleId; label: string; hint: string }> =
   ];
 
 const CANVAS =
-  "rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)]";
+  "rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-0)]";
 
 /** 07 — Teams message layout: split by team, same-team right, others left. */
 export const LabTeams = component$(() => {
@@ -313,11 +315,11 @@ export const LabTeams = component$(() => {
       id="teams"
       index="07"
       title="Teams"
-      intro="Third message layout beside Bubbles and Stream: the room splits by team instead of me-versus-them. Your team keeps bubble styling on the right, other teams stay left, and self drops the meta row — chronological order never moves."
+      intro="Third message layout beside Bubbles and Stream: the room splits by team instead of me-versus-them. Your team keeps bubble styling on the right, other teams stay left, and self keeps its name, time and a quiet You chip so ownership is obvious; chronological order never moves."
     >
       <Specimen
         label="teams.conversation"
-        caption="Design is your team (Alex self · Maya, Sofia, Inés); Product (Priya), Engineering (Jonas, Theo) and Quality (Lena) sit left. Teammates keep name + time, other teams add a team tag, and self hides the whole meta row."
+        caption="Design is your team (Alex self, Maya, Sofia, Inés); Product (Priya), Engineering (Jonas, Theo) and Quality (Lena) sit left. Everyone keeps name and time, self adds a quiet You chip, other teams add a team tag, and only the avatar hides on the right."
       >
         <div class="flex min-w-0 flex-col gap-3">
           <ul
@@ -333,7 +335,7 @@ export const LabTeams = component$(() => {
                       class="size-1.5 rounded-full bg-[var(--accent)]"
                     />
                     {team.label}
-                    <span class="font-mono text-[9px] font-medium tracking-[0.04em] uppercase">
+                    <span class="text-[10px] font-medium text-[var(--accent-text)]">
                       your team
                     </span>
                   </span>
@@ -345,7 +347,7 @@ export const LabTeams = component$(() => {
                     />
                     {team.label}
                     <span class="font-mono text-[9px] font-medium text-[var(--text-tertiary)]">
-                      {TEAM_MEMBERS[team.id].map(firstNameOf).join(" · ")}
+                      {TEAM_MEMBERS[team.id].map(firstNameOf).join(", ")}
                     </span>
                   </span>
                 )}
@@ -365,7 +367,7 @@ export const LabTeams = component$(() => {
                   design-review
                 </span>
               </div>
-              <span class="shrink-0 font-mono text-[9.5px] font-semibold tracking-[0.1em] text-[var(--text-tertiary)] uppercase">
+              <span class="shrink-0 text-[11px] font-medium text-[var(--text-tertiary)]">
                 Teams layout
               </span>
             </div>
@@ -383,7 +385,7 @@ export const LabTeams = component$(() => {
 
       <Specimen
         label="teams.layout_picker"
-        caption="Static specimen for Settings → Messages: layout choice gains a third card, Teams, with Teams active. The live picker stays radio-like with the same mini previews."
+        caption="Static specimen for Settings, Messages: layout choice gains a third card, Teams, with Teams active. The live picker stays radio-like with the same mini previews."
       >
         <div class="flex min-w-0 flex-col gap-2.5">
           <div
@@ -398,9 +400,9 @@ export const LabTeams = component$(() => {
                   key={option.id}
                   aria-current={active ? "true" : undefined}
                   class={cx(
-                    "flex min-w-0 flex-col gap-2 rounded-[var(--radius-lg)] border p-3",
+                    "flex min-w-0 flex-col gap-2 rounded-[var(--radius-2xl)] border p-3",
                     active
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-[var(--shadow-1)]"
+                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                       : "border-[var(--border-subtle)] bg-[var(--surface-0)]",
                   )}
                 >
@@ -416,7 +418,7 @@ export const LabTeams = component$(() => {
                       {option.label}
                     </span>
                     {active ? (
-                      <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 font-mono text-[9px] leading-none font-semibold tracking-[0.06em] text-[var(--text-on-accent)] uppercase">
+                      <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] leading-none font-semibold text-[var(--text-on-accent)]">
                         <Icon name="check" size={9} strokeWidth={3} />
                         Active
                       </span>
@@ -451,8 +453,8 @@ export const LabTeams = component$(() => {
               );
             })}
           </div>
-          <p class="font-mono text-[10px] text-[var(--text-tertiary)]">
-            Static specimen · live Settings picker adds Teams as the third card
+          <p class="text-[11px] text-[var(--text-tertiary)]">
+            Static specimen. The live Settings picker adds Teams as the third card.
           </p>
         </div>
       </Specimen>
@@ -466,7 +468,7 @@ export const LabTeams = component$(() => {
             <div
               key={style.id}
               data-bubble-style={style.id}
-              class="flex min-w-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-3"
+              class="flex min-w-0 flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-3"
             >
               <div class="flex items-baseline justify-between gap-2">
                 <span class="text-[11.5px] font-semibold text-[var(--text-primary)]">
@@ -500,31 +502,32 @@ export const LabTeams = component$(() => {
         caption="Notes for the live layout. Alignment changes visually; message order, grouping and virtualization keep following the transcript."
       >
         <dl class="grid min-w-0 gap-2 sm:grid-cols-2">
-          <div class="rounded-[var(--radius-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3.5 py-3">
-            <dt class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--accent-text)] uppercase">
+          <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-[var(--accent-text)]">
               Sides
             </dt>
             <dd class="mt-1 text-[12.5px] leading-relaxed font-semibold text-[var(--text-primary)]">
-              Your team → right · Others → left
+              Your team on the right, other teams on the left
             </dd>
             <dd class="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
               DOM order stays chronological; alignment is visual only.
             </dd>
           </div>
-          <div class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-            <dt class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+          <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-[var(--text-secondary)]">
               Meta visibility
             </dt>
             <dd class="mt-1 text-[12.5px] leading-relaxed font-semibold text-[var(--text-primary)]">
-              Self hides the entire meta row
+              Self keeps name, You chip and time
             </dd>
             <dd class="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-              No name, YOU chip or time on self. Same-team teammates keep name +
-              time; other teams keep their team tag.
+              Ownership stays obvious on the right. Same-team teammates keep
+              name and time; other teams keep their team tag. Bubbles alone
+              still hides own meta.
             </dd>
           </div>
-          <div class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-            <dt class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+          <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-[var(--text-secondary)]">
               Unknown team
             </dt>
             <dd class="mt-1 text-[12.5px] leading-relaxed font-semibold text-[var(--text-primary)]">
@@ -535,8 +538,8 @@ export const LabTeams = component$(() => {
               other-bubble; never guess from role.
             </dd>
           </div>
-          <div class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-            <dt class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+          <div class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-[var(--text-secondary)]">
               Bubble styles
             </dt>
             <dd class="mt-1 text-[12.5px] leading-relaxed font-semibold text-[var(--text-primary)]">

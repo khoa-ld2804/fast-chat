@@ -68,7 +68,7 @@ export const Input = component$<InputProps>((props) => {
       ) : null}
       <div
         class={cx(
-          "flex w-full items-center rounded-[var(--radius-md)] border transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2",
+          "flex w-full items-center rounded-[var(--radius-sm)] border transition-[border-color,box-shadow,background-color] duration-150 focus-within:ring-2",
           sizes[props.size ?? "md"],
           containerTone,
           props.disabled && "opacity-60",

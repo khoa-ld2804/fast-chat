@@ -20,6 +20,7 @@ import {
   type CursorShapeId,
   type CursorState,
 } from "~/lib/cursor";
+import { GradientMark } from "./GradientMark";
 import { Switch } from "./Switch";
 import { cx, focusRing } from "./cx";
 
@@ -59,7 +60,7 @@ const STATE_CARDS: readonly {
     state: "hover",
     label: "Hover",
     hint: "pointer",
-    description: "Lands on anything clickable — accent takes the lead.",
+    description: "Lands on anything clickable, accent takes the lead.",
   },
   {
     state: "pressed",
@@ -172,72 +173,50 @@ export const CursorStudio = component$(() => {
       <div class="flex min-w-0 flex-col gap-4">
         <section
           aria-label="Live cursor preview"
-          class="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-1)]"
+          class="overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)]"
         >
-          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 sm:px-6 sm:py-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[var(--border-subtle)] px-4 py-3 sm:px-6 sm:py-3.5">
             <div class="flex items-center gap-2.5">
-              <span aria-hidden="true" class="relative flex size-2">
-                <span class="absolute inline-flex size-full rounded-full bg-[var(--accent)] opacity-40" />
-                <span class="relative inline-flex size-2 rounded-full bg-[var(--accent)]" />
-              </span>
-              <span class="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[var(--accent-text)] uppercase">
+              <GradientMark rule />
+              <span class="text-[12px] leading-none font-semibold text-[var(--text-primary)]">
                 Live stage
               </span>
             </div>
-            <span class="font-mono text-[10.5px] text-[var(--text-secondary)]">
-              {activeShape.label} · {activeSize.label} · {current.colorMode === "custom" ? "Custom color" : "Follows theme"}
+            <span class="text-[11.5px] text-[var(--text-secondary)]">
+              {activeShape.label}, {activeSize.label},{" "}
+              {current.colorMode === "custom" ? "custom color" : "follows theme"}
             </span>
           </div>
 
-          <div class="relative flex min-h-[232px] flex-col items-center justify-center gap-5 overflow-hidden px-4 py-7 sm:min-h-[308px] sm:gap-6 sm:px-6 sm:py-9">
-            <span
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(ellipse at 50% 42%, var(--accent-soft), transparent 70%)",
-              }}
-            />
-            <span
-              aria-hidden="true"
-              class="pointer-events-none absolute inset-0 opacity-25"
-              style={{
-                backgroundImage:
-                  "radial-gradient(var(--border-strong) 0.8px, transparent 0.8px)",
-                backgroundSize: "18px 18px",
-              }}
-            />
-
-            <div class="relative rounded-full bg-[linear-gradient(135deg,var(--accent),var(--accent-2))] p-[3px] shadow-[var(--shadow-2)]">
-              <div class="grid place-items-center rounded-full bg-[var(--surface-0)] p-6 sm:p-8">
-                <CursorGlyph
-                  shape={current.shape}
-                  state="arrow"
-                  colors={previewColors}
-                  uid="stage"
-                  class="size-[96px] sm:size-[128px]"
-                />
-              </div>
+          <div class="flex min-h-[232px] flex-col items-center justify-center gap-5 px-4 py-7 sm:min-h-[308px] sm:gap-6 sm:px-6 sm:py-9">
+            <div class="grid place-items-center rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-6 sm:p-8">
+              <CursorGlyph
+                shape={current.shape}
+                state="arrow"
+                colors={previewColors}
+                uid="stage"
+                class="size-[96px] sm:size-[128px]"
+              />
             </div>
 
-            <div class="relative max-w-[430px] text-center">
+            <div class="max-w-[430px] text-center">
               <p class="font-display text-[19px] leading-[1.06] font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[22px]">
-                This is your pointer now — sweep quickly to watch it grow.
+                This is your pointer now. Sweep quickly to watch it grow.
               </p>
-              <p class="mt-2 font-mono text-[10.5px] text-[var(--text-secondary)]">
-                Saved locally · follows light &amp; dark
+              <p class="mt-2 text-[11.5px] text-[var(--text-secondary)]">
+                Saved locally, follows light &amp; dark
               </p>
             </div>
           </div>
 
           <div class="flex flex-col gap-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6 sm:py-4">
-            <span class="shrink-0 font-mono text-[10.5px] font-semibold text-[var(--accent-text)]">
+            <span class="shrink-0 text-[11.5px] font-semibold text-[var(--accent-text)]">
               Try it
             </span>
             <button
               type="button"
               class={cx(
-                "inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent)] px-3 text-[12px] font-medium text-[var(--text-on-accent)] shadow-[var(--shadow-1)] transition-colors duration-150 hover:bg-[var(--accent-hover)] sm:h-8",
+                "inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-full bg-[var(--accent)] px-4 text-[12px] font-medium text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] sm:h-8",
                 focusRing,
               )}
             >
@@ -246,7 +225,7 @@ export const CursorStudio = component$(() => {
             <button
               type="button"
               class={cx(
-                "inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-[12px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] sm:h-8",
+                "inline-flex h-10 w-fit shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-4 text-[12px] font-medium text-[var(--text-primary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] sm:h-8",
                 focusRing,
               )}
             >
@@ -257,7 +236,7 @@ export const CursorStudio = component$(() => {
               placeholder="Hover to see the I-beam…"
               aria-label="Try the text cursor"
               class={cx(
-                "h-10 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-8",
+                "h-10 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-8",
               )}
             />
           </div>
@@ -267,13 +246,13 @@ export const CursorStudio = component$(() => {
           {STATE_CARDS.map((card) => (
             <article
               key={card.state}
-              class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 shadow-[var(--shadow-1)]"
+              class="rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4"
             >
               <div class="flex items-center justify-between gap-2">
                 <h2 class="font-display text-[20px] leading-none font-extrabold tracking-[-0.04em] text-[var(--text-primary)]">
                   {card.label}
                 </h2>
-                <span class="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2 py-0.5 font-mono text-[9.5px] leading-none font-medium text-[var(--text-secondary)]">
+                <span class="rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2 py-0.5 text-[10.5px] leading-none font-medium text-[var(--text-secondary)]">
                   {card.hint}
                 </span>
               </div>
@@ -293,25 +272,25 @@ export const CursorStudio = component$(() => {
           ))}
         </section>
 
-        <p class="border-l-2 border-[var(--accent-2)] pl-4 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+        <p class="max-w-[62ch] text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
           An arrowhead without its tail: two wings, one fold. No bundled cursor images change
-          shape between rest and click — only the light and weight do.
+          shape between rest and click; only the light and weight do.
         </p>
       </div>
 
       <aside class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6">
         <section
           aria-labelledby="cursor-design-title"
-          class="rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 shadow-[var(--shadow-1)] sm:p-5"
+          class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="font-mono text-[10.5px] font-semibold tracking-[0.12em] text-[var(--accent-text)] uppercase">
+              <p class="text-[11px] font-medium text-[var(--text-secondary)]">
                 Customize
               </p>
               <h2
                 id="cursor-design-title"
-                class="mt-2 font-display text-[24px] leading-none font-extrabold tracking-[-0.04em] text-[var(--text-primary)]"
+                class="mt-1.5 font-display text-[24px] leading-none font-extrabold tracking-[-0.04em] text-[var(--text-primary)]"
               >
                 Your pointer
               </h2>
@@ -320,7 +299,7 @@ export const CursorStudio = component$(() => {
               type="button"
               onClick$={reset}
               class={cx(
-                "inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-sm:min-h-10 max-sm:px-3.5",
+                "inline-flex items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-1.5 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-sm:min-h-10 max-sm:px-3.5",
                 focusRing,
               )}
             >
@@ -330,7 +309,7 @@ export const CursorStudio = component$(() => {
 
           <div class="mt-5">
             <div class="flex items-baseline justify-between gap-2">
-              <span class="font-mono text-[10px] font-semibold tracking-[0.1em] text-[var(--text-secondary)] uppercase">
+              <span class="text-[11.5px] font-semibold text-[var(--text-secondary)]">
                 Design
               </span>
               <span class="font-mono text-[10px] text-[var(--text-tertiary)]">
@@ -400,17 +379,17 @@ export const CursorStudio = component$(() => {
 
           <div class="mt-4 border-t border-[var(--border-subtle)] pt-4">
             <div class="flex items-baseline justify-between gap-2">
-              <span class="font-mono text-[10px] font-semibold tracking-[0.1em] text-[var(--text-secondary)] uppercase">
+              <span class="text-[11.5px] font-semibold text-[var(--text-secondary)]">
                 Size
               </span>
               <span class="font-mono text-[10px] text-[var(--text-tertiary)]">
-                {sizes.rest}px rest · {sizes.md}–{sizes.lg}px fast
+                {sizes.rest}px rest, {sizes.md}–{sizes.lg}px fast
               </span>
             </div>
             <div
               role="group"
               aria-label="Cursor size"
-              class="mt-2.5 inline-flex w-full items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5"
+              class="mt-2.5 inline-flex w-full items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5"
             >
               {CURSOR_SIZES.map((size) => {
                 const active = current.size === size.id;
@@ -421,10 +400,10 @@ export const CursorStudio = component$(() => {
                     aria-pressed={active}
                     onClick$={() => update({ size: size.id })}
                     class={cx(
-                      "inline-flex h-10 flex-1 items-center justify-center rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 sm:h-7",
+                      "inline-flex h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] text-[12px] font-medium whitespace-nowrap transition-colors duration-150 sm:h-7",
                       focusRing,
                       active
-                        ? "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-1)]"
+                        ? "bg-[var(--accent)] text-[var(--text-on-accent)]"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                     )}
                   >
@@ -455,7 +434,7 @@ export const CursorStudio = component$(() => {
 
         <section
           aria-labelledby="cursor-color-title"
-          class="rounded-[var(--radius-xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 shadow-[var(--shadow-1)] sm:p-5"
+          class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4 sm:p-5"
         >
           <div class="flex items-baseline justify-between gap-2">
             <h2
@@ -464,13 +443,13 @@ export const CursorStudio = component$(() => {
             >
               Color
             </h2>
-            <span class="font-mono text-[10px] text-[var(--text-tertiary)]">Body &amp; accent</span>
+            <span class="text-[11px] text-[var(--text-tertiary)]">Body &amp; accent</span>
           </div>
 
           <div
             role="group"
             aria-label="Cursor color mode"
-            class="mt-3.5 inline-flex w-full items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5"
+            class="mt-3.5 inline-flex w-full items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5"
           >
             {COLOR_MODES.map((mode) => {
               const active = current.colorMode === mode.value;
@@ -481,10 +460,10 @@ export const CursorStudio = component$(() => {
                   aria-pressed={active}
                   onClick$={() => setColorMode(mode.value)}
                   class={cx(
-                    "inline-flex h-10 flex-1 items-center justify-center rounded-full text-[12px] font-medium whitespace-nowrap transition-colors duration-150 sm:h-7",
+                    "inline-flex h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] text-[12px] font-medium whitespace-nowrap transition-colors duration-150 sm:h-7",
                     focusRing,
                     active
-                      ? "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-1)]"
+                      ? "bg-[var(--accent)] text-[var(--text-on-accent)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                   )}
                 >
@@ -506,14 +485,14 @@ export const CursorStudio = component$(() => {
                   {
                     key: "body" as const,
                     label: "Body",
-                    detail: "rest · hover facet · text",
+                    detail: "Rest, hover facet, text",
                     value: customBody,
                     swatch: resolved.value?.colors.body ?? customBody,
                   },
                   {
                     key: "accent" as const,
                     label: "Accent",
-                    detail: "hover · pressed · facet",
+                    detail: "Hover, pressed, facet",
                     value: customAccent,
                     swatch: resolved.value?.colors.accent ?? customAccent,
                   },
@@ -524,7 +503,7 @@ export const CursorStudio = component$(() => {
                   class="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2"
                 >
                   <label
-                    class="relative block size-8 shrink-0 cursor-pointer overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border-subtle)] shadow-[var(--shadow-1)]"
+                    class="relative block size-7 shrink-0 cursor-pointer overflow-hidden rounded-full border border-[var(--border-subtle)]"
                     style={{ backgroundColor: field.swatch }}
                     title={`Pick ${field.label.toLowerCase()} color`}
                   >
@@ -547,7 +526,7 @@ export const CursorStudio = component$(() => {
                       {field.detail}
                     </span>
                   </span>
-                  <span class="font-mono text-[10.5px] text-[var(--text-secondary)] uppercase">
+                  <span class="font-mono text-[10.5px] text-[var(--text-secondary)]">
                     {field.value}
                   </span>
                 </div>
@@ -558,14 +537,14 @@ export const CursorStudio = component$(() => {
           <div class="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--border-subtle)] pt-3 font-mono text-[10px] text-[var(--text-tertiary)]">
             {contrast ? (
               <span>
-                body {formatRatio(contrast.body)} · accent {formatRatio(contrast.accent)} vs
+                body {formatRatio(contrast.body)}, accent {formatRatio(contrast.accent)} vs
                 surface
               </span>
             ) : (
               <span>&nbsp;</span>
             )}
             {lowContrast ? (
-              <span class="text-[var(--warning)]">Low contrast — pick a clearer tone</span>
+              <span class="text-[var(--warning)]">Low contrast. Pick a clearer tone.</span>
             ) : (
               <span class="text-[var(--text-secondary)]">AA ≥ 3:1</span>
             )}

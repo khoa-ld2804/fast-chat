@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { focusRing } from "~/components/ui/cx";
 import { Composer } from "./Composer";
 import { AttachmentCard } from "./MessageList";
 import {
@@ -44,23 +45,16 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
         ? "grid-cols-2 max-w-[900px] max-md:grid-cols-1"
         : "grid-cols-2 lg:grid-cols-3 max-w-[1080px]";
 
-  const dockButton =
-    "inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
+  const dockButton = `inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ${focusRing}`;
 
   return (
     <div class="flex min-h-0 min-w-0 flex-1 bg-[var(--surface-0)] max-md:flex-col max-md:overflow-y-auto max-md:[scrollbar-width:thin]">
       {/* Stage */}
       <section aria-label={`Voice call in ${props.roomName}`} class="flex min-h-0 min-w-0 flex-1 flex-col max-md:flex-none">
-        <header
-          class="flex h-[var(--header-h)] shrink-0 items-center gap-4 border-b border-[var(--border-subtle)] px-8 max-md:gap-3 max-md:px-4"
-          style={{
-            backgroundImage:
-              "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 58%, var(--surface-0)) 0%, var(--surface-0) 76%)",
-          }}
-        >
+        <header class="flex h-[var(--header-h)] shrink-0 items-center gap-4 border-b border-[var(--border-subtle)] px-8 max-md:gap-3 max-md:px-4">
           <div class="flex min-w-0 flex-1 items-baseline gap-3 max-md:gap-2">
             <div class="min-w-0 shrink">
-              <span class="block font-mono text-[9px] font-semibold uppercase leading-none tracking-[0.2em] text-[var(--accent-text)]">
+              <span class="block text-[11px] leading-none font-medium text-[var(--text-secondary)]">
                 Voice room
               </span>
               <h1 class="m-0 mt-1.5 flex items-baseline gap-2 font-display text-[27px] font-bold leading-none tracking-[-0.04em] text-[var(--text-primary)] max-md:mt-1 max-md:text-[21px]">
@@ -68,13 +62,13 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
               </h1>
             </div>
             <span class="hidden h-4 w-px shrink-0 translate-y-px bg-[var(--border-strong)] lg:block" aria-hidden="true" />
-            <span class="hidden min-w-0 items-center gap-2 text-[12px] text-[var(--text-secondary)] lg:flex">
+            <span class="hidden min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-secondary)] lg:flex">
               <span class="size-1.5 rounded-full bg-[var(--success)]" aria-hidden="true" />
-              Live · {count} {count === 1 ? "person" : "people"}
+              Live, {count} {count === 1 ? "person" : "people"}
             </span>
           </div>
 
-          <span class="hidden items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-secondary)] lg:inline-flex">
+          <span class="hidden items-center gap-1.5 text-[11.5px] font-medium text-[var(--text-secondary)] lg:inline-flex">
             <Icon name="lock" size={11} />
             Encrypted
           </span>
@@ -82,7 +76,7 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
             type="button"
             title="Invite people"
             onClick$={() => onInvite$()}
-            class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 text-[12px] font-semibold text-[var(--text-on-accent)] shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--accent)_70%,transparent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:h-10 max-md:px-3.5"
+            class={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 text-[12px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] max-md:h-10 max-md:px-4 ${focusRing}`}
           >
             <Icon name="user-plus" size={13} />
             Invite
@@ -100,16 +94,11 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
                   <div
                     key={p.user.id}
                     class={cx(
-                      "relative flex aspect-video min-h-[176px] w-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-lg)] border p-5 text-center shadow-[var(--shadow-1)] transition-all duration-200",
+                      "relative flex aspect-video min-h-[176px] w-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-2xl)] border p-5 text-center transition-colors duration-150",
                       speaking
-                        ? "border-[var(--accent-border)] shadow-[0_0_0_3px_var(--accent-soft),var(--shadow-2)]"
-                        : "border-[var(--border-subtle)]",
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-1)]",
                     )}
-                    style={{
-                      background: speaking
-                        ? "linear-gradient(160deg, color-mix(in oklab, var(--accent-soft) 68%, var(--surface-1)) 0%, var(--surface-1) 72%)"
-                        : "linear-gradient(160deg, var(--surface-1) 0%, color-mix(in oklab, var(--surface-0) 64%, var(--surface-1)) 100%)",
-                    }}
                   >
                     <Avatar name={p.user.name} tone={p.user.tone} size={60} presenceRing="ring-[var(--surface-1)]" />
                     <div class="mt-3 flex max-w-full items-baseline gap-2">
@@ -117,19 +106,19 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
                         {p.user.name}
                       </span>
                       {isSelf && (
-                        <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[8.5px] font-semibold uppercase leading-none tracking-[0.12em] text-[var(--accent-text)]">
+                        <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] leading-none font-medium text-[var(--accent-text)]">
                           you
                         </span>
                       )}
                     </div>
                     {p.user.role && (
-                      <div class="mt-1.5 max-w-full truncate font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                      <div class="mt-1.5 max-w-full truncate text-[11.5px] text-[var(--text-secondary)]">
                         {p.user.role}
                       </div>
                     )}
 
                     {speaking && (
-                      <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--surface-1)] px-2 py-1 font-mono text-[8px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-text)] shadow-[var(--shadow-1)]">
+                      <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--surface-1)] px-2 py-1 text-[11px] leading-none font-medium text-[var(--accent-text)]">
                         <span class="flex items-end gap-[2px]" aria-hidden="true">
                           <span class="h-1.5 w-[2px] animate-pulse rounded-full bg-[var(--accent)]" />
                           <span class="h-2.5 w-[2px] animate-pulse rounded-full bg-[var(--accent)] [animation-delay:150ms]" />
@@ -141,7 +130,7 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
 
                     <span
                       class={cx(
-                        "absolute bottom-4 left-4 inline-flex items-center gap-1.5 font-mono text-[8.5px] font-medium uppercase tracking-[0.14em]",
+                        "absolute bottom-4 left-4 inline-flex items-center gap-1.5 text-[11px] font-medium",
                         muted ? "text-[var(--text-secondary)]" : "text-[var(--accent-text)]",
                       )}
                       title={muted ? "Microphone muted" : "Microphone live"}
@@ -157,7 +146,7 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
 
           {/* Control dock */}
           <div class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-6 max-md:px-3 max-md:pb-4">
-            <div class="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)] max-md:gap-1 max-md:p-1.5">
+            <div class="pointer-events-auto flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)] max-md:gap-1 max-md:p-1.5">
               <button
                 type="button"
                 title={props.micMuted ? "Unmute microphone" : "Mute microphone"}
@@ -215,7 +204,7 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
                 type="button"
                 title="Leave call"
                 onClick$={() => onLeave$()}
-                class="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--danger)] bg-[var(--surface-0)] pl-3.5 pr-4 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[var(--danger)] bg-[var(--surface-0)] pl-3.5 pr-4 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] ${focusRing}`}
               >
                 <Icon name="phone" size={15} class="rotate-[135deg]" />
                 Leave
@@ -230,20 +219,11 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
         aria-label="In-call chat"
         class="hidden w-[324px] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] xl:flex max-md:flex max-md:w-full max-md:shrink-0 max-md:border-l-0 max-md:border-t max-md:border-[var(--border-subtle)] max-md:pb-[env(safe-area-inset-bottom)]"
       >
-        <header
-          class="flex h-[var(--header-h)] shrink-0 items-center border-b border-[var(--border-subtle)] px-5 max-md:px-4"
-          style={{
-            backgroundImage:
-              "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 62%, var(--surface-1)) 0%, var(--surface-1) 78%)",
-          }}
-        >
+        <header class="flex h-[var(--header-h)] shrink-0 items-center border-b border-[var(--border-subtle)] px-5 max-md:px-4">
           <div class="min-w-0 flex-1">
-            <span class="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-text)]">
-              Side conversation
-            </span>
-            <h2 class="m-0 mt-0.5 flex min-w-0 items-baseline gap-2 font-display text-[22px] font-bold leading-none tracking-[-0.035em] text-[var(--text-primary)] max-md:text-[19px]">
+            <h2 class="m-0 flex min-w-0 items-baseline gap-2 font-display text-[22px] font-bold leading-none tracking-[-0.035em] text-[var(--text-primary)] max-md:text-[19px]">
               <span class="shrink-0">In-call chat</span>
-              <span class="min-w-0 truncate font-mono text-[9px] font-medium tracking-[0.1em] text-[var(--text-secondary)]">
+              <span class="min-w-0 truncate font-mono text-[10px] font-medium text-[var(--text-secondary)]">
                 #{props.roomName}
               </span>
             </h2>
@@ -253,9 +233,9 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
         <div class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4 py-4 [scrollbar-width:thin] max-md:block max-md:max-h-[46dvh] max-md:flex-none max-md:overflow-y-auto max-md:px-3.5 max-md:py-3.5">
           <div class="space-y-4">
             {props.messages.length === 0 && (
-              <div class="flex flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-5 text-center">
+              <div class="flex flex-col items-center gap-2 rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-4 py-5 text-center">
                 <Icon name="message-square" size={16} class="text-[var(--accent-text)]" />
-                <p class="m-0 font-display text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
+                <p class="m-0 font-display text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
                   Notes shared here stay with the call. Say hello.
                 </p>
               </div>

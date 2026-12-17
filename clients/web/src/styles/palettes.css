@@ -44,10 +44,11 @@
 /* ------------------------------------------------------------------ */
 
 :root {
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 10px;
+  --radius-2xl: 18px;
 
   --font-sans: "Geist", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", "Geist", sans-serif;
@@ -131,7 +132,7 @@ html[data-palette="discord"]:not(.dark) {
   --accent-soft: #e4e7ff;
   --accent-border: #a6aff5;
   --accent-text: #3742c4;
-  --accent-2: #d6338a;
+  --accent-2: #cc2f85;
 
   --success: #0f7a4b;
   --success-soft: #ddf7ea;
@@ -376,7 +377,7 @@ html[data-palette="linear"]:not(.dark) {
   --accent-soft: #e8eaff;
   --accent-border: #a8aff2;
   --accent-text: #3f4bc4;
-  --accent-2: #008ba3;
+  --accent-2: #007d92;
 
   --success: #0f7a4b;
   --success-soft: #ddf5ec;

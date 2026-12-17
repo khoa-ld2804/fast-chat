@@ -34,15 +34,23 @@ const toneBadge: Record<ToastTone, string> = {
   danger: "bg-[var(--danger-soft)] text-[var(--danger)]",
 };
 
-const toneEdge: Record<ToastTone, string> = {
-  neutral: "bg-[var(--border-strong)]",
-  info: "bg-[var(--accent)]",
-  success: "bg-[var(--success)]",
-  warning: "bg-[var(--warning)]",
-  danger: "bg-[var(--danger)]",
+const toneLabel: Record<ToastTone, string> = {
+  neutral: "Notice",
+  info: "Info",
+  success: "Done",
+  warning: "Warning",
+  danger: "Error",
 };
 
-/** Result or alert notification. Presentational: place it inside your own fixed stack. */
+const toneText: Record<ToastTone, string> = {
+  neutral: "text-[var(--text-tertiary)]",
+  info: "text-[var(--accent-text)]",
+  success: "text-[var(--success)]",
+  warning: "text-[var(--warning)]",
+  danger: "text-[var(--danger)]",
+};
+
+/** Result or alert notification. Flat editorial notice: place it inside your own fixed stack. */
 export const Toast = component$<ToastProps>((props) => {
   const tone = props.tone ?? "neutral";
   const icon = props.icon === undefined ? toneIcon[tone] : props.icon;
@@ -50,21 +58,33 @@ export const Toast = component$<ToastProps>((props) => {
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
       class={cx(
-        "ui-toast pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-3 pr-3 pl-4 shadow-[var(--shadow-2)]",
+        "ui-toast pointer-events-auto flex w-full items-start gap-2.5 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--surface-1)] px-3 py-2.5",
         props.class,
       )}
     >
-      <span aria-hidden="true" class={cx("absolute inset-y-0 left-0 w-[3px]", toneEdge[tone])} />
       {icon ? (
         <span
           aria-hidden="true"
-          class={cx("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full", toneBadge[tone])}
+          class={cx(
+            "mt-px grid h-5 w-5 shrink-0 place-items-center rounded-[var(--radius-sm)]",
+            toneBadge[tone],
+          )}
         >
-          <Icon name={icon} size={13} strokeWidth={2.25} />
+          <Icon name={icon} size={12} strokeWidth={2.25} />
         </span>
       ) : null}
       <div class="min-w-0 flex-1">
-        <p class="text-[13px] leading-snug font-medium text-[var(--text-primary)]">{props.title}</p>
+        <p
+          class={cx(
+            "font-mono text-[9px] leading-none font-semibold tracking-[0.12em] uppercase",
+            toneText[tone],
+          )}
+        >
+          {toneLabel[tone]}
+        </p>
+        <p class="mt-1 text-[13px] leading-snug font-semibold text-[var(--text-primary)]">
+          {props.title}
+        </p>
         {props.description ? (
           <p class="mt-0.5 text-[12.5px] leading-snug text-[var(--text-secondary)]">
             {props.description}
@@ -76,7 +96,7 @@ export const Toast = component$<ToastProps>((props) => {
           type="button"
           aria-label="Dismiss notification"
           onClick$={() => props.onDismiss$?.()}
-          class="-mt-0.5 -mr-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          class="-mt-0.5 -mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
         >
           <Icon name="x" size={14} />
         </button>

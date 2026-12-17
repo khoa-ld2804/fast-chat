@@ -1,5 +1,7 @@
 import { $, component$, useComputed$, useOnDocument, useSignal, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { GradientMark } from "~/components/ui/GradientMark";
+import { focusRing } from "~/components/ui/cx";
 import {
   Avatar,
   Kbd,
@@ -40,7 +42,7 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
         i % 2 === 1 ? (
           <mark
             key={i}
-            class="rounded-[3px] bg-[var(--accent-soft)] px-0.5 text-[var(--text-primary)] underline decoration-[var(--accent-border)] underline-offset-[3px]"
+            class="rounded-[var(--radius-sm)] bg-[var(--accent-soft)] px-0.5 text-[var(--text-primary)] underline decoration-[var(--accent-border)] underline-offset-[3px]"
           >
             {part}
           </mark>
@@ -108,7 +110,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
   return (
     <div
       role="presentation"
-      class="ui-overlay absolute inset-0 z-50 flex items-start justify-center bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] px-6 pt-[9vh] backdrop-blur-[3px] max-md:px-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-[max(0.75rem,env(safe-area-inset-top))]"
+      class="ui-overlay absolute inset-0 z-50 flex items-start justify-center bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] px-6 pt-[9vh] max-md:px-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-[max(0.75rem,env(safe-area-inset-top))]"
       onClick$={(e) => {
         if (e.target === e.currentTarget) onClose$();
       }}
@@ -118,18 +120,13 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
         role="dialog"
         aria-modal="true"
         aria-label="Search messages"
-        class="flex max-h-[min(640px,82%)] w-full max-w-[612px] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-md:max-h-full max-md:max-w-none max-md:rounded-[var(--radius-lg)]"
+        class="flex max-h-[min(640px,82%)] w-full max-w-[612px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-md:max-h-full max-md:max-w-none"
       >
         {/* Query */}
-        <div
-          class="shrink-0 border-b border-[var(--border-subtle)] px-5 pb-3.5 pt-4 max-md:px-4 max-md:pb-3 max-md:pt-3"
-          style={{
-            backgroundImage:
-              "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 62%, var(--surface-1)) 0%, var(--surface-1) 78%)",
-          }}
-        >
+        <div class="shrink-0 border-b border-[var(--border-subtle)] px-5 pb-3.5 pt-4 max-md:px-4 max-md:pb-3 max-md:pt-3">
           <div class="flex items-center justify-between gap-3">
-            <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--accent-text)]">
+            <span class="inline-flex items-center gap-2 text-[11px] font-medium text-[var(--text-secondary)]">
+              <GradientMark rule />
               Search the workspace
             </span>
             <span class="flex items-center gap-2">
@@ -139,7 +136,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                 title="Close search"
                 aria-label="Close search"
                 onClick$={() => onClose$()}
-                class="inline-flex size-7 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:size-10"
+                class={`inline-flex size-7 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)] hover:text-[var(--text-primary)] max-md:size-10 ${focusRing}`}
               >
                 <Icon name="x" size={15} />
               </button>
@@ -191,7 +188,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                   selected.value = 0;
                   inputRef.value?.focus();
                 }}
-                class="inline-flex size-6 shrink-0 items-center justify-center rounded-[5px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:size-10"
+                class={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-md:size-10 ${focusRing}`}
               >
                 <Icon name="x" size={13} />
               </button>
@@ -215,7 +212,8 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                     selected.value = 0;
                   }}
                   class={cx(
-                    "-mb-px h-10 shrink-0 whitespace-nowrap border-b-2 font-mono text-[9.5px] uppercase tracking-[0.14em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] max-md:text-[9px]",
+                    "-mb-px inline-flex h-10 shrink-0 items-center whitespace-nowrap border-b-2 text-[12px] font-medium transition-colors duration-150 max-md:text-[11.5px]",
+                    focusRing,
                     active
                       ? "border-[var(--accent)] font-semibold text-[var(--text-primary)]"
                       : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -226,8 +224,8 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
               );
             })}
           </div>
-          <span class="inline-flex shrink-0 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em] tabular-nums text-[var(--accent-text)] max-md:px-2 max-md:text-[8.5px]">
-            {String(count).padStart(2, "0")} {count === 1 ? "result" : "results"}
+          <span class="inline-flex h-5 shrink-0 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 text-[10.5px] font-medium tabular-nums text-[var(--accent-text)] max-md:px-1.5">
+            {count} {count === 1 ? "result" : "results"}
           </span>
         </div>
 
@@ -236,7 +234,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
           {scope === "files" ? (
             <div class="flex flex-col items-center justify-center px-8 py-12 text-center max-md:px-4 max-md:py-8">
               <span
-                class="grid size-10 place-items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                class="grid size-10 place-items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] text-[var(--accent-text)]"
                 aria-hidden="true"
               >
                 <Icon name="file-text" size={18} />
@@ -251,7 +249,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
           ) : count === 0 ? (
             <div class="flex flex-col items-center justify-center px-8 py-10 text-center max-md:px-4 max-md:py-8">
               <span
-                class="grid size-10 place-items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                class="grid size-10 place-items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] text-[var(--accent-text)]"
                 aria-hidden="true"
               >
                 <Icon name="search" size={18} />
@@ -273,7 +271,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                       selected.value = 0;
                       inputRef.value?.focus();
                     }}
-                    class="h-7 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 font-mono text-[10px] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:h-10 max-md:px-3.5 max-md:text-[11px]"
+                    class="h-7 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] max-md:h-10 max-md:px-3.5 max-md:text-[12px]"
                   >
                     {s}
                   </button>
@@ -304,26 +302,19 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                       }
                     }}
                     class={cx(
-                      "relative flex w-full cursor-pointer items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:gap-2.5 max-md:px-2.5 max-md:py-3",
+                      `relative flex w-full cursor-pointer items-start gap-3 rounded-[var(--radius-md)] px-3 py-3 text-left transition-colors duration-150 max-md:gap-2.5 max-md:px-2.5 max-md:py-3 ${focusRing}`,
                       active
-                        ? "bg-[var(--surface-0)] shadow-[var(--shadow-1)] ring-1 ring-[var(--border-subtle)]"
+                        ? "bg-[var(--surface-0)] ring-1 ring-[var(--border-subtle)]"
                         : "hover:bg-[var(--surface-0)]",
                     )}
                   >
-                    {active && (
-                      <span
-                        class="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent)]"
-                        aria-hidden="true"
-                      />
-                    )}
                     <Avatar name={author?.name ?? "Unknown"} tone={author?.tone} size={26} class="mt-0.5" />
                     <div class="min-w-0 flex-1">
                       <div class="flex items-baseline gap-2">
                         <span class="truncate text-[12.5px] font-semibold leading-tight text-[var(--text-primary)]">
                           {author?.name ?? "Unknown member"}
                         </span>
-                        <span class="shrink-0 text-[var(--text-tertiary)]">·</span>
-                        <span class="shrink-0 font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-[var(--text-secondary)]">
+                        <span class="shrink-0 text-[11px] font-medium text-[var(--text-secondary)]">
                           {r.roomLabel}
                         </span>
                         <span class="ml-auto shrink-0 font-mono text-[9.5px] tabular-nums leading-tight text-[var(--text-secondary)]">
@@ -351,7 +342,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
 
         {/* Footer */}
         <div class="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-0)] px-5 py-2.5 max-md:px-4 max-md:py-2">
-          <div class="flex items-center gap-4 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-secondary)] max-md:gap-3">
+          <div class="flex items-center gap-3 text-[11px] text-[var(--text-secondary)] max-md:gap-2.5">
             <span class="flex items-center gap-1.5">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
@@ -366,7 +357,7 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
               Close
             </span>
           </div>
-          <span class="truncate font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-text)]">
+          <span class="inline-flex h-5 shrink-0 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 text-[10.5px] font-medium text-[var(--accent-text)]">
             {SCOPES.find((s) => s.id === scope)?.label ?? "Everything"}
           </span>
         </div>

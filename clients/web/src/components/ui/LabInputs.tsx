@@ -74,10 +74,10 @@ export const LabInputs = component$(() => {
 
       <Specimen
         label="composer"
-        caption="Two comfortable rows; longer drafts scroll inside the field. Enter sends, Shift+Enter breaks the line, and the counter tracks the 2,000 character limit."
+        caption="Two comfortable rows; longer drafts scroll inside the field. Enter or the Send button sends, Shift+Enter breaks the line, and the counter tracks the 2,000 character limit."
       >
-        <div class="rounded-[var(--radius-lg)] bg-[var(--surface-inset)] p-3">
-          <div class="rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-1)] transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--accent-border)] focus-within:ring-2 focus-within:ring-[color:var(--focus-ring)]">
+        <div class="rounded-[var(--radius-2xl)] bg-[var(--surface-inset)] p-3">
+          <div class="rounded-[var(--radius-2xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] transition-[border-color,box-shadow] duration-150 focus-within:border-[var(--accent-border)] focus-within:ring-2 focus-within:ring-[color:var(--focus-ring)]">
             <textarea
               rows={2}
               maxLength={MAX_CHARS}
@@ -125,13 +125,16 @@ export const LabInputs = component$(() => {
             </div>
           </div>
           <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1 text-[12px] text-[var(--text-tertiary)]">
-            <span class="inline-flex flex-wrap items-center gap-1.5">
-              <Kbd>Enter</Kbd> to send
-              <span aria-hidden="true">·</span>
-              <Kbd>⇧ Enter</Kbd> for a new line
+            <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="inline-flex items-center gap-1.5">
+                <Kbd>Enter</Kbd> to send
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <Kbd>⇧ Enter</Kbd> for a new line
+              </span>
             </span>
-            <span class="font-mono text-[11px]" aria-live="polite">
-              {sent.value > 0 ? `sent ${sent.value} · draft cleared` : "nothing sent yet"}
+            <span class="text-[11.5px] tabular-nums" aria-live="polite">
+              {sent.value > 0 ? `Sent ${sent.value}, draft cleared` : "Nothing sent yet"}
             </span>
           </div>
         </div>

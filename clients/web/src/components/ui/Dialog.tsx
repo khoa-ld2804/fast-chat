@@ -10,6 +10,7 @@ import {
   type QRL,
 } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { GradientMark } from "./GradientMark";
 import { IconButton } from "./IconButton";
 import { cx } from "./cx";
 
@@ -74,7 +75,7 @@ export const Dialog = component$<DialogProps>((props) => {
     >
       <div
         aria-hidden="true"
-        class="ui-overlay fixed inset-0 bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] backdrop-blur-[2px]"
+        class="ui-overlay fixed inset-0 bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))]"
         onClick$={() => dismiss()}
       />
       <div
@@ -101,33 +102,27 @@ export const Dialog = component$<DialogProps>((props) => {
           }
         }}
         class={cx(
-          "relative z-10 flex max-h-[min(720px,calc(100dvh-2rem))] w-full flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] outline-none max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:rounded-[var(--radius-lg)]",
+          "relative z-10 flex max-h-[min(720px,calc(100dvh-2rem))] w-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] outline-none max-sm:max-h-[calc(100dvh-1.5rem)]",
           panelSizes[props.size ?? "md"],
         )}
       >
-        <span
-          class="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-          style={{ background: "linear-gradient(90deg, var(--accent), var(--accent-2))" }}
-          aria-hidden="true"
-        />
-        <div
-          class="border-b border-[var(--border-subtle)] px-5 pt-5 pb-4 max-sm:px-4 max-sm:pb-3.5 max-sm:pt-4"
-          style={{
-            backgroundImage:
-              "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 68%, var(--surface-1)) 0%, var(--surface-1) 78%)",
-          }}
-        >
-          <h2
-            id={titleId}
-            class="pr-9 font-display text-[23px] leading-tight font-bold tracking-[-0.035em] text-[var(--text-primary)] max-sm:pr-11 max-sm:text-[20px]"
-          >
-            {props.title}
-          </h2>
-          {props.description ? (
-            <p id={descId} class="mt-1.5 pr-9 text-[13px] leading-relaxed text-[var(--text-secondary)] max-sm:mt-1 max-sm:pr-11 max-sm:text-[12.5px]">
-              {props.description}
-            </p>
-          ) : null}
+        <div class="border-b border-[var(--border-subtle)] px-5 pt-5 pb-4 max-sm:px-4 max-sm:pb-3.5 max-sm:pt-4">
+          <div class="flex items-start gap-2.5 pr-9 max-sm:pr-11">
+            <GradientMark class="mt-[7px] max-sm:mt-[5px]" rule />
+            <div class="min-w-0">
+              <h2
+                id={titleId}
+                class="font-display text-[23px] leading-tight font-bold tracking-[-0.035em] text-[var(--text-primary)] max-sm:text-[20px]"
+              >
+                {props.title}
+              </h2>
+              {props.description ? (
+                <p id={descId} class="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)] max-sm:mt-1 max-sm:text-[12.5px]">
+                  {props.description}
+                </p>
+              ) : null}
+            </div>
+          </div>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-[13px] leading-relaxed text-[var(--text-secondary)] [scrollbar-width:thin] max-sm:px-4 max-sm:py-3.5">
           <Slot />

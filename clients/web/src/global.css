@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "./styles/palettes.css";
-@import "./styles/cursors.css";
 
 /* Map the semantic tokens onto Tailwind's theme namespaces. */
 @theme inline {
@@ -66,17 +65,19 @@
 }
 
 html[data-radius="sharp"] {
-  --radius-sm: 2px;
-  --radius-md: 5px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 5px;
+  --radius-2xl: 12px;
 }
 
 html[data-radius="round"] {
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 30px;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
 }
 
 html[data-density="compact"] {
@@ -314,7 +315,19 @@ html[data-density="roomy"] {
   opacity: 0.85;
 }
 
+/* Light surfaces cannot absorb the stacked 0.82 × 0.85 opacity: the reply
+   preview drops below 4.5:1. Keep dark untouched; relax light only. */
+html:not(.dark) .msg-reply {
+  opacity: 1;
+}
+
+html:not(.dark) .msg-reply-text {
+  opacity: 0.9;
+}
+
 .msg-bubble {
+  --bubble-r: var(--radius-2xl);
+  --bubble-tail: calc(var(--radius-md) + 1px);
   max-width: 100%;
 }
 
@@ -363,14 +376,14 @@ html[data-messages="bubbles"] .msg-row[data-own="false"] .msg-bubble {
 html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-bubble {
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--accent-border) 65%, transparent);
-  border-radius: 15px 15px 5px 15px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
   background-image: linear-gradient(
     135deg,
     var(--bubble-mine-bg) 0%,
     color-mix(in oklab, var(--bubble-mine-bg) 88%, var(--accent-2)) 100%
   );
   color: var(--bubble-mine-fg);
-  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: none;
 }
 
 html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-text,
@@ -381,7 +394,7 @@ html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .m
 html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .msg-bubble {
   padding: 6px 12px;
   border: 1px solid var(--border-subtle);
-  border-radius: 15px 15px 15px 5px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: var(--bubble-other-bg);
   color: var(--bubble-other-fg);
 }
@@ -394,14 +407,14 @@ html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .
 html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="true"] .msg-bubble {
   padding: 5px 12px;
   border: 1px solid var(--accent-border);
-  border-radius: 15px 15px 5px 15px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
   background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
 }
 
 html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="false"] .msg-bubble {
   padding: 5px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 15px 15px 15px 5px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: transparent;
 }
 
@@ -409,14 +422,14 @@ html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="false"]
 html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="true"] .msg-bubble {
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
-  border-radius: 15px 15px 5px 15px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="false"] .msg-bubble {
   padding: 6px 12px;
   border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
-  border-radius: 15px 15px 15px 5px;
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: color-mix(in srgb, var(--surface-2) 30%, transparent);
 }
 
@@ -429,6 +442,23 @@ html[data-messages="bubbles"][data-bubbles="none"] .msg-row[data-own="false"] .m
   background: none;
   box-shadow: none;
   max-width: 86%;
+}
+
+/* Bubble my messages off: own messages keep right alignment without bubble chrome;
+   everyone else keeps the selected bubble style. Ignored when style is none. */
+html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  max-width: 86%;
+}
+
+html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-text,
+html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-reply {
+  color: var(--text-primary);
 }
 
 /* Bubbles already separate own messages by side + color — drop the redundant YOU chip */
@@ -471,6 +501,15 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
   }
 }
 
+@keyframes ui-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes ui-page-in {
   from {
     opacity: 0;
@@ -480,25 +519,36 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
   }
 }
 
+/* Opacity-only: no translate/scale on dialogs, menus or popovers, so large
+   surfaces stay stable from the first visible frame (no drop/blink). */
 @keyframes ui-pop-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes ui-toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(2px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
+  }
+}
+
+@keyframes ui-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -513,11 +563,20 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 [role="dialog"],
 [role="menu"],
 .ui-pop-in {
-  animation: ui-pop-in 150ms ease-out both;
+  animation: ui-fade-in 140ms ease-out both;
+}
+
+.ui-fade-out {
+  animation: ui-fade-out 130ms ease-out both;
+  pointer-events: none;
 }
 
 .ui-toast {
-  animation: ui-toast-in 180ms ease-out both;
+  animation: ui-toast-in 150ms ease-out both;
+}
+
+.ui-drawer {
+  animation: ui-drawer-in 180ms ease-out both;
 }
 
 /* Theme / preset switches cross-fade through the View Transitions API. */
@@ -579,49 +638,43 @@ html[data-timestamps="off"] .msg-group-time {
 }
 
 /* ------------------------------------------------------------------ */
-/* Stateful theme-aware cursors (styles/cursors.css is generated)       */
-/* Rest = fat folded V arrowhead; hover = accent V; pressed = deep V;   */
-/* text = bold I-beam; disabled = not-allowed. Same hotspot per size.   */
-/* data-cursor-size is set by CursorMotion only during fast movement.   */
+/* Forum threaded-reply trunk control                                   */
+/* Desktop (fine pointer, >=md): hidden until the trunk is hovered,     */
+/* focus-visible or collapsed. Touch/coarse/<md: a faint always-on     */
+/* toggle at the trunk top; collapsed stays solid and clearly visible.  */
 /* ------------------------------------------------------------------ */
-@media (pointer: fine) {
-  html,
-  body {
-    cursor: var(--cursor-arrow);
+.forum-trunk-control {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .forum-trunk-control {
+    transition: opacity 140ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .forum-trunk-control {
+    opacity: 0;
+    pointer-events: none;
   }
 
-  button:not(:disabled),
-  a[href],
-  summary,
-  .osb-track,
-  .osb-thumb,
-  [role="button"]:not([aria-disabled="true"]),
-  [role="option"],
-  [role="tab"],
-  [role="menuitem"],
-  [role="switch"]:not([aria-disabled="true"]) {
-    cursor: var(--cursor-hover);
+  .forum-trunk-control[data-visible="true"],
+  .forum-trunk-control:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 767px) {
+  .forum-trunk-control {
+    opacity: 0.6;
+    pointer-events: auto;
   }
 
-  button:not(:disabled):active,
-  a[href]:active,
-  .osb-track:active,
-  [role="button"]:not([aria-disabled="true"]):active,
-  [role="option"]:active,
-  [role="tab"]:active,
-  [role="menuitem"]:active,
-  [role="switch"]:not([aria-disabled="true"]):active {
-    cursor: var(--cursor-pressed);
-  }
-
-  input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),
-  textarea,
-  [contenteditable="true"] {
-    cursor: var(--cursor-text);
-  }
-
-  button:disabled,
-  [aria-disabled="true"] {
-    cursor: not-allowed;
+  .forum-trunk-control[data-collapsed="true"],
+  .forum-trunk-control:focus-visible,
+  .forum-trunk-control:active {
+    opacity: 1;
   }
 }

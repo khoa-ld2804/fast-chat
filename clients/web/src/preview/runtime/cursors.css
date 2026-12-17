@@ -1,0 +1,49 @@
+@import "../../styles/cursors.css";
+
+/* ------------------------------------------------------------------ */
+/* Stateful theme-aware cursors (styles/cursors.css is generated)       */
+/* Rest = fat folded V arrowhead; hover = accent V; pressed = deep V;   */
+/* text = bold I-beam; disabled = not-allowed. Same hotspot per size.   */
+/* data-cursor-size is set by CursorMotion only during fast movement.   */
+/* ------------------------------------------------------------------ */
+@media (pointer: fine) {
+  html,
+  body {
+    cursor: var(--cursor-arrow);
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  .osb-track,
+  .osb-thumb,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: var(--cursor-hover);
+  }
+
+  button:not(:disabled):active,
+  a[href]:active,
+  .osb-track:active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  [role="option"]:active,
+  [role="tab"]:active,
+  [role="menuitem"]:active,
+  [role="switch"]:not([aria-disabled="true"]):active {
+    cursor: var(--cursor-pressed);
+  }
+
+  input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: var(--cursor-text);
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}

@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { RailFooterControls, type SettingsSectionId } from "~/preview-settings";
 import { cx, type ChatWorkspace } from "./primitives";
 
 export interface WorkspaceRailProps {
@@ -7,6 +8,7 @@ export interface WorkspaceRailProps {
   activeWorkspaceId: string;
   onSelectWorkspace$: QRL<(id: string) => void>;
   onAddWorkspace$: QRL<() => void>;
+  onOpenSettings$: QRL<(section?: SettingsSectionId) => void>;
 }
 
 const RailTooltip = ({ label }: { label: string }) => (
@@ -78,26 +80,7 @@ export const WorkspaceRail = component$<WorkspaceRailProps>((props) => {
         </button>
       </div>
 
-      <div class="flex flex-col items-center gap-1.5">
-        <a
-          href="/design/"
-          title="Design lab"
-          aria-label="Design lab"
-          class="group relative flex size-8 items-center justify-center rounded-[8px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-        >
-          <Icon name="sliders" size={16} />
-          <RailTooltip label="Design lab" />
-        </a>
-        <a
-          href="/templates"
-          title="Template gallery"
-          aria-label="Template gallery"
-          class="group relative flex size-8 items-center justify-center rounded-[8px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-        >
-          <Icon name="panel-right" size={16} />
-          <RailTooltip label="Template gallery" />
-        </a>
-      </div>
+      <RailFooterControls onOpenSettings$={props.onOpenSettings$} />
     </nav>
   );
 });

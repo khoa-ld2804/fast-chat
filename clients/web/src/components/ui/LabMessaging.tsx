@@ -25,7 +25,7 @@ function presenceOf(value: string | undefined): "online" | "away" | "busy" | "of
   return undefined;
 }
 
-const CANVAS = "rounded-[var(--radius-lg)] bg-[var(--surface-0)] p-3 sm:p-5";
+const CANVAS = "rounded-[var(--radius-2xl)] bg-[var(--surface-0)] p-3 sm:p-5";
 
 /** 05 — Message bubbles, attachments and send states, composed with mock people. */
 export const LabMessaging = component$(() => {
@@ -84,7 +84,7 @@ export const LabMessaging = component$(() => {
                 author: mina.name,
                 text: "Can we keep the composer to one row of controls?",
               }}
-              text="Agreed — attachments, emoji and mentions move into a single toolbar. Everything else stays behind the plus."
+              text="Agreed. Attachments, emoji and mentions move into a single toolbar; everything else stays behind the plus."
               edited
               onReply$={() => {
                 lastAction.value = "reply requested";
@@ -146,7 +146,7 @@ export const LabMessaging = component$(() => {
                   size="2.4 MB"
                   inBubble
                   onAction$={() => {
-                    lastAction.value = "download · composer-spec.pdf";
+                    lastAction.value = "download, composer-spec.pdf";
                   }}
                 />
               }
@@ -205,7 +205,7 @@ export const LabMessaging = component$(() => {
               authorColor={me.color}
               own
               time="10:59"
-              text="Also updated the invite email — check the subject line."
+              text="Also updated the invite email. Check the subject line."
               failed
               onRetry$={() => {
                 lastAction.value = "retry queued";
@@ -235,11 +235,11 @@ export const LabMessaging = component$(() => {
       </Specimen>
 
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-3 sm:gap-x-4 sm:px-6 sm:py-3.5 md:px-8">
-        <p class="font-mono text-[11px] text-[var(--text-tertiary)]">
-          Hover a bubble for quick actions · click a reaction chip to toggle it
+        <p class="text-[11.5px] text-[var(--text-tertiary)]">
+          Hover a bubble for quick actions; click a reaction chip to toggle it.
         </p>
-        <p class="font-mono text-[11px] text-[var(--text-secondary)]" aria-live="polite">
-          {lastAction.value ? `event · ${lastAction.value}` : "event · none yet"}
+        <p class="font-mono text-[10.5px] text-[var(--text-secondary)]" aria-live="polite">
+          {lastAction.value ? `Event: ${lastAction.value}` : "No event yet"}
         </p>
       </div>
     </LabSection>

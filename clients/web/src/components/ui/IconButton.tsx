@@ -22,7 +22,7 @@ const variants: Record<IconButtonVariant, string> = {
   ghost:
     "border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] active:bg-[var(--surface-3)]",
   subtle:
-    "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] shadow-[var(--shadow-1)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
+    "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
   danger: "border-transparent text-[var(--danger)] hover:bg-[var(--danger-soft)]",
 };
 
@@ -46,7 +46,7 @@ export const IconButton = component$<IconButtonProps>((props) => {
       disabled={props.disabled}
       onClick$={() => onClick$?.()}
       class={cx(
-        "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-md)] border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex shrink-0 items-center justify-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40",
         focusRing,
         props.active ? activeTone : variants[props.variant ?? "ghost"],
         sizes[props.size ?? "md"],

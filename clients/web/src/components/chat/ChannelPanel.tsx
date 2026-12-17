@@ -1,5 +1,6 @@
 import { $, component$, useSignal, useTask$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { focusRing } from "~/components/ui/cx";
 import {
   Avatar,
   IconButton,
@@ -55,8 +56,7 @@ const NOTIFY_OPTIONS: readonly {
   },
 ];
 
-const sectionLabel =
-  "font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]";
+const sectionLabel = "text-[11px] leading-none font-semibold text-[var(--text-secondary)]";
 
 export const ChannelPanel = component$<ChannelPanelProps>((props) => {
   const tab = useSignal<PanelTab>("overview");
@@ -116,24 +116,18 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
       aria-label={`${noun} details and settings`}
       class="ui-overlay flex h-full w-[var(--panel-w)] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-lg:absolute max-lg:inset-0 max-lg:z-40 max-lg:w-full max-lg:border-l-0 max-lg:shadow-none"
     >
-      <header
-        class="flex h-[var(--header-h)] shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-5 max-md:gap-2.5 max-md:px-4"
-        style={{
-          backgroundImage:
-            "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 62%, var(--surface-1)) 0%, var(--surface-1) 78%)",
-        }}
-      >
+      <header class="flex h-[var(--header-h)] shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-5 max-md:gap-2.5 max-md:px-4">
         <span
           aria-hidden="true"
-          class="grid size-10 shrink-0 place-items-center rounded-[var(--radius-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)] shadow-[var(--shadow-1)]"
+          class="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)]"
         >
-          <Icon name={roomIcon} size={17} />
+          <Icon name={roomIcon} size={15} />
         </span>
         <div class="min-w-0 flex-1">
-          <span class="block font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[var(--accent-text)]">
+          <span class="block text-[11px] leading-none font-medium text-[var(--text-secondary)]">
             {noun} details
           </span>
-          <h2 class="m-0 mt-1 truncate font-display text-[24px] leading-none font-bold tracking-[-0.035em] text-[var(--text-primary)] max-md:text-[21px]">
+          <h2 class="m-0 mt-1 truncate font-display text-[21px] leading-none font-bold tracking-[-0.035em] text-[var(--text-primary)] max-md:text-[19px]">
             {displayName}
           </h2>
         </div>
@@ -163,7 +157,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                 tab.value = item.id;
               }}
               class={cx(
-                "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-[12px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                "-mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-[12px] transition-colors duration-150",
                 active
                   ? "border-[var(--accent)] font-semibold text-[var(--text-primary)]"
                   : "border-transparent font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
@@ -173,8 +167,8 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
               {item.id === "members" && (
                 <span
                   class={cx(
-                    "rounded-full px-1.5 py-0.5 font-mono text-[9px] tabular-nums leading-none",
-                    active ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "text-[var(--text-tertiary)]",
+                    "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 font-mono text-[9.5px] tabular-nums leading-none",
+                    active ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--surface-2)] text-[var(--text-tertiary)]",
                   )}
                 >
                   {props.members.length}
@@ -185,26 +179,26 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
         })}
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 [scrollbar-width:thin] max-md:px-4 max-md:py-4">
+      <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 [scrollbar-width:thin] max-md:px-3.5 max-md:py-3.5">
         {tab.value === "overview" && (
           <div class="flex flex-col gap-5">
             <section aria-labelledby="channel-topic-label">
               <div class="flex items-center justify-between gap-2">
-                <span id="channel-topic-label" class="text-[11px] font-semibold tracking-[0.08em] text-[var(--text-secondary)] uppercase">
+                <span id="channel-topic-label" class={sectionLabel}>
                   Topic
                 </span>
                 {!editingTopic.value && (
                   <button
                     type="button"
                     onClick$={startTopicEdit}
-                    class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:px-2.5 max-md:py-1.5"
+                    class={`rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] max-md:px-2.5 max-md:py-1.5 ${focusRing}`}
                   >
                     Edit
                   </button>
                 )}
               </div>
 
-              <div class="mt-2 rounded-[var(--radius-lg)] border border-l-[3px] border-[var(--border-subtle)] border-l-[var(--accent-border)] bg-[var(--surface-0)] p-3.5 shadow-[var(--shadow-1)]">
+              <div class="mt-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-3.5">
                 {editingTopic.value ? (
                   <div>
                     <textarea
@@ -216,7 +210,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                       onInput$={(_, el) => {
                         draftTopic.value = el.value;
                       }}
-                      class="block w-full resize-none rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-2 text-[12.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:text-[16px]"
+                      class="block w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-2 text-[12.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:text-[16px]"
                     />
                     <div class="mt-2 flex items-center justify-between gap-2">
                       <span class="font-mono text-[10px] tabular-nums text-[var(--text-tertiary)]">
@@ -226,14 +220,14 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                         <button
                           type="button"
                           onClick$={cancelTopicEdit}
-                          class="inline-flex h-7 items-center rounded-[var(--radius-sm)] px-2.5 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:h-9 max-md:px-3"
+                          class={`inline-flex h-7 items-center rounded-full px-2.5 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-md:h-9 max-md:px-3 ${focusRing}`}
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick$={saveTopic}
-                          class="inline-flex h-7 items-center rounded-full bg-[var(--accent)] px-3.5 text-[11.5px] font-semibold text-[var(--text-on-accent)] shadow-[var(--shadow-1)] transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] max-md:h-9 max-md:px-4"
+                          class={`inline-flex h-7 items-center rounded-full bg-[var(--accent)] px-3.5 text-[11.5px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] max-md:h-9 max-md:px-4 ${focusRing}`}
                         >
                           Save
                         </button>
@@ -256,7 +250,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                 <button
                   type="button"
                   onClick$={openMembersTab}
-                  class="group flex flex-col items-start rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3 text-left shadow-[var(--shadow-1)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  class={`group flex flex-col items-start rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] ${focusRing}`}
                 >
                   <span class="flex w-full items-center justify-between gap-2">
                     <span class="font-display text-[27px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
@@ -268,16 +262,16 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                       class="text-[var(--text-tertiary)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
                     />
                   </span>
-                  <span class="mt-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <span class="mt-2 text-[11px] font-medium text-[var(--text-secondary)]">
                     Members
                   </span>
                 </button>
 
-                <div class="flex flex-col items-start rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3 shadow-[var(--shadow-1)]">
+                <div class="flex flex-col items-start rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
                   <span class="font-display text-[27px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
                     {props.pinnedCount}
                   </span>
-                  <span class="mt-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+                  <span class="mt-2 text-[11px] font-medium text-[var(--text-secondary)]">
                     Pinned
                   </span>
                 </div>
@@ -292,12 +286,12 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                 <button
                   type="button"
                   onClick$={openMembersTab}
-                  class="rounded-[var(--radius-sm)] px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  class={`rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] ${focusRing}`}
                 >
                   View all
                 </button>
               </div>
-              <div class="mt-2.5 flex items-center gap-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+              <div class="mt-2.5 flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
                 <div class="flex min-w-0 flex-1 items-center -space-x-2">
                   {previewMembers.map((member) => (
                     <span
@@ -328,7 +322,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
               <button
                 type="button"
                 onClick$={() => props.onOpenSearch$()}
-                class="flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-1)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class={`flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
               >
                 <Icon name="search" size={14} class="shrink-0 text-[var(--accent-text)]" />
                 <span class="min-w-0 flex-1 truncate">Search in {roomNoun}</span>
@@ -337,7 +331,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
               <button
                 type="button"
                 onClick$={() => props.onCopyLink$()}
-                class="flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-1)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class={`flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
               >
                 <Icon name="copy" size={14} class="shrink-0 text-[var(--accent-text)]" />
                 <span class="min-w-0 flex-1 truncate">Copy {roomNoun} link</span>
@@ -362,7 +356,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                 onInput$={(_, el) => {
                   memberFilter.value = el.value;
                 }}
-                class="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] pr-3 pl-8 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-10 max-md:text-[16px]"
+                class="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-0)] pr-3 pl-8 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-10 max-md:text-[16px]"
               />
             </label>
 
@@ -388,7 +382,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                       <span class="flex items-center gap-1.5 truncate text-[12.5px] leading-tight font-semibold text-[var(--text-primary)]">
                         <span class="truncate">{member.name}</span>
                         {member.id === props.currentUserId && (
-                          <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-px font-mono text-[8.5px] font-semibold uppercase tracking-[0.08em] text-[var(--accent-text)]">
+                          <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] leading-none font-medium text-[var(--accent-text)]">
                             you
                           </span>
                         )}
@@ -397,7 +391,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                         {member.role ?? `@${member.handle ?? member.id}`}
                       </span>
                     </span>
-                    <span class="shrink-0 text-right font-mono text-[9.5px] font-medium uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                    <span class="shrink-0 text-right text-[11px] font-medium text-[var(--text-secondary)]">
                       {presenceLabel(member.presence)}
                     </span>
                   </li>
@@ -424,7 +418,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                       aria-checked={active}
                       onClick$={() => props.onSetNotify$(option.id)}
                       class={cx(
-                        "flex items-start gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                        `flex items-start gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 text-left transition-colors duration-150 ${focusRing}`,
                         active
                           ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
                           : "border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]",
@@ -467,7 +461,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
               <button
                 type="button"
                 onClick$={() => props.onCopyLink$()}
-                class="mt-2.5 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2.5 text-left shadow-[var(--shadow-1)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class={`mt-2.5 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] ${focusRing}`}
               >
                 <Icon name="copy" size={14} class="shrink-0 text-[var(--accent-text)]" />
                 <span class="flex min-w-0 flex-1 flex-col">
@@ -494,7 +488,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
               <button
                 type="button"
                 onClick$={() => props.onLeave$()}
-                class="mt-2.5 inline-flex h-9 items-center gap-2 rounded-full border border-[var(--danger)] bg-[var(--surface-0)] px-3.5 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                class={`mt-2.5 inline-flex h-9 items-center gap-2 rounded-full border border-[var(--danger)] bg-[var(--surface-0)] px-4 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] ${focusRing}`}
               >
                 <Icon name={isDm ? "x" : "log-out"} size={13} />
                 {isDm ? "Close conversation" : "Leave channel"}

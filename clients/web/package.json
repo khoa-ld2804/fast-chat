@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "build": "qwik build",
+    "build:preview": "VITE_CHAT_PREVIEW=1 qwik build preview",
     "build.client": "vite build",
     "build.preview": "vite build --ssr src/entry.preview.tsx",
     "build.types": "tsc --incremental --noEmit",
@@ -39,5 +40,8 @@
     "typescript-plugin-css-modules": "latest",
     "vite": "8.3.8",
     "vite-tsconfig-paths": "^4.2.1"
+  },
+  "dependencies": {
+    "marked": "^18.4.2"
   }
 }

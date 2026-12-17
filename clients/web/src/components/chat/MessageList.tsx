@@ -40,40 +40,10 @@ export interface MessageListProps {
 
 const ImagePlaceholder = () => (
   <div
-    class="relative h-[172px] w-full overflow-hidden border-b border-[var(--border-subtle)]"
-    style={{
-      background:
-        "linear-gradient(140deg, color-mix(in oklab, var(--surface-2) 82%, var(--accent-soft)) 0%, var(--surface-1) 58%, color-mix(in oklab, var(--surface-1) 70%, var(--accent-soft)) 100%)",
-    }}
+    class="grid h-[150px] w-full place-items-center border-b border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-tertiary)]"
     aria-hidden="true"
   >
-    <span
-      class="absolute left-[16%] top-[26%] size-24 rounded-full opacity-70 blur-[1px]"
-      style={{
-        background: "color-mix(in oklab, var(--accent) 26%, transparent)",
-      }}
-    />
-    <span
-      class="absolute left-[41%] top-[38%] size-16 rounded-full opacity-60"
-      style={{
-        background: "color-mix(in oklab, var(--success) 30%, transparent)",
-      }}
-    />
-    <span
-      class="absolute right-[14%] top-[18%] size-10 rounded-full opacity-60"
-      style={{
-        background: "color-mix(in oklab, var(--warning) 30%, transparent)",
-      }}
-    />
-    <span class="absolute inset-x-[14%] bottom-[22%] h-px bg-[var(--border-strong)] opacity-60" />
-    <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-      <span class="font-display text-[15px] font-semibold leading-none tracking-[-0.02em] text-[var(--text-secondary)]">
-        unread, softly
-      </span>
-      <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-        180 ms
-      </span>
-    </div>
+    <Icon name="image" size={24} />
   </div>
 );
 
@@ -101,7 +71,7 @@ export const AttachmentCard = component$<{ attachment: ChatAttachment }>(
               type="button"
               title={`Download ${a.name}`}
               aria-label={`Download ${a.name}`}
-              class="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              class="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <Icon name="download" size={14} />
             </button>
@@ -112,7 +82,7 @@ export const AttachmentCard = component$<{ attachment: ChatAttachment }>(
 
     if (a.kind === "voice") {
       return (
-        <div class="flex w-full max-w-[340px] items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-2 pl-2.5 pr-3">
+        <div class="flex w-full max-w-[340px] items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-2 pl-2.5 pr-3">
           <button
             type="button"
             aria-label={
@@ -120,7 +90,7 @@ export const AttachmentCard = component$<{ attachment: ChatAttachment }>(
             }
             aria-pressed={playing.value}
             onClick$={() => (playing.value = !playing.value)}
-            class="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            class="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             <Icon name={playing.value ? "pause" : "play"} size={12} />
           </button>
@@ -149,8 +119,8 @@ export const AttachmentCard = component$<{ attachment: ChatAttachment }>(
     }
 
     return (
-      <div class="flex w-full max-w-[360px] items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-2.5 pl-3 pr-2">
-        <span class="grid size-8 shrink-0 place-items-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-2)] font-mono text-[8.5px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
+      <div class="flex w-full max-w-[360px] items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-2.5 pl-3 pr-2">
+        <span class="grid size-8 shrink-0 place-items-center rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-2)] font-mono text-[9px] font-medium tracking-[0.04em] text-[var(--text-tertiary)]">
           {(a.name.split(".").pop() ?? "file").slice(0, 4)}
         </span>
         <div class="min-w-0 flex-1">
@@ -167,7 +137,7 @@ export const AttachmentCard = component$<{ attachment: ChatAttachment }>(
           type="button"
           title={`Download ${a.name}`}
           aria-label={`Download ${a.name}`}
-          class="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          class="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <Icon name="download" size={14} />
         </button>
@@ -194,7 +164,7 @@ const HoverAction = ({
     title={label}
     aria-label={label}
     onClick$={onClick$}
-    class="inline-flex size-[26px] items-center justify-center rounded-[5px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+    class="inline-flex size-[26px] items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
   >
     <Icon name={icon} size={14} />
   </button>
@@ -219,7 +189,7 @@ const DayDivider = ({ day }: { day: string }) => (
     aria-label={day}
   >
     <span class="h-px flex-1 bg-[var(--border-subtle)]" />
-    <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
+    <span class="text-[10.5px] font-medium text-[var(--text-tertiary)]">
       {day}
     </span>
     <span class="h-px flex-1 bg-[var(--border-subtle)]" />
@@ -246,7 +216,7 @@ const MessageRow = (props: MessageRowProps) => {
   const actions = (
     <div
       class={cx(
-        "absolute -top-2.5 right-2 z-20 flex items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-0.5 shadow-[var(--shadow-1)] transition-opacity duration-150 sm:right-3",
+        "absolute -top-2.5 right-2 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] p-0.5 transition-opacity duration-150 sm:right-3",
         props.pickerOpen
           ? "pointer-events-auto opacity-100"
           : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
@@ -259,7 +229,7 @@ const MessageRow = (props: MessageRowProps) => {
         aria-label={props.pickerOpen ? "Close reaction picker" : "Add reaction"}
         aria-expanded={props.pickerOpen}
         onClick$={$((_event, el) => props.onTogglePicker$(m.id, el))}
-        class="inline-flex size-[26px] items-center justify-center rounded-[5px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        class="inline-flex size-[26px] items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
       >
         <Icon name="smile" size={14} />
       </button>
@@ -304,7 +274,7 @@ const MessageRow = (props: MessageRowProps) => {
           title={r.mine ? "Remove your reaction" : "Add your reaction"}
           onClick$={() => onReact$(m.id, r.emoji)}
           class={cx(
-            "inline-flex h-8 items-center gap-1.5 rounded-full border px-2 text-[11px] leading-none transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-[24px] sm:px-2",
+            "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-6 sm:px-2",
             r.mine
               ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
               : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
@@ -326,7 +296,7 @@ const MessageRow = (props: MessageRowProps) => {
       type="button"
       onClick$={() => onOpenThread$(m.id)}
       class={cx(
-        "-ml-0.5 mt-1 inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-[11px] transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-5 sm:px-1",
+        "-ml-0.5 mt-1 inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:h-6 sm:px-2",
         m.thread.unread
           ? "text-[var(--accent-text)]"
           : "text-[var(--text-secondary)]",
@@ -336,9 +306,8 @@ const MessageRow = (props: MessageRowProps) => {
       <span class="font-medium">
         {m.thread.count} {m.thread.count === 1 ? "reply" : "replies"}
       </span>
-      <span class="text-[var(--text-tertiary)]">·</span>
       <span class="font-mono text-[10px] tabular-nums text-[var(--text-tertiary)]">
-        {m.thread.lastAt}
+        last {m.thread.lastAt}
       </span>
       {m.thread.unread && (
         <span
@@ -350,7 +319,7 @@ const MessageRow = (props: MessageRowProps) => {
   );
 
   const status = (m.pending || m.failed || m.edited) && (
-    <span class="ml-1 inline-flex items-center gap-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-[var(--text-tertiary)]">
+    <span class="ml-1 inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--text-tertiary)]">
       {m.pending && (
         <>
           <Spinner class="size-2.5" />
@@ -358,9 +327,9 @@ const MessageRow = (props: MessageRowProps) => {
         </>
       )}
       {m.failed && (
-        <span class="inline-flex items-center gap-1 normal-case tracking-normal text-[var(--danger)]">
+        <span class="inline-flex items-center gap-1 text-[var(--danger)]">
           <Icon name="alert-circle" size={11} />
-          Not delivered · Retry
+          Not delivered. Retry
         </span>
       )}
       {m.edited && !m.pending && !m.failed && "Edited"}
@@ -705,7 +674,7 @@ const MessageScroller = component$<MessageScrollerProps>((props) => {
             ref={headerRef}
             class="border-b border-[var(--border-subtle)] px-3 pb-2.5 pt-3 sm:px-4 sm:pb-3 sm:pt-4"
           >
-            <span class="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
+            <span class="text-[11px] leading-none font-medium text-[var(--text-secondary)]">
               {props.eyebrow}
             </span>
             <h2 class="mt-1.5 flex items-baseline gap-2 font-display text-[21px] font-bold leading-[1.05] tracking-[-0.035em] text-[var(--text-primary)] sm:text-[26px]">
@@ -763,14 +732,14 @@ const MessageScroller = component$<MessageScrollerProps>((props) => {
           data-reaction-picker
           role="dialog"
           aria-label="Add a reaction"
-          class="fixed z-[70] w-[228px] rounded-[var(--radius-lg)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)]"
+          class="fixed z-[70] w-[228px] rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)]"
           style={{
             top: `${activePicker.top}px`,
             left: `${activePicker.left}px`,
           }}
         >
-          <div class="px-1 pb-1.5 font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
-            React — pick several
+          <div class="px-1 pb-1.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+            Pick reactions
           </div>
           <div class="grid grid-cols-6 gap-0.5">
             {EMOJI.map((emoji) => {
@@ -784,7 +753,7 @@ const MessageScroller = component$<MessageScrollerProps>((props) => {
                   title={mine ? `Remove ${emoji}` : `React with ${emoji}`}
                   onClick$={() => props.onReact$(activePicker.id, emoji)}
                   class={cx(
-                    "inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] text-[16px] leading-none transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                    "inline-flex size-8 items-center justify-center rounded-full text-[16px] leading-none transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
                     mine &&
                       "bg-[var(--accent-soft)] ring-1 ring-[var(--accent-border)]",
                   )}
@@ -812,7 +781,7 @@ export const MessageList = component$<MessageListProps>((props) => {
   if (props.messages.length === 0) {
     return (
       <div class="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-transparent px-5 py-10 text-center sm:px-6">
-        <span class="grid size-10 place-items-center rounded-[10px] border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-tertiary)]">
+        <span class="grid size-10 place-items-center rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-tertiary)]">
           <Icon name={icon} size={17} />
         </span>
         <h2 class="mt-4 font-display text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[var(--text-primary)] sm:text-[30px]">

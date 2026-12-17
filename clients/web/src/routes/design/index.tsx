@@ -12,6 +12,7 @@ import { LabMessaging } from "~/components/ui/LabMessaging";
 import { LabOverlays } from "~/components/ui/LabOverlays";
 import { LabPalettes } from "~/components/ui/LabPalettes";
 import { LabTeams } from "~/components/ui/LabTeams";
+import { GradientMark } from "~/components/ui/GradientMark";
 import { focusRing } from "~/components/ui/cx";
 
 const SECTIONS = [
@@ -54,7 +55,7 @@ export default component$(() => {
           <div class="flex flex-wrap items-center justify-between gap-4">
             <Link
               href="/"
-              class={`group inline-flex items-center gap-2 rounded-[var(--radius-sm)] text-[13px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:text-[var(--text-primary)] max-lg:min-h-10 max-lg:py-2 ${focusRing}`}
+              class={`group inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-lg:min-h-10 max-lg:py-2 ${focusRing}`}
             >
               <span
                 aria-hidden="true"
@@ -65,9 +66,15 @@ export default component$(() => {
               Back to workspace
             </Link>
             <div class="flex items-center gap-3">
+              <a
+                href="/docs/"
+                class={`inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-lg:min-h-10 max-lg:items-center max-lg:px-3.5 ${focusRing}`}
+              >
+                Docs
+              </a>
               <Link
                 href="/cursors/"
-                class={`inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-lg:min-h-10 max-lg:items-center max-lg:px-3.5 ${focusRing}`}
+                class={`inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-lg:min-h-10 max-lg:items-center max-lg:px-3.5 ${focusRing}`}
               >
                 Cursor studio
               </Link>
@@ -77,69 +84,55 @@ export default component$(() => {
 
           <div class="mt-8 grid gap-7 sm:mt-11 sm:gap-9 lg:grid-cols-[minmax(0,1fr)_328px] lg:items-end lg:gap-12">
             <div class="min-w-0">
-              <p class="inline-flex items-center gap-2 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 font-mono text-[10px] leading-none font-semibold tracking-[0.08em] text-[var(--accent-text)] uppercase">
-                <span aria-hidden="true" class="size-1.5 rounded-full bg-[var(--accent-2)]" />
-                Design lab · live specimens
+              <p class="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] py-1 pl-2.5 pr-3 text-[11.5px] leading-none font-medium text-[var(--text-secondary)]">
+                <GradientMark rule />
+                Design lab
               </p>
               <h1 class="mt-5 font-display text-[clamp(3.5rem,8vw,7rem)] leading-[0.84] font-extrabold tracking-[-0.058em] text-[var(--text-primary)] sm:mt-6">
                 A design
-                <span class="block">
-                  system<span class="text-[var(--accent-text)]">.</span>
-                </span>
+                <span class="block">system.</span>
               </h1>
               <p class="mt-4 max-w-[560px] font-display text-[clamp(1.45rem,2.6vw,2.2rem)] leading-[1.02] font-bold tracking-[-0.035em] text-[var(--text-primary)] sm:mt-5">
-                For <span class="text-[var(--accent-text)]">conversations</span> that matter.
+                For conversations that matter.
               </p>
               <p class="mt-4 max-w-[560px] text-[14px] leading-relaxed text-[var(--text-secondary)] sm:mt-5 sm:text-[14.5px]">
                 Specimens for the PC chat client: controls, inputs, data display, messaging, forum,
-                teams, cursor states and overlays. Everything below is live — switch a tab, open
+                teams, cursor states and overlays. Everything below is live. Switch a tab, open
                 the dialog, type into the composer; Teams and cursor states are design previews.
               </p>
             </div>
 
-            <aside class="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4 sm:p-5 lg:p-6">
-              <span
-                aria-hidden="true"
-                class="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--accent),var(--accent-2))]"
-              />
+            <aside class="rounded-[var(--radius-2xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-4 sm:p-5 lg:p-6">
               <div class="flex items-center justify-between gap-3">
-                <span class="font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--accent-text)] uppercase">
+                <span class="text-[11.5px] font-semibold text-[var(--text-secondary)]">
                   Spec sheet
                 </span>
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-2 py-0.5 font-mono text-[9.5px] leading-none font-bold tracking-[0.08em] text-[var(--text-on-accent)] uppercase">
-                  <span aria-hidden="true" class="size-1 rounded-full bg-[var(--text-on-accent)]" />
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-1 text-[10.5px] leading-none font-semibold text-[var(--accent-text)]">
+                  <span aria-hidden="true" class="size-1.5 rounded-full bg-[var(--accent)]" />
                   Live
                 </span>
               </div>
-              <p class="mt-3 font-display text-[27px] leading-[0.92] font-extrabold tracking-[-0.04em] text-[var(--text-primary)]">
+              <p class="mt-3 font-display text-[27px] leading-[0.95] font-extrabold tracking-[-0.04em] text-[var(--text-primary)]">
                 Heavy type.
                 <br />
                 High contrast.
                 <br />
-                <span class="text-[var(--accent-text)]">Zero noise.</span>
+                Zero noise.
               </p>
-              <dl class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-[var(--accent-border)] pt-4 text-[12px] leading-snug">
-                <dt class="font-mono text-[10px] font-medium tracking-[0.04em] text-[var(--accent-text)]">
-                  Stack
-                </dt>
-                <dd class="text-[var(--text-primary)]">Qwik 2 RC · Tailwind CSS 4</dd>
-                <dt class="font-mono text-[10px] font-medium tracking-[0.04em] text-[var(--accent-text)]">
-                  Type
-                </dt>
+              <dl class="mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 border-t border-[var(--border-subtle)] pt-4 text-[12px] leading-snug">
+                <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Stack</dt>
+                <dd class="text-[var(--text-primary)]">Qwik 2 RC, Tailwind CSS 4</dd>
+                <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Type</dt>
                 <dd class="text-[var(--text-primary)]">
-                  Bricolage Grotesque · Geist · Geist Mono
+                  Bricolage Grotesque, Geist, Geist Mono
                 </dd>
-                <dt class="font-mono text-[10px] font-medium tracking-[0.04em] text-[var(--accent-text)]">
-                  Theme
-                </dt>
+                <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Theme</dt>
                 <dd class="text-[var(--text-primary)]">
-                  Discord, Slack, Linear &amp; Mono · light &amp; dark
+                  Discord, Slack, Linear &amp; Mono, light &amp; dark
                 </dd>
-                <dt class="font-mono text-[10px] font-medium tracking-[0.04em] text-[var(--accent-text)]">
-                  Rules
-                </dt>
+                <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Rules</dt>
                 <dd class="text-[var(--text-primary)]">
-                  Semantic tokens · 8px rhythm · 150ms easing
+                  Semantic tokens, 8px rhythm, 150ms easing
                 </dd>
               </dl>
             </aside>
@@ -148,7 +141,7 @@ export default component$(() => {
 
         <nav
           aria-label="Lab chapters"
-          class="sticky top-0 z-30 -mx-4 mt-2 border-y border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--surface-0)_92%,transparent)] backdrop-blur-md sm:-mx-6 lg:hidden"
+          class="sticky top-0 z-30 -mx-4 mt-2 border-y border-[var(--border-subtle)] bg-[var(--surface-0)] sm:-mx-6 lg:hidden"
         >
           <div class="flex items-center gap-1.5 overflow-x-auto px-4 py-2 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
             {SECTIONS.map((section) => {
@@ -161,13 +154,13 @@ export default component$(() => {
                   onClick$={() => {
                     active.value = section.id;
                   }}
-                  class={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-[12px] font-semibold whitespace-nowrap transition-colors duration-150 ${
+                  class={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[12px] font-semibold whitespace-nowrap transition-colors duration-150 ${
                     current
                       ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
                       : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                   } ${focusRing}`}
                 >
-                  <span class="font-mono text-[10px] tabular-nums opacity-70">
+                  <span class="font-mono text-[10px] tabular-nums">
                     {section.index}
                   </span>
                   {section.title}
@@ -182,14 +175,14 @@ export default component$(() => {
         <div class="grid gap-8 pt-8 sm:pt-9 lg:grid-cols-[204px_minmax(0,1fr)] lg:gap-10">
           <aside class="hidden lg:block">
             <nav aria-label="Design system sections" class="sticky top-8 flex flex-col gap-0.5">
-              <p class="px-3 pb-2.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-[var(--text-tertiary)] uppercase">
+              <p class="px-3 pb-2.5 text-[11.5px] font-semibold text-[var(--text-secondary)]">
                 Chapters
               </p>
               {SECTIONS.map((section) => (
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  class={`group flex items-start gap-3 rounded-r-[var(--radius-sm)] border-l-2 border-transparent px-3 py-2 transition-colors duration-150 hover:border-[var(--accent)] hover:bg-[var(--surface-1)] ${focusRing}`}
+                  class={`group flex items-start gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors duration-150 hover:bg-[var(--surface-1)] ${focusRing}`}
                 >
                   <span class="font-display text-[15px] leading-none font-extrabold tracking-[-0.04em] text-[var(--text-tertiary)] tabular-nums group-hover:text-[var(--accent-text)]">
                     {section.index}
@@ -221,12 +214,12 @@ export default component$(() => {
             <LabTeams />
             <LabCursorStates />
             <LabOverlays />
-            <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-[var(--border-strong)] pt-6 pb-2">
+            <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-6 pb-2">
               <span class="font-display text-[15px] leading-none font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
-                Chat PC client <span class="text-[var(--accent-text)]">/ design lab</span>
+                Chat PC client / design lab
               </span>
-              <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">
-                tokens → components → screens
+              <span class="text-[11.5px] text-[var(--text-tertiary)]">
+                Tokens, components, screens
               </span>
             </footer>
           </main>

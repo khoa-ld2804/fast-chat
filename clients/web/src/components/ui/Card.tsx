@@ -16,6 +16,9 @@ const variants: Record<CardVariant, string> = {
   inset: "border border-[var(--border-subtle)] bg-[var(--surface-inset)]",
 };
 
+// Cards are feature surfaces: give them the generous radius. Menus, dialogs
+// and form chrome stay tight on --radius-md / --radius-sm.
+
 const paddings: Record<NonNullable<CardProps["padding"]>, string> = {
   none: "",
   sm: "p-3",
@@ -26,8 +29,8 @@ const paddings: Record<NonNullable<CardProps["padding"]>, string> = {
 /** Surface container with three elevation levels. */
 export const Card = component$<CardProps>((props) => (
   <div
-    class={cx(
-      "rounded-[var(--radius-lg)]",
+      class={cx(
+      "rounded-[var(--radius-2xl)]",
       variants[props.variant ?? "elevated"],
       paddings[props.padding ?? "md"],
       props.class,

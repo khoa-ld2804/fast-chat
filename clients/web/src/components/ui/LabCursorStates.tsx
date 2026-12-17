@@ -7,7 +7,7 @@ type CursorStateId = "rest" | "hover" | "pressed" | "text" | "disabled";
 type CursorShapeId = "folded" | "pebble";
 
 /* ------------------------------------------------------------------ */
-/* Cursor silhouettes — 32-unit grid, tokens only, SSR-safe            */
+/* Cursor silhouettes. 32-unit grid, tokens only, SSR-safe            */
 /* ------------------------------------------------------------------ */
 
 // Folded V: tip top-left, right wing, concave notch, lower wing.
@@ -34,7 +34,7 @@ const IBEAM =
 const INK_BODY = "var(--text-primary)";
 const CUT = "var(--surface-0)";
 
-/** Folded V (or Pebble at rest) — ink/ivory body, accent facet. */
+/** Folded V (or Pebble at rest). ink/ivory body, accent facet. */
 function arrowGlyph(uid: string, shape: CursorShapeId, disabled: boolean) {
   const outer = shape === "pebble" ? PEBBLE_OUTER : FOLDED_OUTER;
   const facet = shape === "pebble" ? PEBBLE_FACET : FOLDED_FACET;
@@ -152,7 +152,7 @@ function arrowGlyph(uid: string, shape: CursorShapeId, disabled: boolean) {
   );
 }
 
-/** Pointing hand — accent fill, ink facet + lifted shadow; pressed deepens + compresses. */
+/** Pointing hand. accent fill, ink facet + lifted shadow; pressed deepens + compresses. */
 function handGlyph(uid: string, pressed: boolean) {
   const shift = pressed ? 1.2 : 0;
   const shadowShift = pressed ? "translate(0.5 0.9)" : "translate(1.5 2.4)";
@@ -239,7 +239,7 @@ function handGlyph(uid: string, pressed: boolean) {
   );
 }
 
-/** Text I-beam — bold accent body with an ink core facet. */
+/** Text I-beam. bold accent body with an ink core facet. */
 function ibeamGlyph(uid: string) {
   return (
     <>
@@ -333,35 +333,35 @@ const STATES: Array<{
     id: "rest",
     label: "Rest",
     hint: "default",
-    blurb: "Folded V — ink/ivory body, accent facet and cut outline.",
+    blurb: "Folded V: ink/ivory body, accent facet and cut outline.",
     swatch: "var(--text-primary)",
   },
   {
     id: "hover",
     label: "Hover",
     hint: "pointer",
-    blurb: "Pointing hand — accent fill, ink facet, lifted shadow.",
+    blurb: "Pointing hand: accent fill, ink facet, lifted shadow.",
     swatch: "var(--accent)",
   },
   {
     id: "pressed",
     label: "Pressed",
     hint: "active",
-    blurb: "Same hand — deeper accent body, compressed shadow.",
+    blurb: "Same hand: deeper accent body, compressed shadow.",
     swatch: "var(--accent-hover)",
   },
   {
     id: "text",
     label: "Text",
     hint: "text",
-    blurb: "Bold I-beam — accent body with an ink core facet.",
+    blurb: "Bold I-beam: accent body with an ink core facet.",
     swatch: "var(--accent-text)",
   },
   {
     id: "disabled",
     label: "Disabled",
     hint: "not-allowed",
-    blurb: "Muted folded V crossed by a slash — no native icon.",
+    blurb: "Muted folded V crossed by a slash; replaces the native icon.",
     swatch: "var(--text-tertiary)",
   },
 ];
@@ -382,43 +382,43 @@ const STATE_MAP: Array<{
     context: "body",
     state: "rest",
     label: "Rest",
-    detail: "Folded V · ink/ivory body + accent facet",
+    detail: "Folded V: ink/ivory body + accent facet",
   },
   {
-    context: "a · button · [role=button] · [role=tab] · [role=switch]",
+    context: "a, button, [role=button], [role=tab], [role=switch]",
     state: "hover",
-    label: "Hover · hand",
-    detail: "Pointing hand · accent fill + ink facet + lifted shadow",
+    label: "Hover, hand",
+    detail: "Pointing hand: accent fill + ink facet + lifted shadow",
   },
   {
-    context: "input · textarea · [contenteditable]",
+    context: "input, textarea, [contenteditable]",
     state: "text",
-    label: "Text · I-beam",
-    detail: "Bold I-beam · accent body + ink core facet",
+    label: "Text, I-beam",
+    detail: "Bold I-beam: accent body + ink core facet",
   },
   {
     context: ":active",
     state: "pressed",
-    label: "Pressed · hand",
-    detail: "Same hand · deeper accent + compressed shadow",
+    label: "Pressed, hand",
+    detail: "Same hand: deeper accent + compressed shadow",
   },
   {
-    context: "disabled · [aria-disabled=true]",
+    context: "disabled, [aria-disabled=true]",
     state: "disabled",
     label: "Disabled",
-    detail: "Muted folded V + slash — replaces native not-allowed",
+    detail: "Muted folded V + slash. replaces native not-allowed",
   },
   {
-    context: "scrollbar thumb · draggable grip",
+    context: "scrollbar thumb, draggable grip",
     state: "hover",
-    label: "Hover · hand",
+    label: "Hover, hand",
     detail: "Points like a button; grab/grabbing stays optional",
   },
   {
     context: "fast flick",
     state: "rest",
-    label: "Motion · 5 frames",
-    detail: "Existing growth frames — rest → 1.28× → rest",
+    label: "Motion, 5 frames",
+    detail: "Existing growth frames: rest to 1.28× to rest",
     motion: true,
   },
 ];
@@ -442,7 +442,7 @@ const FLICK_SIZES_MOBILE = [
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
 
-/** 08 — Event-based cursor states: design preview, not the live engine. */
+/** 08. Event-based cursor states: design preview, not the live engine. */
 export const LabCursorStates = component$(() => (
   <LabSection
     id="cursor-states"
@@ -460,14 +460,14 @@ export const LabCursorStates = component$(() => (
             <figure
               key={state.id}
               class={cx(
-                "flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)]",
+                "flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)]",
                 i === 4 && "max-sm:col-span-2",
               )}
             >
               <div class="relative grid h-[104px] place-items-center bg-[var(--surface-2)] sm:h-[112px]">
                 <span
                   aria-hidden="true"
-                  class="absolute top-2 left-2.5 font-mono text-[8.5px] leading-none tracking-[0.06em] text-[var(--text-tertiary)] uppercase"
+                  class="absolute top-2 left-2.5 text-[10px] leading-none font-medium text-[var(--text-tertiary)]"
                 >
                   {state.hint}
                 </span>
@@ -538,13 +538,13 @@ export const LabCursorStates = component$(() => (
       label="cursor.matrix"
       caption="Shapes × states: folded V and Pebble at rest, then the event shapes shared across pointer styles. Hand, I-beam and slashed V keep one silhouette so they read instantly at 28px."
     >
-      <div class="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+      <div class="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)]">
         <table class="w-full table-fixed border-collapse text-left">
           <thead>
             <tr class="bg-[var(--surface-1)]">
               <th
                 scope="col"
-                class="w-[68px] px-2 py-2.5 align-bottom font-mono text-[9px] leading-tight font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase sm:w-[132px] sm:px-4 sm:text-[9.5px]"
+                class="w-[68px] px-2 py-2.5 align-bottom text-[11px] leading-tight font-semibold text-[var(--text-secondary)] sm:w-[132px] sm:px-4 sm:text-[9.5px]"
               >
                 Shape
               </th>
@@ -596,7 +596,7 @@ export const LabCursorStates = component$(() => (
 
     <Specimen
       label="cursor.state_map"
-      caption="Event → state mapping for the runtime rewrite. Same hotspot per size; hover, pressed, text and disabled hold their rest size, while only a fast flick plays the existing five growth frames."
+      caption="Event to state mapping for the runtime rewrite. Same hotspot per size; hover, pressed, text and disabled hold their rest size, while only a fast flick plays the existing five growth frames."
     >
       <div class="flex min-w-0 flex-col gap-2">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-0.5 font-mono text-[9.5px] text-[var(--text-tertiary)]">
@@ -640,7 +640,7 @@ export const LabCursorStates = component$(() => (
           {STATE_MAP.map((row, index) => (
             <li
               key={`${row.context}-${row.state}`}
-              class="flex min-w-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3"
+              class="flex min-w-0 flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3"
             >
               <div class="flex min-w-0 items-center gap-2.5">
                 <span
@@ -686,7 +686,7 @@ export const LabCursorStates = component$(() => (
           ))}
         </ul>
 
-        <div class="hidden overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] xl:block">
+        <div class="hidden overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)] xl:block">
           <table class="w-full table-fixed border-collapse text-left">
             <colgroup>
               <col class="w-[40%]" />
@@ -697,19 +697,19 @@ export const LabCursorStates = component$(() => (
               <tr class="bg-[var(--surface-2)]">
                 <th
                   scope="col"
-                  class="px-3 py-2 font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase"
+                  class="px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]"
                 >
                   Surface / selector
                 </th>
                 <th
                   scope="col"
-                  class="px-3 py-2 font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase"
+                  class="px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]"
                 >
                   Pointer
                 </th>
                 <th
                   scope="col"
-                  class="px-3 py-2 font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase"
+                  class="px-3 py-2 text-[11px] font-semibold text-[var(--text-secondary)]"
                 >
                   Treatment
                 </th>
@@ -769,8 +769,8 @@ export const LabCursorStates = component$(() => (
       caption="Contexts that keep native chrome: inert copy stays an I-beam on purpose, while range sliders and colour wells stay native so platform controls never lie."
     >
       <div class="grid gap-2 sm:grid-cols-3">
-        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-          <span class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+          <span class="text-[11px] font-semibold text-[var(--text-secondary)]">
             Copy text
           </span>
           <p class="text-[12px] leading-relaxed text-[var(--text-primary)]">
@@ -778,8 +778,8 @@ export const LabCursorStates = component$(() => (
             and drag-select behave as expected.
           </p>
         </div>
-        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-          <span class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+          <span class="text-[11px] font-semibold text-[var(--text-secondary)]">
             Resize / drag
           </span>
           <p class="text-[12px] leading-relaxed text-[var(--text-primary)]">
@@ -787,8 +787,8 @@ export const LabCursorStates = component$(() => (
             custom glyphs never hide resize affordances.
           </p>
         </div>
-        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-          <span class="font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[var(--text-tertiary)] uppercase">
+        <div class="flex min-w-0 flex-col gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
+          <span class="text-[11px] font-semibold text-[var(--text-secondary)]">
             When motion is off
           </span>
           <p class="text-[12px] leading-relaxed text-[var(--text-primary)]">
@@ -805,7 +805,7 @@ export const LabCursorStates = component$(() => (
         Design preview; live cursor generator/runtime update follows
       </p>
       <p class="font-mono text-[10.5px] leading-relaxed text-[var(--text-secondary)]">
-        Hotspot fixed per size · ≥3:1 non-text vs surface-0 · flick motion only
+        Hotspot fixed per size, ≥3:1 non-text vs surface-0, flick motion only
       </p>
     </div>
   </LabSection>

@@ -35,11 +35,11 @@ const PRESENCE_PEOPLE: Array<{ name: string; presence: AvatarPresence; label: st
 ];
 
 const AVATAR_SIZES: Array<{ size: "xs" | "sm" | "md" | "lg" | "xl"; label: string }> = [
-  { size: "xs", label: "xs · 20" },
-  { size: "sm", label: "sm · 24" },
-  { size: "md", label: "md · 32" },
-  { size: "lg", label: "lg · 40" },
-  { size: "xl", label: "xl · 64" },
+  { size: "xs", label: "xs, 20px" },
+  { size: "sm", label: "sm, 24px" },
+  { size: "md", label: "md, 32px" },
+  { size: "lg", label: "lg, 40px" },
+  { size: "xl", label: "xl, 64px" },
 ];
 
 interface RoomRow {
@@ -55,7 +55,7 @@ const ROOM_ROWS: RoomRow[] = [
   { id: "design-review", icon: "hash", name: "design-review", meta: "12 members", unread: 3 },
   { id: "release-0-9", icon: "hash", name: "release-0-9", meta: "24 members", unread: 12 },
   { id: "watercooler", icon: "hash", name: "watercooler", meta: "31 members", unread: 24, muted: true },
-  { id: "voice-standup", icon: "volume-2", name: "Standup", meta: "Voice · 4 in room", unread: 0 },
+  { id: "voice-standup", icon: "volume-2", name: "Standup", meta: "Voice, 4 people", unread: 0 },
 ];
 
 /** 04 — People, badges, cards, room lists, empty and loading states. */
@@ -113,7 +113,7 @@ export const LabData = component$(() => {
               </span>
             </div>
             <p class="font-mono text-[11px] text-[var(--text-tertiary)]">
-              ring · stacked from mock directory
+              Stacked avatars, ring from surface-1
             </p>
           </div>
         </div>
@@ -166,7 +166,7 @@ export const LabData = component$(() => {
         label="card"
         caption="Elevated for interactive panels, outlined for passive content, inset for wells and metrics."
       >
-        <div class="rounded-[var(--radius-lg)] bg-[var(--surface-0)] p-3 sm:p-4">
+        <div class="rounded-[var(--radius-2xl)] bg-[var(--surface-0)] p-3 sm:p-4">
           <div class="grid gap-3 md:grid-cols-3">
             <Card variant="elevated" padding="md">
               <CardHeader
@@ -193,7 +193,7 @@ export const LabData = component$(() => {
             <Card variant="outlined" padding="md">
               <CardHeader
                 title="Pinned message"
-                description="Mina Park · yesterday"
+                description="Mina Park, yesterday"
                 actions={
                   <span class="text-[var(--text-tertiary)]" title="Pinned">
                     <Icon name="pin" size={15} />
@@ -201,7 +201,7 @@ export const LabData = component$(() => {
                 }
               />
               <p class="mt-3 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                “Ship the quieter composer first — fewer controls, faster send.”
+                “Ship the quieter composer first. Fewer controls, faster send.”
               </p>
               <p class="mt-3 font-mono text-[11px] text-[var(--text-tertiary)]">#design-review</p>
             </Card>
@@ -224,11 +224,11 @@ export const LabData = component$(() => {
         label="list.room"
         caption="Dense, single-line rows with one clear selected state. Click a row to move the selection."
       >
-        <div class="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+        <div class="overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-1)]">
           <div class="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-2">
             <span class="font-mono text-[11px] text-[var(--text-tertiary)]">Rooms</span>
             <span class="font-mono text-[11px] text-[var(--text-tertiary)]">
-              selected · {selectedRoom.value}
+              Selected: {selectedRoom.value}
             </span>
           </div>
           <div class="divide-y divide-[var(--border-subtle)]">
@@ -286,7 +286,7 @@ export const LabData = component$(() => {
         label="empty-state"
         caption="Say what is missing and offer the next step. One icon, one sentence, one or two actions."
       >
-        <div class="rounded-[var(--radius-lg)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-0)]">
+        <div class="rounded-[var(--radius-2xl)] border border-dashed border-[var(--border-strong)] bg-[var(--surface-0)]">
           <EmptyState
             icon="search"
             size="sm"
@@ -311,7 +311,7 @@ export const LabData = component$(() => {
         caption="Skeletons mirror the layout they replace; spinners mark short waits inside controls or rows."
       >
         <div class="flex flex-col gap-5">
-          <div class="rounded-[var(--radius-lg)] bg-[var(--surface-0)] p-3 sm:p-4">
+          <div class="rounded-[var(--radius-2xl)] bg-[var(--surface-0)] p-3 sm:p-4">
             <div class="flex flex-col gap-4">
               {[0, 1, 2].map((row) => (
                 <div key={row} class="flex items-start gap-3">

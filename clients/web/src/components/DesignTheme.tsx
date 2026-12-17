@@ -44,6 +44,7 @@ export const DesignTheme = component$(() => {
       delete root.dataset.density;
       delete root.dataset.messages;
       delete root.dataset.bubbles;
+      delete root.dataset.bubbleMine;
       delete root.dataset.sendMode;
       delete root.dataset.motion;
       delete root.dataset.timestamps;

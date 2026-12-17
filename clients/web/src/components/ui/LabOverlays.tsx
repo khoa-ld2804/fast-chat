@@ -69,7 +69,7 @@ export const LabOverlays = component$(() => {
       id="overlays"
       index="09"
       title="Overlays & feedback"
-      intro="Overlays borrow weight from shadow rather than heavy borders. Dialogs interrupt deliberately and return focus where it started; toasts confirm quietly in the corner; tooltips explain the unlabeled."
+      intro="Dialogs interrupt deliberately and return focus where it started; toasts confirm quietly in the corner as flat, crisp-edged notices; tooltips explain the unlabeled."
     >
       <Specimen
         label="dialog"
@@ -143,7 +143,7 @@ export const LabOverlays = component$(() => {
 
       <Specimen
         label="toast"
-        caption="One line of outcome plus optional detail. Tone colors the edge and the icon chip; nothing else."
+        caption="Flat, mostly square notice: hairline border, square tone icon and mono kicker, title plus optional detail. No colored edge bar or glow."
       >
         <div class="grid gap-2.5 md:grid-cols-2">
           <Toast
@@ -183,13 +183,13 @@ export const LabOverlays = component$(() => {
               <Icon name="bell" size={15} />
               Send test toast
             </Button>
-            <span class="font-mono text-[11px] text-[var(--text-tertiary)]" aria-live="polite">
-              live stack · {toasts.value.length} / 3
+            <span class="text-[11.5px] text-[var(--text-tertiary)]" aria-live="polite">
+              Live stack: {toasts.value.length} of 3
             </span>
           </div>
-          <div class="relative h-[264px] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--surface-0)]">
-            <span class="absolute top-4 left-4 font-mono text-[10.5px] text-[var(--text-tertiary)]">
-              sample · stack grows upward from the corner
+          <div class="relative h-[264px] overflow-hidden rounded-[var(--radius-md)] bg-[var(--surface-0)]">
+            <span class="absolute top-4 left-4 text-[11px] text-[var(--text-tertiary)]">
+              Sample: stack grows upward from the corner
             </span>
             <div class="absolute right-4 bottom-4 flex w-[min(290px,calc(100%-2rem))] flex-col gap-2.5">
               <Toast
@@ -240,7 +240,7 @@ export const LabOverlays = component$(() => {
           </Tooltip>
           <span class="mx-1 h-5 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <Tooltip
-            content="Away · back at 15:00"
+            content="Away, back at 15:00"
             class="max-sm:[&>[role=tooltip]]:left-auto max-sm:[&>[role=tooltip]]:right-0 max-sm:[&>[role=tooltip]]:translate-x-0"
           >
             <span tabIndex={0} class={focusableBadge}>

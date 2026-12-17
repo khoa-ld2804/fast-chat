@@ -12,7 +12,7 @@ export interface LabSectionProps {
 /** Numbered chapter: oversized display index, heavy title and a thick rule over the specimens. */
 export const LabSection = component$<LabSectionProps>((props) => (
   <section id={props.id} aria-labelledby={`${props.id}-title`} class="scroll-mt-[72px] lg:scroll-mt-8">
-    <header class="grid gap-4 border-b-2 border-[var(--border-strong)] pb-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-end md:gap-10 md:pb-5">
+    <header class="grid gap-4 border-b border-[var(--border-strong)] pb-4 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:items-end md:gap-10 md:pb-5">
       <div class="flex min-w-0 items-end gap-3 sm:gap-4">
         <span
           aria-hidden="true"

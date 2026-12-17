@@ -61,8 +61,8 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
       ? "bg-[var(--bubble-mine-bg)] text-[var(--bubble-mine-fg)]"
       : "border border-[var(--border-subtle)] bg-[var(--bubble-other-bg)] text-[var(--bubble-other-fg)]";
   const bubbleShape = own
-    ? "rounded-[var(--radius-lg)] rounded-br-[var(--radius-sm)] shadow-[var(--shadow-1)]"
-    : "rounded-[var(--radius-lg)] rounded-tl-[var(--radius-sm)] shadow-[var(--shadow-1)]";
+    ? "rounded-[var(--radius-2xl)] rounded-br-[calc(var(--radius-md)+1px)]"
+    : "rounded-[var(--radius-2xl)] rounded-tl-[calc(var(--radius-md)+1px)]";
   const hasAttachments = Boolean(props.attachments);
 
   return (
@@ -109,11 +109,11 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
 
         <div class={cx("flex min-w-0 max-w-full items-center gap-1.5", own ? "flex-row-reverse" : "flex-row")}>
           <div
-            title={props.compact ? `${props.author} · ${props.time}` : undefined}
+            title={props.compact ? `${props.author}, ${props.time}` : undefined}
             class={cx("min-w-0 max-w-full", bubbleShape, bubbleTone)}
           >
             {props.deleted ? (
-              <p class="flex items-center gap-1.5 px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] leading-relaxed max-md:px-3">
+              <p class="flex items-center gap-1.5 px-3.5 py-2 text-[11.5px] leading-relaxed text-[var(--text-tertiary)] max-md:px-3">
                 <Icon name="trash-2" size={13} />
                 This message was deleted
               </p>
@@ -122,10 +122,10 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
                 {props.replyTo ? (
                   <div
                     class={cx(
-                      "mx-2 mt-2 flex items-start gap-2 rounded-[var(--radius-sm)] border-l-2 px-2.5 py-1.5 text-[12px] leading-snug max-md:mx-1.5 max-md:mt-1.5 max-md:px-2",
+                      "mx-2 mt-2 flex items-start gap-2 rounded-[var(--radius-md)] border px-2.5 py-1.5 text-[12px] leading-snug max-md:mx-1.5 max-md:mt-1.5 max-md:px-2",
                       own
-                        ? "border-current/50 bg-current/10 opacity-90"
-                        : "border-[var(--accent-border)] bg-[var(--surface-1)] text-[var(--text-secondary)]",
+                        ? "border-current/25 bg-current/10 opacity-90"
+                        : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)]",
                     )}
                   >
                     <div class="min-w-0">
@@ -168,7 +168,7 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
                 aria-label="Reply"
                 title="Reply"
                 onClick$={() => onReply$?.()}
-                class="grid h-7 w-7 place-items-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-9 max-md:w-9"
+                class="grid h-7 w-7 place-items-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-9 max-md:w-9"
               >
                 <Icon name="reply" size={14} />
               </button>
@@ -177,7 +177,7 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
         </div>
 
         {props.pending ? (
-          <span class="mt-1 inline-flex items-center gap-1.5 px-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+          <span class="mt-1 inline-flex items-center gap-1.5 px-0.5 text-[11px] text-[var(--text-secondary)]">
             <Spinner size="xs" />
             Sending…
           </span>
@@ -191,7 +191,7 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
               <button
                 type="button"
                 onClick$={() => onRetry$?.()}
-                class="rounded-[var(--radius-sm)] px-1.5 py-0.5 font-medium underline decoration-[var(--danger)]/40 underline-offset-2 transition-colors duration-150 hover:bg-[var(--danger-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:px-2 max-md:py-1"
+                class="rounded-full px-2 py-0.5 font-medium underline decoration-[var(--danger)]/40 underline-offset-2 transition-colors duration-150 hover:bg-[var(--danger-soft)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:px-2.5 max-md:py-1"
               >
                 Retry
               </button>
@@ -209,7 +209,7 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
                 aria-label={`${reaction.emoji} ${reaction.count} reactions`}
                 onClick$={() => onReaction$?.(index)}
                 class={cx(
-                  "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[12px] leading-none shadow-[var(--shadow-1)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-8 max-md:px-2.5",
+                  "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[12px] leading-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-8 max-md:px-2.5",
                   reaction.mine
                     ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
                     : "border-[var(--border-subtle)] bg-[var(--surface-1)] text-[var(--text-secondary)] hover:bg-[var(--surface-2)]",
@@ -235,8 +235,8 @@ export const MessageBubble = component$<MessageBubbleProps>((props) => {
               {props.thread.count} {props.thread.count === 1 ? "reply" : "replies"}
             </span>
             {props.thread.lastAt ? (
-              <span class="font-mono text-[9.5px] font-normal tabular-nums text-[var(--text-secondary)]">
-                · last {props.thread.lastAt}
+              <span class="ml-0.5 font-mono text-[9.5px] font-normal tabular-nums text-[var(--text-secondary)]">
+                last {props.thread.lastAt}
               </span>
             ) : null}
             {props.thread.unread ? (

@@ -1,238 +1,405 @@
-import { component$, useId, useSignal, type QRL } from "@qwik.dev/core";
-import { Link } from "@qwik.dev/router";
-import { SettingsControls } from "~/components/SettingsMenu";
+import {
+  $,
+  component$,
+  isBrowser,
+  useId,
+  useOnDocument,
+  useSignal,
+  useTask$,
+  useVisibleTask$,
+  type Component,
+  type QRL,
+} from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { Avatar, IconButton, Kbd, Switch, cx, type ChatUser } from "./primitives";
+import { cx, focusRing } from "~/components/ui/cx";
+import { AccountPanel } from "~/components/settings/personal/AccountPanel";
+import { WorkspaceRoleSwitcher } from "~/components/settings/workspace/WorkspaceRoleSwitcher";
+import {
+  SETTINGS_GROUPS,
+  getSettingsSection,
+  isSettingsSectionId,
+  searchSettingsSections,
+  type SettingsSectionId,
+} from "~/components/settings/sections";
+import type { ChatUser } from "./primitives";
 
 export interface SettingsDialogProps {
   currentUser: ChatUser;
   onSave$: QRL<(name: string) => void>;
   onClose$: QRL<() => void>;
   onSignOut$: QRL<() => void>;
+  /** Section to open on mount (deep link via `?settings=<id>`). */
+  initialSection?: SettingsSectionId;
+  /** Host sync hook so the URL can mirror the active section. */
+  onSectionChange$?: QRL<(section: SettingsSectionId) => void>;
+  /** Host toast for actions started inside Settings (e.g. copy, save). */
+  onToast$?: QRL<(message: string) => void>;
 }
 
-const NOTIFICATIONS = [
-  { key: "dms", label: "Direct messages", desc: "Notify me when someone writes to me directly.", initial: true },
-  { key: "mentions", label: "Mentions and replies", desc: "Notify me when I am mentioned or a thread I follow continues.", initial: true },
-  { key: "sounds", label: "Message sounds", desc: "A soft chime for new messages while the window is focused.", initial: false },
-] as const;
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const sectionLabel =
-  "m-0 font-mono text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[var(--text-secondary)]";
+type WorkspacePanelComponent = Component<{ class?: string }>;
+
+/* Every section except Account is loaded on demand (per-section dynamic import)
+ * so opening Settings only pays for the active section. Account stays eager
+ * because it is the default/first paint. Vite/Qwik split each import into its
+ * own chunk; hovering/focusing a nav item warms it early. */
+async function loadSectionPanel(id: SettingsSectionId): Promise<WorkspacePanelComponent | null> {
+  switch (id) {
+    case "appearance":
+      return (await import("~/components/settings/personal/AppearancePanel")).AppearancePanel;
+    case "composer":
+      return (await import("~/components/settings/personal/ComposerPanel")).ComposerPanel;
+    case "notifications":
+      return (await import("~/components/settings/personal/NotificationsPanel")).NotificationsPanel;
+    case "privacy":
+      return (await import("~/components/settings/personal/PrivacyPanel")).PrivacyPanel;
+    case "advanced":
+      return (await import("~/components/settings/personal/AdvancedPanel")).AdvancedPanel;
+    case "general":
+      return (await import("~/components/settings/workspace/WorkspaceGeneralPanel")).WorkspaceGeneralPanel;
+    case "members":
+      return (await import("~/components/settings/workspace/MembersPanel")).MembersPanel;
+    case "permissions":
+      return (await import("~/components/settings/workspace/PermissionsPanel")).PermissionsPanel;
+    case "audit":
+      return (await import("~/components/settings/workspace/AuditPanel")).AuditPanel;
+    case "danger":
+      return (await import("~/components/settings/workspace/DangerZonePanel")).DangerZonePanel;
+    default:
+      return null;
+  }
+}
+
+const closeButton =
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
 
 export const SettingsDialog = component$<SettingsDialogProps>((props) => {
-  const { onSave$, onClose$, onSignOut$ } = props;
   const titleId = useId();
-  const nameId = useId();
-  const name = useSignal(props.currentUser.name);
-  const currentUser = props.currentUser;
-  const toggles = useSignal<Record<string, boolean>>({
-    dms: NOTIFICATIONS[0].initial,
-    mentions: NOTIFICATIONS[1].initial,
-    sounds: NOTIFICATIONS[2].initial,
+  const section = useSignal<SettingsSectionId>(
+    isSettingsSectionId(props.initialSection) ? props.initialSection : "account",
+  );
+  const query = useSignal("");
+  const panelRef = useSignal<HTMLDivElement>();
+  const overlayRef = useSignal<HTMLDivElement>();
+  const contentRef = useSignal<HTMLElement>();
+  const searchRef = useSignal<HTMLInputElement>();
+  const closing = useSignal(false);
+  const closeTimer = useSignal<number | null>(null);
+  const activePanel = useSignal<WorkspacePanelComponent | null>(null);
+
+  const active = getSettingsSection(section.value);
+  const filtered = searchSettingsSections(query.value);
+  const isWorkspace = active.group === "workspace";
+
+  useTask$(({ track, cleanup }) => {
+    const id = track(() => section.value);
+    if (id === "account") {
+      activePanel.value = null;
+      return;
+    }
+    let cancelled = false;
+    cleanup(() => {
+      cancelled = true;
+    });
+    activePanel.value = null;
+    loadSectionPanel(id).then((panel) => {
+      if (cancelled) return;
+      activePanel.value = panel;
+    });
   });
 
-  const canSave = name.value.trim().length > 0;
+  const preloadSectionPanel = $((id: SettingsSectionId) => {
+    if (!isSettingsSectionId(id) || id === "account") return;
+    void loadSectionPanel(id);
+  });
+
+  const selectSection = $((id: SettingsSectionId) => {
+    section.value = id;
+    query.value = "";
+    props.onSectionChange$?.(id);
+    const content = contentRef.value;
+    if (content) content.scrollTop = 0;
+  });
+
+  const clearSearch = $(() => {
+    query.value = "";
+    searchRef.value?.focus();
+  });
+
+  const closeDialog = $(() => {
+    if (closing.value) return;
+    closing.value = true;
+    const reduced =
+      !isBrowser ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "reduced";
+    if (reduced) {
+      props.onClose$();
+      return;
+    }
+    closeTimer.value = window.setTimeout(() => {
+      closeTimer.value = null;
+      props.onClose$();
+    }, 130);
+  });
+
+  // Escape closes with the same fade-out regardless of which control has focus.
+  useOnDocument(
+    "keydown",
+    $((event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeDialog();
+      }
+    }),
+  );
+
+  const focusEdge = $((edge: "first" | "last") => {
+    const panel = panelRef.value;
+    if (!panel) return;
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (el) => !el.hasAttribute("data-focus-guard") && el.offsetParent !== null,
+    );
+    const target = edge === "first" ? items[0] : items[items.length - 1];
+    target?.focus();
+  });
+
+  // Initial focus on the close button (first control) + restore focus to the opener.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.value;
+    const first = panel?.querySelector<HTMLElement>('button[aria-label="Close settings"]');
+    (first ?? panel)?.focus();
+    cleanup(() => {
+      if (closeTimer.value !== null) {
+        window.clearTimeout(closeTimer.value);
+        closeTimer.value = null;
+      }
+      if (previous && previous.isConnected) previous.focus();
+    });
+  });
+
+  const sections = filtered;
 
   return (
     <div
+      ref={overlayRef}
       role="presentation"
-      class="ui-overlay absolute inset-0 z-[60] flex items-center justify-center bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] p-4 backdrop-blur-[3px]"
-      onClick$={(e) => {
-        if (e.target === e.currentTarget) onClose$();
+      data-settings-backdrop="true"
+      class={cx(
+        "ui-overlay absolute inset-0 z-[60] flex items-center justify-center bg-[var(--overlay)] p-4 max-sm:p-0",
+        closing.value && "ui-fade-out",
+      )}
+      onClick$={(event) => {
+        if (event.target === overlayRef.value) closeDialog();
       }}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        class="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)]"
+        tabIndex={-1}
+        class={cx(
+          "flex h-[min(760px,calc(100dvh-2rem))] w-full max-w-[940px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] focus:outline-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
+          closing.value && "ui-fade-out",
+        )}
       >
+        <span
+          tabIndex={0}
+          aria-hidden="true"
+          data-focus-guard="true"
+          class="sr-only"
+          onFocus$={() => focusEdge("last")}
+        />
         {/* Header */}
-        <header
-          class="relative flex shrink-0 items-center gap-3 overflow-hidden border-b border-[var(--border-subtle)] px-6 pb-5 pt-6"
-          style={{
-            backgroundImage:
-              "linear-gradient(140deg, color-mix(in oklab, var(--accent-soft) 78%, var(--surface-1)) 0%, var(--surface-1) 74%)",
-          }}
-        >
+        <header class="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 sm:px-5">
           <span
-            class="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
-            style={{ background: "linear-gradient(90deg, var(--accent), var(--accent-2))" }}
             aria-hidden="true"
+            class="block size-2.5 shrink-0 rounded-[var(--radius-sm)] bg-[linear-gradient(135deg,var(--accent),var(--accent-2))]"
           />
-          <div class="min-w-0 flex-1">
-            <span class="block font-mono text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--accent-text)]">
-              Preferences
-            </span>
-            <h2
-              id={titleId}
-              class="m-0 mt-1.5 font-display text-[30px] font-bold leading-none tracking-[-0.04em] text-[var(--text-primary)]"
-            >
-              Settings
-            </h2>
-          </div>
-          <IconButton name="x" label="Close settings" onClick$={() => onClose$()} />
+          <h1
+            id={titleId}
+            class="m-0 font-display text-[17px] font-bold leading-none tracking-[-0.025em] text-[var(--text-primary)]"
+          >
+            Settings
+          </h1>
+          <span class="mt-0.5 hidden truncate text-[12px] text-[var(--text-tertiary)] sm:inline">
+            {active.label}
+          </span>
+          <span class="flex-1" />
+          <button
+            type="button"
+            title="Close settings"
+            aria-label="Close settings"
+            onClick$={() => closeDialog()}
+            class={closeButton}
+          >
+            <Icon name="x" size={16} />
+          </button>
         </header>
 
-        {/* Body */}
-        <div class="min-h-0 flex-1 overflow-y-auto px-6 [scrollbar-width:thin]">
-          {/* Profile */}
-          <section aria-labelledby="settings-profile-label" class="py-4">
-            <h3 id="settings-profile-label" class={sectionLabel}>
-              Profile
-            </h3>
-            <div class="mt-3 flex items-start gap-3.5">
-              <Avatar name={name.value.trim() || currentUser.name} tone={currentUser.tone} size={44} />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-baseline justify-between gap-2">
-                  <label for={nameId} class="text-[11px] font-medium text-[var(--text-secondary)]">
-                    Display name
-                  </label>
-                  <span class="font-mono text-[9.5px] tabular-nums text-[var(--text-tertiary)]">
-                    {name.value.length}/32
-                  </span>
-                </div>
-                <input
-                  id={nameId}
-                  type="text"
-                  maxLength={32}
-                  value={name.value}
-                  autoComplete="off"
-                  placeholder="Your name"
-                  onInput$={(_, el) => (name.value = el.value)}
-                  class="mt-1 h-10 w-full border-b-2 border-[var(--border-subtle)] bg-transparent font-display text-[18px] font-semibold tracking-[-0.02em] text-[var(--text-primary)] placeholder:font-sans placeholder:text-[14px] placeholder:font-normal placeholder:tracking-normal placeholder:text-[var(--text-tertiary)] transition-colors duration-150 hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none"
+        <div class="flex min-h-0 flex-1 max-sm:flex-col">
+          {/* Navigation rail */}
+          <aside class="flex w-[228px] shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-0)] max-sm:w-full max-sm:flex-none max-sm:border-r-0 max-sm:border-b">
+            <div class="px-3 pb-2 pt-3 max-sm:pb-1.5 max-sm:pt-2.5">
+              <div class="relative">
+                <Icon
+                  name="search"
+                  size={13}
+                  class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
                 />
-                <p class="m-0 mt-1.5 truncate text-[11px] leading-tight text-[var(--text-secondary)]">
-                  {currentUser.handle ? `@${currentUser.handle}` : "Local profile"}
-                  {currentUser.role ? ` · ${currentUser.role}` : ""}
-                </p>
+                <input
+                  ref={searchRef}
+                  type="text"
+                  inputMode="search"
+                  value={query.value}
+                  placeholder="Search settings"
+                  aria-label="Search settings"
+                  autoComplete="off"
+                  onInput$={(_, el) => (query.value = el.value)}
+                  class={cx(
+                    "h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-1)] pl-8 pr-7 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors duration-150 hover:border-[var(--border-strong)] focus:border-[var(--accent-border)]",
+                    focusRing,
+                  )}
+                />
+                {query.value ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    title="Clear search"
+                    onClick$={() => clearSearch()}
+                    class="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    <Icon name="x" size={11} />
+                  </button>
+                ) : null}
               </div>
             </div>
-          </section>
 
-          {/* General → Appearance & theme */}
-          <section aria-labelledby="settings-general-label" class="border-t border-[var(--border-subtle)] py-4">
-            <div class="flex items-baseline justify-between gap-2">
-              <h3 id="settings-general-label" class={sectionLabel}>
-                General
-              </h3>
-              <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-                Appearance · theme · pointer
-              </span>
-            </div>
-            <div class="mt-3">
-              <SettingsControls compact />
-            </div>
-            <Link
-              href="/cursors/"
-              onClick$={() => onClose$()}
-              class="mt-3 flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            <nav
+              aria-label="Settings sections"
+              class="min-h-0 flex-1 overflow-y-auto px-2 pb-3 max-sm:flex max-sm:flex-none max-sm:items-center max-sm:gap-1 max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:whitespace-nowrap max-sm:border-t max-sm:border-[var(--border-subtle)] max-sm:px-2 max-sm:py-1.5"
             >
-              <span>Shape, colors &amp; motion</span>
-              <span aria-hidden="true" class="font-mono text-[10.5px] text-[var(--text-tertiary)]">
-                Cursor studio →
-              </span>
-            </Link>
-          </section>
-
-          {/* Notifications */}
-          <section aria-labelledby="settings-notifications-label" class="border-t border-[var(--border-subtle)] py-4">
-            <h3 id="settings-notifications-label" class={sectionLabel}>
-              Notifications
-            </h3>
-            <div class="mt-1">
-              {NOTIFICATIONS.map((item) => (
-                <div
-                  key={item.key}
-                  class="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] py-3 last:border-b-0 last:pb-0"
-                >
-                  <div class="min-w-0 flex-1">
-                    <div class="text-[12.5px] font-semibold leading-tight text-[var(--text-primary)]">{item.label}</div>
-                    <p class="m-0 mt-1 text-[11.5px] leading-snug text-[var(--text-secondary)]">{item.desc}</p>
+              {SETTINGS_GROUPS.map((group) => {
+                const items = sections.filter((item) => item.group === group.id);
+                if (items.length === 0) return null;
+                return (
+                  <div
+                    key={group.id}
+                    class="max-sm:flex max-sm:items-center max-sm:gap-1"
+                  >
+                    <div class="mb-1 mt-2.5 px-2.5 text-[11px] font-semibold leading-none text-[var(--text-secondary)] max-sm:hidden">
+                      {group.label}
+                    </div>
+                    <div class="flex flex-col gap-0.5 max-sm:flex-row max-sm:items-center max-sm:gap-1">
+                      {items.map((item) => {
+                        const isActive = section.value === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-current={isActive ? "page" : undefined}
+                            data-settings-section={item.id}
+                            onMouseEnter$={() => preloadSectionPanel(item.id)}
+                            onFocus$={() => preloadSectionPanel(item.id)}
+                            onClick$={() => selectSection(item.id)}
+                            class={cx(
+                              "flex h-8 w-full shrink-0 items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-left text-[12.5px] transition-colors duration-150 max-sm:w-auto",
+                              focusRing,
+                              isActive
+                                ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
+                                : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
+                            )}
+                          >
+                            <Icon
+                              name={item.icon}
+                              size={14}
+                              class={cx(
+                                "shrink-0",
+                                isActive
+                                  ? "text-[var(--accent-text)]"
+                                  : "text-[var(--text-tertiary)]",
+                              )}
+                            />
+                            <span class="truncate">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <Switch
-                    checked={!!toggles.value[item.key]}
-                    label={item.label}
-                    onChange$={() => (toggles.value = { ...toggles.value, [item.key]: !toggles.value[item.key] })}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
+                );
+              })}
 
-          {/* About */}
-          <section aria-labelledby="settings-about-label" class="border-t border-[var(--border-subtle)] py-4">
-            <h3 id="settings-about-label" class={sectionLabel}>
-              About this build
-            </h3>
-            <div class="mt-3 grid grid-cols-3 gap-4">
-              {[
-                { k: "Version", v: "0.1.0 preview" },
-                { k: "Stack", v: "Qwik 2 RC · Tailwind 4" },
-                { k: "Data", v: "Local mock" },
-              ].map((row, i) => (
-                <div key={row.k} class={cx("min-w-0", i > 0 && "border-l border-[var(--border-subtle)] pl-4")}>
-                  <div class="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-tertiary)]">
-                    {row.k}
-                  </div>
-                  <div class="mt-1 text-[12px] font-medium leading-snug text-[var(--text-primary)]">{row.v}</div>
+              {sections.length === 0 ? (
+                <div class="px-2.5 py-4 text-[12px] leading-relaxed text-[var(--text-tertiary)] max-sm:flex max-sm:items-center max-sm:gap-2 max-sm:py-1">
+                  <span>No sections match “{query.value.trim()}”.</span>
+                  <button
+                    type="button"
+                    onClick$={() => clearSearch()}
+                    class="font-medium text-[var(--accent-text)] underline decoration-[var(--accent-border)] underline-offset-2 hover:decoration-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    Clear search
+                  </button>
                 </div>
-              ))}
-            </div>
-          </section>
+              ) : null}
+            </nav>
 
-          {/* Sign out */}
+            <div class="hidden border-t border-[var(--border-subtle)] px-3.5 py-2.5 text-[10.5px] leading-snug text-[var(--text-tertiary)] sm:block">
+              Preview settings stay in this browser.
+            </div>
+          </aside>
+
+          {/* Active section */}
           <section
-            aria-label="Sign out"
-            class="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] py-4"
+            ref={contentRef}
+            aria-label={`${active.label} settings`}
+            class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5"
           >
-            <div class="min-w-0">
-              <div class="text-[12.5px] font-semibold leading-tight text-[var(--text-primary)]">Sign out</div>
-              <p class="m-0 mt-1 truncate text-[11.5px] leading-snug text-[var(--text-secondary)]">
-                End this session on this device.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick$={() => onSignOut$()}
-              class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--danger)] px-3.5 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              <Icon name="log-out" size={13} />
-              Sign out
-            </button>
+            {section.value === "account" ? (
+              <AccountPanel
+                currentUser={props.currentUser}
+                onSave$={props.onSave$}
+                onSignOut$={props.onSignOut$}
+              />
+            ) : isWorkspace ? (
+              <div class="flex flex-col gap-5">
+                <WorkspaceRoleSwitcher />
+                {activePanel.value ? (
+                  <activePanel.value />
+                ) : (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    class="min-h-[180px] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-4 text-[12px] text-[var(--text-tertiary)]"
+                  >
+                    Loading {active.label}…
+                  </div>
+                )}
+              </div>
+            ) : activePanel.value ? (
+              <activePanel.value />
+            ) : (
+              <div
+                role="status"
+                aria-live="polite"
+                class="min-h-[180px] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-4 text-[12px] text-[var(--text-tertiary)]"
+              >
+                Loading {active.label}…
+              </div>
+            )}
           </section>
         </div>
-
-        {/* Footer */}
-        <footer class="flex h-[58px] shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-0)] px-6">
-          <span class="hidden items-center gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] sm:flex">
-            <Kbd>Esc</Kbd>
-            Close
-          </span>
-          <div class="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick$={() => onClose$()}
-              class="inline-flex h-9 items-center rounded-full px-4 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={!canSave}
-              onClick$={() => onSave$(name.value.trim())}
-              class={cx(
-                "inline-flex h-9 items-center rounded-full px-5 text-[12.5px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                canSave
-                  ? "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[0_6px_18px_-6px_color-mix(in_srgb,var(--accent)_70%,transparent)] hover:bg-[var(--accent-hover)]"
-                  : "cursor-not-allowed bg-[var(--surface-2)] text-[var(--text-tertiary)]",
-              )}
-            >
-              Save changes
-            </button>
-          </div>
-        </footer>
+        <span
+          tabIndex={0}
+          aria-hidden="true"
+          data-focus-guard="true"
+          class="sr-only"
+          onFocus$={() => focusEdge("first")}
+        />
       </div>
     </div>
   );

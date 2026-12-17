@@ -4,7 +4,7 @@
 
 | Data | Store | Truth |
 |---|---|---|
-| users, identities, sessions, rooms, memberships, read states, attachments metadata, push tokens, forum projections (posts/comments/votes), documents | Metadata DB (Postgres baseline; SQLite dev/test) | query projection for forum tables; documents/other rows authoritative; session cache is derived |
+| users, identities, sessions, rooms, memberships, read states, attachments metadata, push tokens, forum projections (posts/comments/votes), documents, custom emojis, sticker packs/stickers | Metadata DB (Postgres baseline; SQLite dev/test) | query projection for forum tables; documents/other rows authoritative; session cache is derived |
 | room messages/events (incl. forum post/comment/vote records and document update events) | Message log (WAL + snapshots per core shard) | authoritative; hot cache is derived |
 | blobs | S3-compatible object storage | authoritative for bytes; metadata row references object key |
 | Centrifugo history/presence | Centrifugo memory engine | ephemeral, optimization only |
@@ -31,7 +31,9 @@ room_members(room_id text REFERENCES rooms, user_id text REFERENCES users,
              PRIMARY KEY(room_id, user_id));
 read_states(room_id text, user_id text, last_read_seq bigint NOT NULL,
             updated_at timestamptz NOT NULL, PRIMARY KEY(room_id, user_id));
-attachments(id text PK, uploader_id text NOT NULL, room_id text, object_key text NOT NULL,
+attachments(id text PK, uploader_id text NOT NULL, room_id text,
+            purpose smallint NOT NULL DEFAULT 1,  -- 1 message attachment, 2 custom emoji, 3 sticker, 4 pack icon (room_id NULL for 2–4)
+            object_key text NOT NULL,
             filename text NOT NULL, content_type text NOT NULL, size bigint NOT NULL,
             status smallint NOT NULL,  -- pending|ready|deleted
             created_at timestamptz NOT NULL, completed_at timestamptz);
@@ -68,6 +70,30 @@ documents(room_id text PK REFERENCES rooms, title text NOT NULL DEFAULT '',
           body_markdown text NOT NULL DEFAULT '', revision bigint NOT NULL DEFAULT 1,
           updated_by text NOT NULL REFERENCES users,
           created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL);
+custom_emojis(id text PK, workspace_id text NOT NULL DEFAULT 'default',
+              shortcode text NOT NULL, attachment_id text NOT NULL REFERENCES attachments,
+              created_by text NOT NULL REFERENCES users,
+              created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, deleted_at timestamptz);
+CREATE UNIQUE INDEX custom_emojis_shortcode ON custom_emojis(workspace_id, shortcode) WHERE deleted_at IS NULL;
+sticker_packs(id text PK, workspace_id text NOT NULL DEFAULT 'default',
+              scope smallint NOT NULL CHECK (scope IN (1, 2)),  -- 1 WORKSPACE, 2 PERSONAL
+              owner_user_id text REFERENCES users,  -- NULL for workspace/built-in packs; set for PERSONAL
+              name text NOT NULL, description text NOT NULL DEFAULT '',
+              icon_attachment_id text REFERENCES attachments,
+              visibility smallint NOT NULL DEFAULT 1,  -- 1 WORKSPACE (all members), 2 PRIVATE (owner only)
+              is_builtin boolean NOT NULL DEFAULT false, sort_order integer NOT NULL DEFAULT 0,
+              created_by text REFERENCES users,
+              created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, deleted_at timestamptz);
+stickers(id text PK, pack_id text NOT NULL REFERENCES sticker_packs,
+         shortcode text NOT NULL, attachment_id text NOT NULL REFERENCES attachments,
+         content_type text NOT NULL, width integer NOT NULL, height integer NOT NULL,
+         duration_ms integer,  -- NULL = static; animated stickers ≤ 3000 ms
+         alt_text text NOT NULL DEFAULT '', source_attribution text,
+         position integer NOT NULL DEFAULT 0, created_by text REFERENCES users,
+         created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, deleted_at timestamptz,
+         UNIQUE(pack_id, shortcode));
+CREATE INDEX sticker_packs_visible ON sticker_packs(workspace_id, scope, owner_user_id) WHERE deleted_at IS NULL;
+CREATE INDEX stickers_pack_position ON stickers(pack_id, position) WHERE deleted_at IS NULL;
 push_tokens(token text PK, user_id text NOT NULL, device_id text NOT NULL,
             platform smallint NOT NULL, created_at timestamptz NOT NULL);
 ```
@@ -75,6 +101,8 @@ push_tokens(token text PK, user_id text NOT NULL, device_id text NOT NULL,
 - IDs: UUIDv7 strings (time-ordered) for users, sessions, rooms, messages, attachments, client_message_id. Room ids random UUIDv7; forum post/comment ids and client_post_id/client_comment_id follow the same rules.
 - Forum tables are the Postgres query projection of room-log records (`FORUM_POST_*`, `FORUM_COMMENT_*`, `FORUM_VOTE_UPDATED`); the log is authoritative for ordering/tombstones. Rows are upserted idempotently in `room_seq` order after log commit and rebuildable from log replay. `room_seq` is unique per room across posts and comments (shard writer assigns; both tables share the room's sequence). Deletes set `deleted_at` and clear title/body; rows and children are retained (tombstone). `NONE` vote deletes the `forum_votes` row. Denormalized counters (`upvotes`, `downvotes`, `score = upvotes - downvotes`, `comment_count` = non-deleted comments in post, `reply_count` = direct non-deleted children) are reconciled against `forum_votes`/`forum_comments` and log truth by a periodic/idle job; mismatches log + repair. `rooms.kind` 3 = FORUM.
 - Documents: one row per DOCUMENT room (created with the room at revision 1, empty title/body, `updated_by` = creator); metadata DB is the content truth, while document update events live in the room log for ordering/invalidation (`DOCUMENT_UPDATED` metadata-only record; doc rooms keep `last_seq` for invalidation/revision events and do not append message entries). Optimistic concurrency update in a transaction: `UPDATE documents SET title=$3, body_markdown=$4, revision=revision+1, updated_by=$5, updated_at=now() WHERE room_id=$1 AND revision=$2`; zero rows updated → `failed_precondition/conflict` with the current revision (re-read after commit/abort; no log record on conflict). Successful update (row updated, revision now `base_revision+1`) is committed with the `room_seq` log record; if log append fails, roll back metadata so both stay consistent; `rooms.last_activity_at` updates on save. No embedded binary attachments: only URL links/images inside Markdown. `rooms.kind` 4 = DOCUMENT.
+- Custom emoji & sticker packs (docs/04 §1.9, docs/02 §4 proposed `EmojiStickerService`): metadata DB is truth; mutations are metadata writes and never append to the room log or consume `room_seq`. Single-workspace v1 uses `workspace_id = 'default'`; the column and `owner_user_id`/`visibility` reserve multi-workspace and personal packs. Built-in packs are seeded client-side (or `is_builtin=true, scope=WORKSPACE` with no owner); workspace packs are owner/admin-managed per policy, personal packs are owner-only. Assets upload through the same presigned `attachments` pipeline with `purpose` 2/3/4 and `room_id` NULL; `CompleteUpload` validates magic bytes/MIME/dimensions/animation/size (docs/10 §3.10) before READY, and an attachment is consumed once by the emoji/sticker/pack row it backs; unused READY/pending rows expire/sweep on the same 24 h timer. Emoji/sticker/pack rows soft-delete via `deleted_at`; the partial unique shortcode index applies to active rows (shortcode reusable after delete). Deleted assets referenced by historical messages/reactions remain readable per retention or render the literal `:shortcode:` fallback; `source_attribution` stores GIF attribution/license attestation.
+- Message sticker reference: `SendMessage(kind=MESSAGE_KIND_STICKER, sticker_id)` snapshots the sticker (id, shortcode, content_type, asset object key/url, width, height, duration_ms, alt_text) into the `Message` proto/log record (proposed fields docs/02); replay/history is self-contained and does not require joining mutable `stickers`/`sticker_packs` rows. Sticker messages share normal message ids, `client_message_id` idempotency, `room_seq` ordering, tombstones, replies/reactions/threads; edit is rejected (`failed_precondition/not_editable`). Pack/sticker visibility and not-deleted checks run before room_seq assignment, like attachment ownership binding.
 - Reads: `MarkRead` updates `read_states` with `GREATEST(last_read_seq, new)`; unread count for ListRooms = `rooms.last_seq - COALESCE(read_state.last_read_seq, 0)`; `rooms.last_seq` updated asynchronously/on commit batch (also derivable from shard hot state; cache).
 - Room membership cache in core: LRU keyed room_id → member set + version; invalidate on membership writes; fallback to DB on miss. Single-node v1 can hold all memberships in memory (bounded by config) with write-through updates.
 - `last_seq` truth lives in message log; rooms.last_seq is a denormalized cache updated after commit and rebuilt on startup from log replay before serving.
@@ -151,6 +179,7 @@ Durability modes (config, default `durable`):
 - Deleting/editing a message older than hot window: writer loads target state from log/index before append; ensure target exists and sender authorized (lookup from WAL replay index or store; message ownership index).
 - Forum idempotency/ordering: `client_post_id` is unique per author+room and `client_comment_id` per author+post (dedupe in writer hot state + log replay; replay returns original post/comment with original `room_seq`, no new record). Depth (`parent.depth + 1 ≤ 8`), 2,000-comment cap (non-deleted comments per post), deleted-target rejection, and reply-target-in-same-post are validated against writer state before assigning `room_seq`; rejection commits nothing. `SetForumVote` compares the caller's stored vote: unchanged → no-op (no `room_seq`); otherwise delete/insert `forum_votes` row and append `FORUM_VOTE_UPDATED` with recomputed absolute counters. Delete already deleted → return existing tombstone, no record.
 - Document concurrency/ordering: `UpdateDocument` is optimistic concurrency via monotonic `Document.revision` (starts 1, server increments by 1 on save) using `WHERE room_id=$1 AND revision=$2`; stale `base_revision` → `failed_precondition/conflict` (no row change, no log record, client keeps draft and can reload latest). A retry of an already-applied save (`revision == base_revision + 1`, same caller, identical title/body) returns the current document with no new event. Successful save appends `DOCUMENT_UPDATED` and consumes one `room_seq`; document rooms never emit `MESSAGE_*`/`FORUM_*`.
+- Custom emoji/sticker pack ordering & idempotency: all mutations run in metadata DB transactions with `client_request_id` replay returning the original result (10 min dedupe); unique shortcode conflicts → `already_exists/shortcode_taken`; attachment consumption is atomic (single `UPDATE ... WHERE status='ready' AND consumed_by IS NULL` or equivalent) so one upload cannot back two emojis/stickers; reorder writes positions in one transaction; soft-delete is idempotent. No metadata write touches the WAL/shard writer; emoji/sticker uploads and `ConvertGifToSticker` outputs are purpose-CUSTOM_EMOJI/STICKER attachments with 24 h expiry if unused. Sticker message send still commits a normal `MESSAGE_CREATED` log record with the sticker snapshot in the `Message` payload; `room_seq` validation order is unchanged.
 
 ## 5. Delivery guarantees matrix
 

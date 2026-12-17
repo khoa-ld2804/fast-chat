@@ -1,0 +1,401 @@
+/* ------------------------------------------------------------------ */
+/* Docs site — rendered markdown content and generated HTML helpers.   */
+/* Semantic tokens only; chrome stays square, content surfaces round.  */
+/* ------------------------------------------------------------------ */
+
+.docs-prose {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+.docs-prose > :first-child {
+  margin-top: 0;
+}
+
+.docs-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.docs-prose :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  scroll-margin-top: 88px;
+  text-wrap: balance;
+}
+
+.docs-prose h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+}
+
+.docs-prose h2 {
+  margin: 2.2rem 0 0.8rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.038em;
+}
+
+.docs-prose h3 {
+  margin: 1.7rem 0 0.5rem;
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.docs-prose h4 {
+  margin: 1.3rem 0 0.4rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.docs-prose h5,
+.docs-prose h6 {
+  margin: 1.1rem 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.docs-prose p {
+  margin: 0.75rem 0;
+}
+
+.docs-prose strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.docs-prose em {
+  font-style: italic;
+}
+
+.docs-prose a {
+  color: var(--accent-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.docs-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.docs-prose a:focus-visible,
+.docs-prose :is(h1, h2, h3, h4, h5, h6):focus-visible,
+.docs-copy:focus-visible,
+.docs-prose pre:focus-visible,
+.docs-table-wrap:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.docs-prose hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Lists */
+
+.docs-prose ul,
+.docs-prose ol {
+  margin: 0.75rem 0;
+  padding-left: 1.35rem;
+}
+
+.docs-prose ul {
+  list-style: disc;
+}
+
+.docs-prose ol {
+  list-style: decimal;
+}
+
+.docs-prose li {
+  margin: 0.3rem 0;
+  padding-left: 0.15rem;
+}
+
+.docs-prose li::marker {
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.docs-prose li > ul,
+.docs-prose li > ol {
+  margin: 0.3rem 0;
+}
+
+.docs-prose li > p {
+  margin: 0.35rem 0;
+}
+
+.docs-prose .docs-task-box {
+  width: 14px;
+  height: 14px;
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+}
+
+/* Inline code */
+
+.docs-prose code {
+  padding: 1px 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.docs-prose kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+}
+
+/* Blockquotes — quiet big-round surface, no edge bar. */
+
+.docs-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+.docs-prose blockquote > :first-child {
+  margin-top: 0;
+}
+
+.docs-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables — scroll inside the wrapper, never push the page wider. */
+
+.docs-table-wrap {
+  max-width: 100%;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--surface-0);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.docs-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+  line-height: 1.5;
+}
+
+.docs-table-wrap th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.docs-table-wrap td {
+  min-width: 96px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.docs-table-wrap tbody tr:first-child td {
+  border-top: 0;
+}
+
+.docs-table-wrap tbody tr:nth-child(even) td {
+  background: var(--surface-1);
+}
+
+.docs-table-wrap :is(td, th).docs-align-center {
+  text-align: center;
+}
+
+.docs-table-wrap :is(td, th).docs-align-right {
+  text-align: right;
+}
+
+.docs-table-wrap td code,
+.docs-table-wrap th code {
+  font-size: 0.88em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* Fenced code blocks — language label + copy button in a quiet bar. */
+
+.docs-code {
+  max-width: 100%;
+  margin: 1.25rem 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface-inset);
+}
+
+.docs-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+}
+
+.docs-code-lang {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.docs-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-2xl);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.docs-copy:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text-primary);
+}
+
+.docs-code-note {
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.docs-code pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  tab-size: 2;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.docs-code pre code {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* External image placeholders from imported palette docs stay text chips. */
+
+.docs-ext-image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  margin: 2px 4px 2px 0;
+  padding: 2px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-2xl);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.docs-prose img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+/* Search inputs keep the custom controls instead of native cancel buttons. */
+
+.docs-search-input::-webkit-search-cancel-button,
+.docs-search-input::-webkit-search-decoration {
+  display: none;
+  appearance: none;
+}
+
+/* Search highlight + mobile backdrop helpers. */
+
+.docs-hit-mark {
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  padding: 0 2px;
+}
+
+.docs-backdrop {
+  background: var(--surface-inset);
+  opacity: 0.72;
+}

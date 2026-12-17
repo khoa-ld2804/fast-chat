@@ -19,7 +19,7 @@ const tones: Record<BadgeTone, string> = {
   danger: "bg-[var(--danger-soft)] text-[var(--danger)]",
 };
 
-/** Compact status pill. */
+/** Compact status badge. */
 export const Badge = component$<BadgeProps>((props) => (
   <span
     class={cx(
@@ -43,7 +43,7 @@ export interface CountBadgeProps {
   class?: string;
 }
 
-/** Unread counter pill. Renders nothing when `count` is zero or negative. */
+/** Unread counter badge. Renders nothing when `count` is zero or negative. */
 export const CountBadge = component$<CountBadgeProps>((props) => {
   if (props.count <= 0) return null;
   const max = props.max ?? 99;

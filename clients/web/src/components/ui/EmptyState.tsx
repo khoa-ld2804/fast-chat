@@ -30,7 +30,7 @@ export const EmptyState = component$<EmptyStateProps>((props) => {
         <span
           aria-hidden="true"
           class={cx(
-            "grid place-items-center rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-tertiary)]",
+            "grid place-items-center rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-tertiary)]",
             compact ? "h-9 w-9" : "h-11 w-11",
           )}
         >

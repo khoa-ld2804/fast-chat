@@ -19,19 +19,19 @@ export interface ButtonProps {
 }
 
 const base =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-1)] hover:bg-[var(--accent-hover)] active:brightness-95",
+    "bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)] active:brightness-95",
   secondary:
-    "border border-[var(--border-strong)] bg-[var(--surface-1)] text-[var(--text-primary)] shadow-[var(--shadow-1)] hover:bg-[var(--surface-2)] active:bg-[var(--surface-3)]",
+    "border border-[var(--border-strong)] bg-[var(--surface-1)] text-[var(--text-primary)] hover:bg-[var(--surface-2)] active:bg-[var(--surface-3)]",
   subtle:
     "bg-[var(--surface-2)] text-[var(--text-primary)] hover:bg-[var(--surface-3)] active:bg-[var(--surface-3)]",
   ghost:
     "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] active:bg-[var(--surface-3)]",
   danger:
-    "bg-[var(--danger-solid,var(--danger))] text-[var(--danger-fg,var(--text-on-accent))] shadow-[var(--shadow-1)] hover:brightness-95 active:brightness-90",
+    "bg-[var(--danger-solid,var(--danger))] text-[var(--danger-fg,var(--text-on-accent))] hover:brightness-95 active:brightness-90",
 };
 
 const sizes: Record<ButtonSize, string> = {

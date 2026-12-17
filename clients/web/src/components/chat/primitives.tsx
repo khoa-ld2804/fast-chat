@@ -1,5 +1,14 @@
-import { component$, type JSXChildren, type QRL } from "@qwik.dev/core";
+import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { Avatar as UiAvatar, type AvatarPresence } from "~/components/ui/Avatar";
+import { IconButton as UiIconButton } from "~/components/ui/IconButton";
+import { Spinner as UiSpinner } from "~/components/ui/Spinner";
+import { Switch as UiSwitch } from "~/components/ui/Switch";
+import { Toast as UiToast } from "~/components/ui/Toast";
+import { cx } from "~/components/ui/cx";
+
+export { cx };
+export { Kbd } from "~/components/ui/Kbd";
 
 /* ------------------------------------------------------------------ */
 /* View-model types (the only shapes chat components know about)       */
@@ -134,10 +143,6 @@ export interface ChatVoiceParticipant {
 /* Small helpers                                                       */
 /* ------------------------------------------------------------------ */
 
-export function cx(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(" ");
-}
-
 /** Muted, palette-reactive identity wash. Never uses raw colors. */
 const toneWash: Record<Tone, string> = {
   accent: "color-mix(in oklab, var(--accent) 15%, var(--surface-3))",
@@ -200,6 +205,9 @@ export function clockNow(): string {
 
 /* ------------------------------------------------------------------ */
 /* Presentational primitives                                           */
+
+/* ------------------------------------------------------------------ */
+/* Presentational primitives — thin adapters over components/ui/*       */
 /* ------------------------------------------------------------------ */
 
 export interface AvatarProps {
@@ -211,41 +219,23 @@ export interface AvatarProps {
   class?: string;
 }
 
-export const Avatar = ({
-  name,
-  tone,
-  size = 34,
-  presence,
-  presenceRing = "ring-[var(--surface-0)]",
-  class: cls,
-}: AvatarProps) => {
-  const dot = size >= 32 ? "size-2.5" : size >= 22 ? "size-2" : "size-1.5";
-  return (
-    <span class={cx("relative inline-flex shrink-0", cls)} style={{ width: `${size}px`, height: `${size}px` }}>
-      <span
-        class="flex size-full select-none items-center justify-center rounded-full font-display font-semibold leading-none tracking-[0.01em] text-[var(--text-primary)] ring-1 ring-inset ring-[var(--border-subtle)]"
-        style={{ fontSize: `${Math.max(10, Math.round(size * 0.36))}px`, background: toneWashOf(tone) }}
-        aria-hidden="true"
-      >
-        {initialsOf(name)}
-      </span>
-      {presence && (
-        <span
-          class={cx(
-            "absolute -bottom-0.5 -right-0.5 rounded-full ring-2",
-            dot,
-            presenceRing,
-            presence === "online" && "bg-[var(--success)]",
-            presence === "idle" && "bg-[var(--warning)]",
-            presence === "dnd" && "bg-[var(--danger)]",
-            presence === "offline" && "bg-[var(--text-tertiary)]",
-          )}
-          title={presenceLabel(presence)}
-        />
-      )}
-    </span>
-  );
+const chatPresence: Record<PresenceState, AvatarPresence> = {
+  online: "online",
+  idle: "away",
+  dnd: "busy",
+  offline: "offline",
 };
+
+export const Avatar = component$<AvatarProps>((props) => (
+  <UiAvatar
+    name={props.name}
+    tone={props.tone}
+    size={props.size ?? 34}
+    presence={props.presence ? chatPresence[props.presence] : undefined}
+    presenceRing={props.presenceRing ?? "ring-[var(--surface-0)]"}
+    class={props.class}
+  />
+));
 
 export const PresenceDot = ({ presence, class: cls }: { presence: PresenceState; class?: string }) => (
   <span
@@ -261,17 +251,6 @@ export const PresenceDot = ({ presence, class: cls }: { presence: PresenceState;
   />
 );
 
-export const Kbd = ({ children, class: cls }: { children: JSXChildren; class?: string }) => (
-  <kbd
-    class={cx(
-      "inline-flex h-[19px] min-w-[19px] items-center justify-center rounded-[5px] border border-[var(--border-subtle)] bg-transparent px-1.5 font-mono text-[10px] leading-none text-[var(--text-tertiary)]",
-      cls,
-    )}
-  >
-    {children}
-  </kbd>
-);
-
 export interface IconButtonProps {
   name: IconName;
   label: string;
@@ -285,33 +264,20 @@ export interface IconButtonProps {
 export const IconButton = component$<IconButtonProps>((props) => {
   const { name, label, size = 16, active, danger, class: cls, onClick$ } = props;
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active === undefined ? undefined : active}
-      onClick$={() => onClick$?.()}
-      class={cx(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-        active && "bg-[var(--accent-soft)] text-[var(--accent-text)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent-text)]",
-        danger && "text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]",
-        cls,
-      )}
+    <UiIconButton
+      label={label}
+      size="sm"
+      active={active}
+      variant={danger ? "danger" : "ghost"}
+      class={cls}
+      onClick$={onClick$}
     >
       <Icon name={name} size={size} />
-    </button>
+    </UiIconButton>
   );
 });
 
-export const Spinner = ({ class: cls }: { class?: string }) => (
-  <span
-    class={cx(
-      "inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px]",
-      cls,
-    )}
-    aria-hidden="true"
-  />
-);
+export const Spinner = ({ class: cls }: { class?: string }) => <UiSpinner size="xs" class={cls} />;
 
 /** Lightweight inline formatting: `code`, @mentions, #channels, links. */
 export const RichText = ({ text, onAccent }: { text: string; onAccent?: boolean }) => {
@@ -326,8 +292,8 @@ export const RichText = ({ text, onAccent }: { text: string; onAccent?: boolean 
               key={i}
               class={
                 onAccent
-                  ? "rounded-[4px] border border-current/25 bg-transparent px-1 py-px font-mono text-[0.86em]"
-                  : "rounded-[4px] border border-[var(--border-subtle)] bg-[var(--surface-2)] px-1 py-px font-mono text-[0.86em] text-[var(--text-primary)]"
+                  ? "rounded-[var(--radius-sm)] border border-current/25 bg-transparent px-1 py-px font-mono text-[0.86em]"
+                  : "rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] px-1 py-px font-mono text-[0.86em] text-[var(--text-primary)]"
               }
             >
               {part.slice(1, -1)}
@@ -384,64 +350,36 @@ export interface SwitchProps {
   onChange$: QRL<() => void>;
 }
 
-export const Switch = component$<SwitchProps>((props) => {
-  const { checked, label, onChange$ } = props;
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick$={() => onChange$()}
-      class={cx(
-        "relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-        checked ? "border-[var(--accent)] bg-[var(--accent)]" : "border-[var(--border-strong)] bg-[var(--surface-3)]",
-      )}
-    >
-      <span
-        class={cx(
-          "absolute left-[2px] top-1/2 size-3 -translate-y-1/2 rounded-full shadow-[var(--shadow-1)] transition-transform duration-150",
-          checked ? "translate-x-[14px] bg-[var(--text-on-accent)]" : "translate-x-0 bg-[var(--surface-1)]",
-        )}
-      />
-    </button>
-  );
-});
+export const Switch = component$<SwitchProps>((props) => (
+  <UiSwitch
+    checked={props.checked}
+    size="xs"
+    aria-label={props.label}
+    onChange$={() => props.onChange$()}
+  />
+));
 
-export const Toast = ({
-  message,
-  contained,
-  onDismiss$,
-  class: cls,
-}: {
+export const Toast = component$<{
   message: string;
   contained?: boolean;
   onDismiss$?: QRL<() => void>;
   class?: string;
-}) => (
+}>((props) => (
   <div
-    role="status"
     class={cx(
-      "ui-toast",
-      contained
-        ? "absolute right-6 bottom-6 z-[70] max-md:right-4 max-md:bottom-[92px]"
-        : "fixed right-6 bottom-6 z-[70] max-md:right-4 max-md:bottom-[92px]",
-      "flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] py-2.5 pl-3.5 pr-2 text-[12.5px] text-[var(--text-primary)] shadow-[var(--shadow-2)]",
-      cls,
+      "pointer-events-none z-[70] w-[min(360px,calc(100vw-2rem))]",
+      props.contained
+        ? "absolute right-6 bottom-6 max-md:right-4 max-md:bottom-[92px]"
+        : "fixed right-6 bottom-6 max-md:right-4 max-md:bottom-[92px]",
+      props.class,
     )}
   >
-    <Icon name="check" size={14} class="shrink-0 text-[var(--accent-text)]" />
-    <span class="pr-1">{message}</span>
-    {onDismiss$ && (
-      <button
-        type="button"
-        title="Dismiss"
-        aria-label="Dismiss notification"
-        onClick$={() => onDismiss$()}
-        class="inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-      >
-        <Icon name="x" size={12} />
-      </button>
-    )}
+    <UiToast
+      tone="success"
+      icon="check"
+      title={props.message}
+      dismissible={Boolean(props.onDismiss$)}
+      onDismiss$={props.onDismiss$}
+    />
   </div>
-);
+));

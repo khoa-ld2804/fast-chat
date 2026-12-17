@@ -1,6 +1,7 @@
 import { $, component$, useSignal, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { useSendMode } from "~/lib/design";
+import { useSendMode } from "~/preview-settings";
+import { createSendStrategy } from "~/lib/send-strategy";
 import {
   EMOJI,
   cx,
@@ -168,16 +169,18 @@ export const Composer = component$<ComposerProps>((props) => {
               el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
             }}
             onKeyDown$={(e) => {
-              if (e.key === "Enter") {
-                if (sendMode.value === "editor") {
-                  if (e.ctrlKey || e.metaKey) {
-                    e.preventDefault();
-                    submit();
-                  }
-                } else if (!e.shiftKey) {
-                  e.preventDefault();
-                  submit();
-                }
+              if (
+                createSendStrategy(sendMode.value).shouldSend({
+                  key: e.key,
+                  shiftKey: e.shiftKey,
+                  ctrlKey: e.ctrlKey,
+                  metaKey: e.metaKey,
+                  altKey: e.altKey,
+                  isComposing: e.isComposing,
+                })
+              ) {
+                e.preventDefault();
+                submit();
               }
               if (e.key === "Escape" && props.replyTo) {
                 onCancelReply$?.();
@@ -218,9 +221,7 @@ export const Composer = component$<ComposerProps>((props) => {
             </button>
             {!props.compact && (
               <span class="ml-2 hidden font-mono text-[9.5px] uppercase tracking-[0.1em] text-[var(--text-tertiary)] md:block">
-                {sendMode.value === "editor"
-                  ? "Ctrl/⌘+Enter to send · Enter new line"
-                  : "Enter to send · Shift+Enter new line"}
+                {createSendStrategy(sendMode.value).hint}
               </span>
             )}
 
@@ -244,20 +245,21 @@ export const Composer = component$<ComposerProps>((props) => {
               disabled={!canSend}
               onClick$={() => submit()}
               class={cx(
-                "inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:size-7 sm:rounded-[8px]",
+                "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-7 sm:rounded-[8px] sm:px-2.5 sm:text-[11.5px]",
                 canSend
                   ? "bg-[var(--accent)] text-[var(--text-on-accent)] hover:bg-[var(--accent-hover)]"
                   : "cursor-not-allowed bg-[var(--surface-2)] text-[var(--text-tertiary)]",
               )}
             >
-              <Icon name="send" size={13} />
+              <span>Send</span>
+              <Icon name="send" size={12} />
             </button>
           </div>
         </div>
 
         {/* Emoji popover */}
         {emojiOpen.value && (
-          <div role="dialog" aria-label="Insert emoji" class="ui-pop-in absolute bottom-[calc(100%+8px)] left-0 z-40 w-[272px] max-w-full rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)]">
+          <div role="dialog" aria-label="Insert emoji" class="ui-pop-in absolute bottom-[calc(100%+8px)] left-0 z-40 w-[272px] max-w-full rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-2 shadow-[var(--shadow-2)]">
             <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5">
               <span class="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--text-tertiary)]">
                 Frequently used

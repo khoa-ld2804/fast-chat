@@ -14,12 +14,21 @@ export default createRenderer((opts) => {
     jsx: <Root />,
     options: {
       ...opts,
-      // Default SSR theme: dark + Discord. Root's boot script applies stored
-      // user preference before first paint; SettingsMenu keeps it in sync.
+      // Product defaults: dark + Discord, Soft corners, Comfortable density,
+      // Bubbles layout, timestamps on, Enter-to-send. Preview's boot script
+      // replaces these with stored preferences before paint when enabled.
       containerAttributes: {
         lang: "en",
         class: "dark",
         "data-palette": "discord",
+        "data-radius": "soft",
+        "data-density": "comfortable",
+        "data-messages": "bubbles",
+        "data-bubbles": "solid",
+        "data-bubble-mine": "on",
+        "data-send-mode": "enter",
+        "data-motion": "full",
+        "data-timestamps": "on",
         ...opts.containerAttributes,
       },
       serverData: {

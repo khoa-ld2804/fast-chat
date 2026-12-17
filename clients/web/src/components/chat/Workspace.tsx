@@ -1,4 +1,13 @@
-import { $, component$, useComputed$, useOnDocument, useSignal, useStore } from "@qwik.dev/core";
+import {
+  $,
+  component$,
+  isBrowser,
+  useComputed$,
+  useOnDocument,
+  useSignal,
+  useStore,
+  useVisibleTask$,
+} from "@qwik.dev/core";
 import { ChannelPanel, type ChannelNotifyMode } from "./ChannelPanel";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
@@ -6,7 +15,12 @@ import { EmptyStateView, type EmptyStateRoom } from "./EmptyStateView";
 import { MessageList } from "./MessageList";
 import { buildSeed } from "./mockView";
 import { SearchOverlay } from "./SearchOverlay";
-import { SettingsDialog } from "./SettingsDialog";
+import {
+  SETTINGS_DEFAULT_SECTION,
+  SettingsDialog,
+  isSettingsSectionId,
+  type SettingsSectionId,
+} from "~/preview-settings";
 import { Sidebar } from "./Sidebar";
 import { ThreadPanel } from "./ThreadPanel";
 import { VoiceStage } from "./VoiceStage";
@@ -109,6 +123,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   const searchQuery = useSignal(DEFAULT_SEARCH);
   const searchScope = useSignal<SearchScope>("all");
   const settingsOpen = useSignal(!!props.initialSettingsOpen || props.template === "settings");
+  const settingsSection = useSignal<SettingsSectionId>(SETTINGS_DEFAULT_SECTION);
   const detailsOpen = useSignal(false);
   const sidebarOpen = useSignal(false);
   const roomOverrides = useStore<Record<string, { topic?: string; notify?: ChannelNotifyMode }>>({});
@@ -254,6 +269,28 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     roomList.slice(0, 4).forEach((r) => recentRooms.push({ id: r.id, name: r.name, kind: r.kind, unread: r.unread }));
   }
 
+  const syncSettingsUrl = $((section: SettingsSectionId | null) => {
+    if (!isBrowser || !live) return;
+    try {
+      const url = new URL(window.location.href);
+      if (section) {
+        url.searchParams.set("settings", section);
+      } else if (url.searchParams.has("settings")) {
+        url.searchParams.delete("settings");
+      } else {
+        return;
+      }
+      window.history.replaceState(null, "", url.toString());
+    } catch {
+      /* History can be unavailable in sandboxed frames. */
+    }
+  });
+
+  const closeSettings = $(() => {
+    settingsOpen.value = false;
+    syncSettingsUrl(null);
+  });
+
   /* ---------------- global keyboard shortcuts (live only) ---------------- */
 
   useOnDocument(
@@ -277,7 +314,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
         if (sidebarOpen.value) {
           sidebarOpen.value = false;
         } else if (settingsOpen.value) {
-          settingsOpen.value = false;
+          // SettingsDialog owns Escape so it can play its fade-out before unmounting.
         } else if (searchOpen.value) {
           searchOpen.value = false;
         } else if (detailsOpen.value) {
@@ -291,6 +328,36 @@ export const Workspace = component$<WorkspaceProps>((props) => {
       }
     }),
   );
+
+  /* ---------------- deep link (?settings=<section>) ---------------- */
+
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    if (!isBrowser || !live) return;
+    const readSection = (): SettingsSectionId | null => {
+      try {
+        const id = new URLSearchParams(window.location.search).get("settings");
+        return isSettingsSectionId(id) ? id : null;
+      } catch {
+        return null;
+      }
+    };
+    const initial = readSection();
+    if (initial) {
+      settingsSection.value = initial;
+      settingsOpen.value = true;
+      searchOpen.value = false;
+    }
+    const onPopState = () => {
+      const id = readSection();
+      if (id) {
+        settingsSection.value = id;
+        settingsOpen.value = true;
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    cleanup(() => window.removeEventListener("popstate", onPopState));
+  });
 
   /* ---------------- actions ---------------- */
 
@@ -542,20 +609,27 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     toastMessage.value = deafened.value ? "Audio deafened" : "Audio restored";
   });
 
-  const openSettings = $(() => {
+  const openSettings = $((section?: SettingsSectionId) => {
+    const next = isSettingsSectionId(section) ? section : SETTINGS_DEFAULT_SECTION;
+    settingsSection.value = next;
     settingsOpen.value = true;
     searchOpen.value = false;
+    syncSettingsUrl(next);
+  });
+
+  const syncSettingsSection = $((section: SettingsSectionId) => {
+    settingsSection.value = section;
+    syncSettingsUrl(section);
   });
 
   const saveSettings = $((name: string) => {
     const me = usersStore[meId];
     if (me) me.name = name;
-    settingsOpen.value = false;
-    toastMessage.value = "Settings saved";
+    toastMessage.value = "Profile saved";
   });
 
   const signOut = $(() => {
-    settingsOpen.value = false;
+    closeSettings();
     toastMessage.value = "Signed out — demo only";
   });
 
@@ -613,9 +687,13 @@ export const Workspace = component$<WorkspaceProps>((props) => {
     openMentions();
   });
 
-  const settingsFromSidebar = $(() => {
+  const settingsFromSidebar = $((section?: SettingsSectionId) => {
     sidebarOpen.value = false;
-    openSettings();
+    openSettings(section);
+  });
+
+  const toastFromSettings = $((message: string) => {
+    toastMessage.value = message;
   });
 
   const searchFromSidebar = $(() => {
@@ -640,6 +718,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
           activeWorkspaceId={activeWorkspaceId.value}
           onSelectWorkspace$={selectWorkspace}
           onAddWorkspace$={() => (toastMessage.value = "Workspace creation isn't part of this preview")}
+          onOpenSettings$={openSettings}
         />
 
         <Sidebar
@@ -662,6 +741,8 @@ export const Workspace = component$<WorkspaceProps>((props) => {
           onToggleMic$={toggleMic}
           onToggleDeafen$={toggleDeafen}
           onOpenSettings$={openSettings}
+          onSignOut$={signOut}
+          onToast$={toastFromSettings}
         />
       </div>
 
@@ -796,13 +877,13 @@ export const Workspace = component$<WorkspaceProps>((props) => {
             type="button"
             aria-label="Close navigation"
             onClick$={closeSidebar}
-            class="absolute inset-0 block h-full w-full bg-[var(--overlay)] focus-visible:outline-none"
+            class="ui-overlay absolute inset-0 block h-full w-full bg-[var(--overlay)] focus-visible:outline-none"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Workspace navigation"
-            class="absolute inset-y-0 left-0 flex w-[min(84vw,300px)] max-w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-2)]"
+            class="ui-drawer absolute inset-y-0 left-0 flex w-[min(84vw,300px)] max-w-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-2)]"
           >
             <Sidebar
               drawer
@@ -825,6 +906,8 @@ export const Workspace = component$<WorkspaceProps>((props) => {
               onToggleMic$={toggleMic}
               onToggleDeafen$={toggleDeafen}
               onOpenSettings$={settingsFromSidebar}
+              onSignOut$={signOut}
+              onToast$={toastFromSettings}
               onClose$={closeSidebar}
             />
           </div>
@@ -848,9 +931,12 @@ export const Workspace = component$<WorkspaceProps>((props) => {
       {settingsOpen.value && (
         <SettingsDialog
           currentUser={currentUser.value}
+          initialSection={settingsSection.value}
+          onSectionChange$={syncSettingsSection}
           onSave$={saveSettings}
-          onClose$={() => (settingsOpen.value = false)}
+          onClose$={closeSettings}
           onSignOut$={signOut}
+          onToast$={toastFromSettings}
         />
       )}
 

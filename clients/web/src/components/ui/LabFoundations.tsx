@@ -32,28 +32,30 @@ const ACCENTS = [
 const STATUSES = [
   {
     label: "Success",
-    token: "success · success-soft",
+    token: "success, success-soft",
     soft: "bg-[var(--success-soft)] text-[var(--success)]",
     dot: "bg-[var(--success)]",
   },
   {
     label: "Warning",
-    token: "warning · warning-soft",
+    token: "warning, warning-soft",
     soft: "bg-[var(--warning-soft)] text-[var(--warning)]",
     dot: "bg-[var(--warning)]",
   },
   {
     label: "Danger",
-    token: "danger · danger-soft",
+    token: "danger, danger-soft",
     soft: "bg-[var(--danger-soft)] text-[var(--danger)]",
     dot: "bg-[var(--danger)]",
   },
 ];
 
 const SHAPES = [
-  { token: "radius-sm", role: "Chips, keys", tile: "rounded-[var(--radius-sm)]" },
-  { token: "radius-md", role: "Controls", tile: "rounded-[var(--radius-md)]" },
-  { token: "radius-lg", role: "Cards, dialogs", tile: "rounded-[var(--radius-lg)]" },
+  { token: "radius-sm", role: "Inputs, menus, keys", tile: "rounded-[var(--radius-sm)]" },
+  { token: "radius-md", role: "Panels, toasts", tile: "rounded-[var(--radius-md)]" },
+  { token: "radius-lg", role: "Nested cards", tile: "rounded-[var(--radius-lg)]" },
+  { token: "radius-2xl", role: "Bubbles, features", tile: "rounded-[var(--radius-2xl)]" },
+  { token: "full", role: "Pills, avatars", tile: "rounded-full" },
   { token: "shadow-1", role: "Resting", tile: "rounded-[var(--radius-md)] shadow-[var(--shadow-1)]" },
   { token: "shadow-2", role: "Overlays", tile: "rounded-[var(--radius-md)] shadow-[var(--shadow-2)]" },
 ];
@@ -152,7 +154,7 @@ export const LabFoundations = component$(() => (
               {accent.sample ? (
                 <span class="font-display text-[20px] leading-none font-extrabold tracking-[-0.035em]">{accent.sample}</span>
               ) : (
-                <span class="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
+                <span class="rounded-[var(--radius-sm)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
                   Selected
                 </span>
               )}
@@ -203,7 +205,7 @@ export const LabFoundations = component$(() => (
             <span class="font-mono text-[10.5px] font-medium text-[var(--text-primary)]">
               Bricolage Grotesque
             </span>
-            <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">display · 800</span>
+            <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">display, 800</span>
           </div>
           <p class="font-display text-[34px] leading-[0.92] font-extrabold tracking-[-0.05em] text-[var(--text-primary)] sm:text-[44px]">
             Calm software feels fast.
@@ -214,7 +216,7 @@ export const LabFoundations = component$(() => (
           <div class="flex flex-col gap-1 md:pt-0.5">
             <span class="font-mono text-[10.5px] font-medium text-[var(--text-primary)]">Geist</span>
             <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">
-              interface · 13.5
+              interface, 13.5
             </span>
           </div>
           <p class="max-w-[520px] text-[13.5px] leading-relaxed text-[var(--text-primary)]">
@@ -231,10 +233,10 @@ export const LabFoundations = component$(() => (
             <span class="font-mono text-[10.5px] font-medium text-[var(--text-primary)]">
               Geist Mono
             </span>
-            <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">data · 12.5</span>
+            <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">data, 12.5</span>
           </div>
           <p class="font-mono text-[12.5px] leading-relaxed break-words text-[var(--text-primary)]">
-            ⌘ K · room_seq 1042 · client_message_id · 2.4 MB
+            ⌘ K, room_seq 1042, client_message_id, 2.4 MB
           </p>
         </div>
       </div>
@@ -255,10 +257,10 @@ export const LabFoundations = component$(() => (
 
     <Specimen
       label="radius & elevation"
-      caption="Small radii for chips and keys, medium for controls, large for sheets and dialogs. Two shadows: resting and overlay."
+      caption="Radii are deliberately mixed: square chrome at 3/5px (inputs, menus, panels, toasts), 7px for nested cards, and generous 18px on feature surfaces, bubbles and the composer. Pills and circles are for action buttons, chips, avatars, switches and status dots. Sharp 1/2/3/5/12, Soft 3/5/7/10/18, Round 7/11/16/22/26. Two shadows: resting and overlay."
     >
       <div class="rounded-[var(--radius-md)] bg-[var(--surface-inset)] p-4">
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
           {SHAPES.map((shape) => (
             <div key={shape.token}>
               <div
@@ -292,7 +294,7 @@ export const LabFoundations = component$(() => (
         ))}
       </div>
       <p class="mt-3 font-mono text-[11px] text-[var(--text-tertiary)]">
-        {ICONS.length} glyphs · names match the Icon component
+        {ICONS.length} glyphs. Names match the Icon component.
       </p>
     </Specimen>
   </LabSection>

@@ -1,10 +1,10 @@
 import { component$, useSignal, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { ProfileMenu, SettingsGear, type SettingsSectionId } from "~/preview-settings";
 import {
   Avatar,
   Kbd,
   cx,
-  presenceLabel,
   type ChatCategory,
   type ChatRoom,
   type ChatUser,
@@ -30,7 +30,9 @@ export interface SidebarProps {
   onOpenMentions$: QRL<() => void>;
   onToggleMic$: QRL<() => void>;
   onToggleDeafen$: QRL<() => void>;
-  onOpenSettings$: QRL<() => void>;
+  onOpenSettings$: QRL<(section?: SettingsSectionId) => void>;
+  onSignOut$: QRL<() => void>;
+  onToast$?: QRL<(message: string) => void>;
   /** Rendered inside the mobile off-canvas drawer: fills its container and enlarges touch targets. */
   drawer?: boolean;
   /** Drawer-only close affordance next to the workspace masthead. */
@@ -38,7 +40,7 @@ export interface SidebarProps {
 }
 
 const rowBase =
-  "relative flex h-[var(--row-h)] w-full items-center gap-1.5 pl-3 pr-2 text-left text-[12.5px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]";
+  "relative flex h-[var(--row-h)] w-full items-center gap-1.5 pl-3 pr-4 text-left text-[12.5px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]";
 
 const ActiveBar = () => (
   <span class="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent)]" aria-hidden="true" />
@@ -52,7 +54,6 @@ export const Sidebar = component$<SidebarProps>((props) => {
     onOpenMentions$,
     onToggleMic$,
     onToggleDeafen$,
-    onOpenSettings$,
   } = props;
   const collapsed = useSignal<Record<string, boolean>>({});
 
@@ -93,7 +94,7 @@ export const Sidebar = component$<SidebarProps>((props) => {
             ) : null}
           </button>
           {participants.length > 0 && (
-            <ul class="mb-1 mt-0.5 space-y-px pl-9 pr-3">
+            <ul class="mb-1 mt-0.5 space-y-px pl-9 pr-4">
               {participants.map((p) => (
                 <li
                   key={p.user.id}
@@ -296,7 +297,7 @@ export const Sidebar = component$<SidebarProps>((props) => {
                 aria-expanded={!isCollapsed}
                 onClick$={() => (collapsed.value = { ...collapsed.value, [cat.id]: !isCollapsed })}
                 class={cx(
-                  "group flex w-full items-center gap-1.5 px-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
+                  "group flex w-full items-center gap-1.5 pl-3 pr-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
                   props.drawer ? "min-h-10" : "h-5",
                 )}
               >
@@ -322,30 +323,14 @@ export const Sidebar = component$<SidebarProps>((props) => {
           props.drawer ? "h-[56px]" : "h-[48px]",
         )}
       >
-        <button
-          type="button"
-          title="Open settings & profile"
-          onClick$={() => onOpenSettings$()}
-          class="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-        >
-          <Avatar
-            name={props.currentUser.name}
-            tone={props.currentUser.tone}
-            size={30}
-            presence={props.currentUser.presence}
-            presenceRing="ring-[var(--surface-1)]"
-          />
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-[12.5px] font-medium leading-tight text-[var(--text-primary)]">
-              {props.currentUser.name}
-            </span>
-            <span class="mt-0.5 block truncate text-[11px] leading-tight text-[var(--text-tertiary)]">
-              {props.micMuted
-                ? "Microphone muted"
-                : (props.currentUser.statusNote ?? presenceLabel(props.currentUser.presence))}
-            </span>
-          </span>
-        </button>
+        <ProfileMenu
+          currentUser={props.currentUser}
+          drawer={props.drawer}
+          micMuted={props.micMuted}
+          onOpenSettings$={props.onOpenSettings$}
+          onSignOut$={props.onSignOut$}
+          onToast$={props.onToast$}
+        />
 
         <button
           type="button"
@@ -387,7 +372,7 @@ export const Sidebar = component$<SidebarProps>((props) => {
           )}
         </button>
 
-
+        <SettingsGear drawer={props.drawer} onOpenSettings$={props.onOpenSettings$} />
       </div>
     </aside>
   );
