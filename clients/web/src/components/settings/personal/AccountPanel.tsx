@@ -5,6 +5,7 @@ import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/Input";
 import { cx } from "~/components/ui/cx";
 import type { ChatUser } from "~/components/chat/primitives";
+import { avatarPresence, presenceDot } from "~/components/settings/presence";
 import {
   PRESENCE_LABELS,
   PRESENCE_OPTIONS,
@@ -27,16 +28,6 @@ export interface AccountPanelProps extends PersonalPanelProps {
   onSave$: QRL<(name: string) => void>;
   onSignOut$: QRL<() => void>;
 }
-
-const presenceDot: Record<PresenceStatus, string> = {
-  online: "bg-[var(--success)]",
-  idle: "bg-[var(--warning)]",
-  dnd: "bg-[var(--danger)]",
-  offline: "bg-[var(--text-tertiary)]",
-};
-
-const avatarPresence = (presence: PresenceStatus): "online" | "away" | "busy" | "offline" =>
-  presence === "idle" ? "away" : presence === "dnd" ? "busy" : presence;
 
 const BIO_MAX = 160;
 const STATUS_MAX = 80;

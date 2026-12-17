@@ -10,6 +10,7 @@ import { qwikRouter } from "@qwik.dev/router/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
+import { chatDocsPlugin } from "./src/lib/docs-plugin.ts";
 import pkg from "./package.json";
 
 type PkgDep = Record<string, string>;
@@ -129,6 +130,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
   return {
     plugins: [
       previewCssGuards(preview),
+      chatDocsPlugin(),
       qwikRouter({ routesDir }),
       qwikVite(),
       tailwindcss(),

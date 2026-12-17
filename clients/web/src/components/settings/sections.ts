@@ -121,14 +121,23 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   },
 ];
 
-const SECTION_IDS = new Set<string>(SETTINGS_SECTIONS.map((section) => section.id));
+const SECTION_BY_ID = new Map<SettingsSectionId, SettingsSectionMeta>(
+  SETTINGS_SECTIONS.map((section) => [section.id, section]),
+);
+
+/** Precomputed lowercase haystacks keep per-keystroke search allocation-free. */
+const SEARCH_INDEX: readonly { section: SettingsSectionMeta; haystack: string }[] =
+  SETTINGS_SECTIONS.map((section) => ({
+    section,
+    haystack: [section.label, section.description, ...section.keywords].join(" ").toLowerCase(),
+  }));
 
 export function isSettingsSectionId(value: unknown): value is SettingsSectionId {
-  return typeof value === "string" && SECTION_IDS.has(value);
+  return typeof value === "string" && SECTION_BY_ID.has(value as SettingsSectionId);
 }
 
 export function getSettingsSection(id: SettingsSectionId): SettingsSectionMeta {
-  return SETTINGS_SECTIONS.find((section) => section.id === id) ?? SETTINGS_SECTIONS[0]!;
+  return SECTION_BY_ID.get(id) ?? SETTINGS_SECTIONS[0]!;
 }
 
 /** Case-insensitive search over label, description and keywords. */
@@ -136,8 +145,21 @@ export function searchSettingsSections(query: string): SettingsSectionMeta[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...SETTINGS_SECTIONS];
   const tokens = q.split(/\s+/).filter(Boolean);
-  return SETTINGS_SECTIONS.filter((section) => {
-    const haystack = [section.label, section.description, ...section.keywords].join(" ").toLowerCase();
-    return tokens.every((token) => haystack.includes(token));
-  });
+  const matches: SettingsSectionMeta[] = [];
+  for (const entry of SEARCH_INDEX) {
+    if (tokens.every((token) => entry.haystack.includes(token))) matches.push(entry.section);
+  }
+  return matches;
+}
+
+/** Group filtered sections under their rail headings (empty groups dropped). */
+export function groupSettingsSections(
+  sections: readonly SettingsSectionMeta[],
+): { id: string; label: string; items: SettingsSectionMeta[] }[] {
+  const groups = [];
+  for (const group of SETTINGS_GROUPS) {
+    const items = sections.filter((item) => item.group === group.id);
+    if (items.length > 0) groups.push({ id: group.id, label: group.label, items });
+  }
+  return groups;
 }

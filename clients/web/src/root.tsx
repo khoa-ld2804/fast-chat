@@ -24,12 +24,14 @@ const DESCRIPTION =
  * loaded. No layout or hydration impact (style only, no DOM attributes).
  */
 const CRITICAL_CANVAS_CSS = [
-  "html{background-color:#0b0d12;color-scheme:dark}",
-  'html[data-palette="slack"].dark{background-color:#1a1d21}',
-  'html[data-palette="linear"].dark{background-color:#08090a}',
-  'html[data-palette="mono"].dark{background-color:#050505}',
-  "html:not(.dark){background-color:#ffffff;color-scheme:light}",
-  'html[data-palette="linear"]:not(.dark){background-color:#fcfcfd}',
+  "html{background-color:#141821;color-scheme:dark}",
+  'html[data-palette="slack"].dark{background-color:#202428}',
+  'html[data-palette="linear"].dark{background-color:#121317}',
+  'html[data-palette="mono"].dark{background-color:#151515}',
+  "html:not(.dark){background-color:#F1F3F8;color-scheme:light}",
+  'html[data-palette="slack"]:not(.dark){background-color:#F3F3F3}',
+  'html[data-palette="linear"]:not(.dark){background-color:#F3F4F7}',
+  'html[data-palette="mono"]:not(.dark){background-color:#F2F2F2}',
 ].join("");
 
 /**

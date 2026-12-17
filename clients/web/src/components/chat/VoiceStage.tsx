@@ -1,17 +1,9 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { focusRing } from "~/components/ui/cx";
-import { Composer } from "./Composer";
-import { AttachmentCard } from "./MessageList";
-import {
-  Avatar,
-  RichText,
-  cx,
-  type ChatAttachment,
-  type ChatMessage,
-  type ChatUser,
-  type ChatVoiceParticipant,
-} from "./primitives";
+import { cx, type ChatAttachment, type ChatMessage, type ChatUser, type ChatVoiceParticipant } from "./primitives";
+import { VoiceChatRail } from "./workspace/voice/VoiceChatRail";
+import { VoiceParticipantTile } from "./workspace/voice/VoiceParticipantTile";
 
 export interface VoiceStageProps {
   roomName: string;
@@ -91,54 +83,13 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
                 const muted = isSelf ? props.micMuted : !!p.muted;
                 const speaking = !muted && speakerId === p.user.id;
                 return (
-                  <div
+                  <VoiceParticipantTile
                     key={p.user.id}
-                    class={cx(
-                      "relative flex aspect-video min-h-[176px] w-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-2xl)] border p-5 text-center transition-colors duration-150",
-                      speaking
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-1)]",
-                    )}
-                  >
-                    <Avatar name={p.user.name} tone={p.user.tone} size={60} presenceRing="ring-[var(--surface-1)]" />
-                    <div class="mt-3 flex max-w-full items-baseline gap-2">
-                      <span class="truncate font-display text-[21px] font-semibold leading-none tracking-[-0.03em] text-[var(--text-primary)]">
-                        {p.user.name}
-                      </span>
-                      {isSelf && (
-                        <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] leading-none font-medium text-[var(--accent-text)]">
-                          you
-                        </span>
-                      )}
-                    </div>
-                    {p.user.role && (
-                      <div class="mt-1.5 max-w-full truncate text-[11.5px] text-[var(--text-secondary)]">
-                        {p.user.role}
-                      </div>
-                    )}
-
-                    {speaking && (
-                      <span class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--surface-1)] px-2 py-1 text-[11px] leading-none font-medium text-[var(--accent-text)]">
-                        <span class="flex items-end gap-[2px]" aria-hidden="true">
-                          <span class="h-1.5 w-[2px] animate-pulse rounded-full bg-[var(--accent)]" />
-                          <span class="h-2.5 w-[2px] animate-pulse rounded-full bg-[var(--accent)] [animation-delay:150ms]" />
-                          <span class="h-2 w-[2px] animate-pulse rounded-full bg-[var(--accent)] [animation-delay:300ms]" />
-                        </span>
-                        Speaking
-                      </span>
-                    )}
-
-                    <span
-                      class={cx(
-                        "absolute bottom-4 left-4 inline-flex items-center gap-1.5 text-[11px] font-medium",
-                        muted ? "text-[var(--text-secondary)]" : "text-[var(--accent-text)]",
-                      )}
-                      title={muted ? "Microphone muted" : "Microphone live"}
-                    >
-                      <Icon name={muted ? "mic-off" : "mic"} size={12} />
-                      {muted ? "Muted" : "Live"}
-                    </span>
-                  </div>
+                    participant={p}
+                    isSelf={isSelf}
+                    muted={muted}
+                    speaking={speaking}
+                  />
                 );
               })}
             </div>
@@ -214,63 +165,12 @@ export const VoiceStage = component$<VoiceStageProps>((props) => {
         </div>
       </section>
 
-      {/* In-call chat rail */}
-      <aside
-        aria-label="In-call chat"
-        class="hidden w-[324px] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] xl:flex max-md:flex max-md:w-full max-md:shrink-0 max-md:border-l-0 max-md:border-t max-md:border-[var(--border-subtle)] max-md:pb-[env(safe-area-inset-bottom)]"
-      >
-        <header class="flex h-[var(--header-h)] shrink-0 items-center border-b border-[var(--border-subtle)] px-5 max-md:px-4">
-          <div class="min-w-0 flex-1">
-            <h2 class="m-0 flex min-w-0 items-baseline gap-2 font-display text-[22px] font-bold leading-none tracking-[-0.035em] text-[var(--text-primary)] max-md:text-[19px]">
-              <span class="shrink-0">In-call chat</span>
-              <span class="min-w-0 truncate font-mono text-[10px] font-medium text-[var(--text-secondary)]">
-                #{props.roomName}
-              </span>
-            </h2>
-          </div>
-        </header>
-
-        <div class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto px-4 py-4 [scrollbar-width:thin] max-md:block max-md:max-h-[46dvh] max-md:flex-none max-md:overflow-y-auto max-md:px-3.5 max-md:py-3.5">
-          <div class="space-y-4">
-            {props.messages.length === 0 && (
-              <div class="flex flex-col items-center gap-2 rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-4 py-5 text-center">
-                <Icon name="message-square" size={16} class="text-[var(--accent-text)]" />
-                <p class="m-0 font-display text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
-                  Notes shared here stay with the call. Say hello.
-                </p>
-              </div>
-            )}
-            {props.messages.map((m) => {
-              const author = props.users[m.authorId];
-              return (
-                <div key={m.id} class="flex gap-2.5">
-                  <Avatar name={author?.name ?? "Unknown"} tone={author?.tone} size={24} class="mt-0.5" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-baseline gap-x-2">
-                      <span class="text-[12px] font-semibold leading-tight text-[var(--text-primary)]">
-                        {author?.name ?? "Unknown member"}
-                      </span>
-                      <span class="font-mono text-[9px] tabular-nums text-[var(--text-secondary)]">{m.time}</span>
-                    </div>
-                    <p class="m-0 mt-1 whitespace-pre-wrap break-words text-[12.5px] leading-[1.6] text-[var(--text-primary)]">
-                      <RichText text={m.text} />
-                    </p>
-                    {m.attachments && m.attachments.length > 0 && (
-                      <div class="mt-2 flex flex-col items-start gap-1.5">
-                        {m.attachments.map((a) => (
-                          <AttachmentCard key={a.id} attachment={a} />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <Composer compact roomName={props.roomName} roomKind="voice" onSend$={onSendChat$} />
-      </aside>
+      <VoiceChatRail
+        roomName={props.roomName}
+        messages={props.messages}
+        users={props.users}
+        onSendChat$={onSendChat$}
+      />
     </div>
   );
 });

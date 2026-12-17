@@ -20,7 +20,9 @@ Opinionated single source of truth for the chat preview app. `skills/frontend-de
 
 ## Color & tokens
 - `clients/web/src/styles/palettes.css` is the sole raw color source. Components use semantic vars only (`--surface-*`, `--border-*`, `--text-*`, `--accent`, `--accent-text`, `--accent-hover`, `--accent-soft`, `--accent-border`, `--accent-2`, status, bubble, `--danger-solid`/`--danger-fg`). No raw hex/rgb/hsl in components.
-- 8 themes: Discord, Slack, Linear, Mono × light/dark. All text ≥ 4.5:1 against its surface. Light themes stay light (no dark chrome leaking in).
+- 8 themes: Discord, Slack, Linear, Mono × light/dark. Light themes use a toned soft-paper canvas (Discord `#F1F3F8`, Slack `#F3F3F3`, Linear `#F3F4F7`, Mono `#F2F2F2`) with elevated `--surface-1` cards and stepped `--surface-2/3`/`--surface-inset`; Slack light keeps its authentic aubergine chrome. Dark themes lift bases off near-black (Discord `#141821`, Slack `#202428`, Linear `#121317`, Mono `#151515`). No pure `#FFFFFF` canvas or `#000000` base anywhere.
+- Contrast targets across all 8 themes: text primary/secondary/tertiary ≥ 4.5:1 on every surface (primary ≥ 7:1 on `surface-0/1`), accent/status pairs ≥ 4.5:1, `--focus-ring` and `--border-strong` ≥ 3:1 against adjacent surfaces, `--border-subtle` visible (≥ 1.3:1 on `surface-0/1`). Verify with a script before merging palette edits; report lives under `/tmp/opencode/palette-contrast/`.
+- Light themes stay light (no dark chrome leaking in) and dark themes stay rich dark, never crushed; palette picker swatches (`lib/theme.ts`) are mode-aware.
 - `--accent` = fills; `--accent-text` = readable accent foreground; `--accent-2` = decorative secondary.
 - Gradient accent (purple→cyan) only for actual brand fill moments (rail mark, own-message bubble fill) and a **gradient pixel mark**: a small inline square (e.g. 10×10px, tight `--radius-sm`, purple→cyan gradient) placed in normal flow beside brand/title/header text (e.g. before the SettingsDialog title or a dialog header, section brand moments), optionally paired with a 16–24px hairline rule. Inline/flow-positioned so it can never be overlapped or clipped by `overflow-hidden`/rounded corners. One per surface max; never on every card/row; Toast stays clean (no edge bar). Still forbidden: full-width 3px top/left strips, colored edge/side bars, and container gradient chrome on any container, dialog, toast, or card.
 
@@ -45,7 +47,7 @@ Opinionated single source of truth for the chat preview app. `skills/frontend-de
 - Mobile (390px): full-screen sheets/drawers, no horizontal overflow.
 
 ## Primitives & components
-- One canonical primitive per role. `components/ui/*`: Button, IconButton, Input, Switch, Dialog, Dropdown, Toast, Avatar, Badge, Kbd, Tabs, SegmentedControl, Tooltip, Card, EmptyState, Skeleton, Spinner, Divider, Attachment, MessageBubble. Chat primitives in `components/chat/primitives.tsx`.
+- One canonical primitive per role. `components/ui/*`: Button, IconButton, Input, Switch, Dialog, Dropdown, Toast, Avatar, Badge, Kbd, Tabs, SegmentedControl, Tooltip, Card, EmptyState, Skeleton, Spinner, Divider, Attachment, MessageBubble. Chat primitives in `components/chat/primitives/` (barrel `index.tsx`).
 - Reuse `SettingsControls` and shared settings sections; no one-off clones. Remove dead duplicates (e.g. unused `ThemeSwitcher`).
 - Every icon-only control needs `aria-label` and `title`; keyboard focus uses `:focus-visible` with `--focus-ring`.
 - New components compose existing primitives + semantic tokens; no extra icon/UI/state libraries (inline SVG `Icon.tsx`).
@@ -80,3 +82,8 @@ Opinionated single source of truth for the chat preview app. `skills/frontend-de
 - Penpot design updates MUST go through the Penpot MCP on the live connected file: read `tools.penpot.high_level_overview` first, then use `tools.penpot.execute_code` / `export_shape` / `penpot_api_info`.
 - Do NOT edit `design/penpot/build_penpot.py` or regenerate `chat-design-system.penpot` via script. The generator is legacy/bootstrap only when the user explicitly asks.
 - If MCP returns `No userToken found in session context`, ask the user to connect/authenticate the Penpot MCP plugin; never fall back to the script.
+
+## Design-first workflow (mandatory)
+- Design is the source of truth: update `docs/` + `proto/` + Penpot before any implementation. Code follows design, never the reverse.
+- Before building a feature (frontend, backend, auth, realtime): update spec flows/APIs/data/limits/errors/UI states/themes in docs + proto + Penpot, then review the design against requirements and user feedback before writing code.
+- After implementation: review design ↔ implementation parity (docs 100% accurate, Penpot synced, 8 themes/responsive/variants covered); when requirements change, update design first and review again.

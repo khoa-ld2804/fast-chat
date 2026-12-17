@@ -95,28 +95,35 @@ export const DEFAULT_DESIGN_SETTINGS: DesignSettings = {
   showTimestamps: true,
 };
 
+const RADIUS_ID_SET = new Set<string>(RADIUS_IDS);
+const DENSITY_ID_SET = new Set<string>(DENSITY_IDS);
+const MESSAGE_LAYOUT_ID_SET = new Set<string>(MESSAGE_LAYOUT_IDS);
+const LANGUAGE_ID_SET = new Set<string>(LANGUAGE_IDS);
+const BUBBLE_STYLE_ID_SET = new Set<string>(BUBBLE_STYLE_IDS);
+const SEND_MODE_ID_SET = new Set<string>(SEND_MODE_IDS);
+
 function isRadiusId(value: unknown): value is RadiusId {
-  return RADIUS_IDS.some((id) => id === value);
+  return typeof value === "string" && RADIUS_ID_SET.has(value);
 }
 
 function isDensityId(value: unknown): value is DensityId {
-  return DENSITY_IDS.some((id) => id === value);
+  return typeof value === "string" && DENSITY_ID_SET.has(value);
 }
 
 function isMessageLayoutId(value: unknown): value is MessageLayoutId {
-  return MESSAGE_LAYOUT_IDS.some((id) => id === value);
+  return typeof value === "string" && MESSAGE_LAYOUT_ID_SET.has(value);
 }
 
 function isLanguageId(value: unknown): value is LanguageId {
-  return LANGUAGE_IDS.some((id) => id === value);
+  return typeof value === "string" && LANGUAGE_ID_SET.has(value);
 }
 
 function isBubbleStyleId(value: unknown): value is BubbleStyleId {
-  return BUBBLE_STYLE_IDS.some((id) => id === value);
+  return typeof value === "string" && BUBBLE_STYLE_ID_SET.has(value);
 }
 
 function isSendModeId(value: unknown): value is SendModeId {
-  return SEND_MODE_IDS.some((id) => id === value);
+  return typeof value === "string" && SEND_MODE_ID_SET.has(value);
 }
 
 export function normalizeDesignSettings(raw: unknown): DesignSettings {

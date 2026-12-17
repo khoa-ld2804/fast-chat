@@ -8,37 +8,40 @@ Status: design draft + Qwik preview app in `clients/web`. Review open questions 
 
 | Layer | Choice |
 |---|---|
-| Auth handshake | HTTPS only: OAuth/OIDC (PKCE, system browser) + opaque session tokens. No JWT. |
-| Writes / API | gRPC/ConnectRPC straight to core. One persistent HTTP/2 channel per client after login. |
-| Realtime events | Centrifugo v6 (standalone, WS + Protobuf): fan-out, recovery, presence, typing. No client publish. |
+| Auth | Email/password (Argon2id) + passkeys (WebAuthn) + SSO OIDC (PKCE, system browser) + TOTP MFA with recovery codes and step-up; opaque hashed session tokens only, no JWT (`docs/12`). |
+| Writes / API | ConnectRPC (gRPC + Connect + gRPC-Web) with protobuf binary straight to core. One persistent HTTP/2 channel per client after login. |
+| Realtime events | In-process hub fan-out over `RealtimeService.Subscribe` (ConnectRPC server-streaming on the same HTTP/2 channel): room events, presence (Kvrocks), typing, user events, heartbeat. No external broker, no client publish. |
 | Core (stable) | Go 1.27.x |
 | Core (extreme) | Zig 0.17.x, same protobuf contract |
-| Web client | Qwik (Qwik City; connect-web; centrifuge-js) |
+| Web client | Qwik (Qwik City; connect-web, including server-streaming Subscribe) |
 | Desktop client | Rune (Rust, GPU UI, pre-release) — needs spike |
 | Mobile client | Swift/SwiftUI, one codebase iOS + Android via Skip Lite (transpiled to Compose) |
-| Blobs | HTTPS presigned upload to S3-compatible storage; downloads via CDN |
+| Blobs | HTTPS presigned upload to RustFS/S3-compatible storage; downloads via CDN |
+| Data | Postgres + ParadeDB (metadata truth + `pg_search` BM25 async index), custom WAL/group-commit + snapshots (message truth), Kvrocks (sessions/rate limits/presence/ceremonies cache), RustFS/S3 (blobs); Mailpit dev SMTP |
+| Local stack | Podman Compose: proxy, core, postgres/ParadeDB, kvrocks, rustfs, mailpit |
 | Design | DTCG 2025.10 tokens + Penpot flex/grid specs + snapshot tests |
 
 ## Reading order
 
 1. `docs/01-architecture.md` — system parts, flows, adapters, deployment, budgets.
-2. `docs/02-api-and-realtime.md` — auth handshake, RPCs, errors, Centrifugo wiring, channels, events, sync algorithm.
+2. `docs/02-api-and-realtime.md` — auth endpoints, RPCs, errors, ConnectRPC `Subscribe` stream, events, sync algorithm.
 3. `docs/03-data-and-durability.md` — data model, WAL/group commit, ordering, idempotency, recovery, sizing.
 4. `docs/04-clients-and-design.md` — shared client state machine, per-platform notes, local cache, design system enforcement, and the implemented preview app (`clients/web`).
 5. `docs/05-delivery-plan.md` — milestones, verification plan, risks, open questions, repo layout.
-6. `docs/06-diagrams.md` — Mermaid + ASCII diagrams: architecture, login, write pipeline, group commit, recovery, storage, client state machine, deployment, ER.
-7. `docs/07-tech-choices.md` — ParadeDB/Scylla/Postgres/Kvrocks roles, deferred decisions.
+6. `docs/06-diagrams.md` — Mermaid + ASCII diagrams: architecture, auth flows (password/passkey/OIDC/step-up), Subscribe stream, write pipeline, group commit, recovery, storage, client state machine, deployment, ER.
+7. `docs/07-tech-choices.md` — ParadeDB (metadata + BM25), Kvrocks (cache), WAL, RustFS, Mailpit, Scylla (deferred), Go dependency policy.
 8. `docs/08-principles-and-slos.md` — quality contract: trust, reliability SLOs, performance budgets, polish rules, lightweight rules.
 9. `docs/09-testing-strategy.md` — test layers, fakes policy, frozen fixture DB template clones, CI cost controls.
-10. `docs/10-limits-and-errors.md` — declared data limits, validation order, boundary rules, error taxonomy, client retry matrix.
-11. `proto/chat/v1/chat.proto`, `proto/chat/v1/events.proto` — draft contract.
+10. `docs/10-limits-and-errors.md` — declared data/auth/realtime limits, validation order, boundary rules, error taxonomy, client retry matrix.
+11. `docs/11-frontend-architecture.md` — frontend module boundaries, docs build-time pipeline, preview compile-out, efficiency rules, budgets.
+12. `docs/12-auth-and-security.md` — auth, sessions, MFA, SSO, passkeys, and security/privacy threat model.
+13. `proto/chat/v1/chat.proto`, `proto/chat/v1/events.proto` — draft contract.
 
 ## Preview app
 
-`clients/web` is a network-free Qwik 2 RC + Tailwind CSS 4 preview: `/` live workspace, `/design/` design lab (tokens, components, Forum / Teams / Cursor states specimens), `/templates/` six framed templates, `/cursors/` Cursor Studio. Eight themes (Discord / Slack / Linear / Mono × light/dark), Bricolage Grotesque + Geist + Geist Mono, live settings (radius, density, message layout, bubble style, language, send mode, motion, timestamps), custom cursor and scrollbars. Design artifacts: `design/penpot/chat-design-system.penpot` (52 pages / 560 components, built by `design/penpot/build_penpot.py`) and `design/penpot/build_penpot.py`. Details: `docs/04-clients-and-design.md` §4.
+`clients/web` is a network-free Qwik 2 RC + Tailwind CSS 4 preview: `/` live workspace, `/design/` design lab (tokens, components, Forum / Teams / Cursor states specimens), `/templates/` six framed templates, `/cursors/` Cursor Studio. Eight themes (Discord / Slack / Linear / Mono × light/dark), Bricolage Grotesque + Geist + Geist Mono, live settings (radius, density, message layout, bubble style, language, send mode, motion, timestamps), custom cursor and scrollbars. Design artifacts: live Penpot file `Chat Design System` (`design/penpot/chat-design-system.penpot` is a saved copy), all 8 themes with layout/responsive/variant/token pages, edited only through Penpot MCP; `design/penpot/build_penpot.py` is the legacy seed generator and must not be run to regenerate the file. Details: `docs/04-clients-and-design.md` §3–§4.
 
-NOTE: docs 01–07 still describe the Centrifugo-based transport; superseded direction is in-process fan-out over gRPC server-streaming Subscribe (see memory / pending revision pass).
 
 ## Non-goals for v1
 
-Voice/video calls, E2E encryption, federation/bridges (Matrix/Slack/Discord), bots/plugins runtime (webhooks only), search service, multi-region, multi-node core replication, moderation tooling, web push (desktop/mobile native push comes after core flows).
+Voice/video calls, E2E encryption, federation/bridges (Matrix/Slack/Discord), bots/plugins runtime (webhooks only), search UI/RPC (post-v1; the ParadeDB BM25 index pipeline is in v1), multi-region, multi-node core replication, moderation tooling, web push (desktop/mobile native push comes after core flows).

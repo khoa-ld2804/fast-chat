@@ -1,4 +1,3 @@
-import { component$ } from "@qwik.dev/core";
 import { focusRing } from "~/components/ui/cx";
 import { DOC_NAV_GROUPS } from "~/lib/docs";
 
@@ -9,7 +8,8 @@ export interface DocsNavProps {
 const linkBase =
   "flex items-center justify-between gap-2 rounded-full px-3 py-1.5 text-[12.5px] leading-snug max-lg:min-h-10 max-lg:py-2";
 
-export const DocsNav = component$<DocsNavProps>((props) => {
+/** Static sidebar navigation; rendered inline (no Qwik component boundary). */
+export function DocsNav(props: DocsNavProps) {
   return (
     <nav aria-label="Documentation pages" class="flex flex-col gap-5">
       {DOC_NAV_GROUPS.map((group) => (
@@ -54,4 +54,4 @@ export const DocsNav = component$<DocsNavProps>((props) => {
       ))}
     </nav>
   );
-});
+}

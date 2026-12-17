@@ -1,0 +1,32 @@
+/* Per-user runtime settings (preview). Barrel keeps `~/lib/settings` stable. */
+export type * from "./types";
+export {
+  DEFAULT_SETTINGS,
+  DM_POLICY_OPTIONS,
+  PRESENCE_LABELS,
+  PRESENCE_OPTIONS,
+  SETTINGS_EVENT,
+  SETTINGS_STORAGE_KEY,
+} from "./types";
+export {
+  isDmPolicy,
+  isPresenceStatus,
+  normalizeHandle,
+  normalizeSettings,
+  parseSettings,
+} from "./normalize";
+export {
+  loadSettings,
+  resetSettings,
+  saveSettings,
+  updateSettings,
+  useSettings,
+} from "./store";
+
+/* Send strategy lives in product-safe ~/lib/send-strategy; re-exported here for preview callers. */
+export {
+  SEND_STRATEGIES,
+  createSendStrategy,
+  type SendKeyInput,
+  type SendStrategy,
+} from "../send-strategy";

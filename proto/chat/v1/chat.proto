@@ -1,6 +1,8 @@
 syntax = "proto3";
 
 // Public client API contract (ConnectRPC: Connect, gRPC, gRPC-Web from one handler).
+// Realtime streaming (RealtimeService.Subscribe) and event payloads live in
+// chat/v1/events.proto; auth design details live in docs/12-auth-and-security.md.
 package chat.v1;
 
 option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
@@ -54,6 +56,9 @@ message User {
   string avatar_url = 4;
   google.protobuf.Timestamp created_at = 5;
   string team = 6;                         // optional display label synced from identity/workspace directory; no new RPCs
+  string email = 7;                        // own profile only (GetMe); never populated for other users or in events
+  bool email_verified = 8;                 // own profile only (GetMe)
+  bool mfa_enabled = 9;                    // own profile only (GetMe); true when TOTP is confirmed
 }
 
 message Room {
@@ -116,6 +121,9 @@ message ErrorInfo {
   uint32 retry_after_ms = 4;
   uint64 limit = 5;        // violated limit value when applicable (bytes, count, etc.)
   int64 current_revision = 6; // set on failed_precondition/conflict with latest Document.revision
+  uint32 step_up_max_age_s = 7; // set when reason = "step_up_required": required fresh-auth window
+  string provider_id = 8;  // set on OIDC-related errors (e.g. "oidc_provider_unavailable")
+  string action = 9;       // machine action hint: "verify_email", "enroll_mfa", "reauth", "resubscribe"
 }
 
 // ---------- Forum types ----------
@@ -191,6 +199,333 @@ message Document {
   google.protobuf.Timestamp created_at = 7;
 }
 
+// ---------- Auth types (see docs/12-auth-and-security.md) ----------
+
+enum AuthMethod {
+  AUTH_METHOD_UNSPECIFIED = 0;
+  AUTH_METHOD_PASSWORD = 1;
+  AUTH_METHOD_PASSKEY = 2;
+  AUTH_METHOD_OIDC = 3;
+}
+
+enum MfaMethod {
+  MFA_METHOD_UNSPECIFIED = 0;
+  MFA_METHOD_TOTP = 1;
+  MFA_METHOD_RECOVERY_CODE = 2;
+}
+
+enum PasskeyPurpose {
+  PASSKEY_PURPOSE_UNSPECIFIED = 0;
+  PASSKEY_PURPOSE_LOGIN = 1;
+  PASSKEY_PURPOSE_STEP_UP = 2;
+}
+
+message SessionGrant {
+  string token = 1;                       // opaque "ct1_..." token; returned once, never logged
+  string session_id = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  User user = 4;
+  AuthMethod auth_method = 5;
+  bool mfa_verified = 6;                  // true for passkey login or completed TOTP/recovery challenge
+  bool email_verified = 7;
+  google.protobuf.Timestamp step_up_expires_at = 8; // end of fresh-auth window for sensitive operations
+}
+
+message MfaChallenge {
+  string challenge_token = 1;             // opaque single-use token; 5 min TTL; hash stored in Kvrocks
+  google.protobuf.Timestamp expires_at = 2;
+  repeated MfaMethod methods = 3;
+}
+
+message AuthResult {
+  oneof outcome {
+    SessionGrant session = 1;
+    MfaChallenge mfa = 2;
+  }
+}
+
+message PasskeyInfo {
+  string id = 1;
+  string name = 2;
+  repeated string transports = 3;
+  bool backup_eligible = 4;
+  bool backup_state = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp last_used_at = 7;
+}
+
+message IdentityInfo {
+  string provider = 1;                    // OIDC provider id from server config
+  string email = 2;                       // email asserted by provider (if any)
+  bool email_verified = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message OidcProviderInfo {
+  string id = 1;
+  string display_name = 2;
+}
+
+message MfaStatus {
+  bool totp_enabled = 1;
+  uint32 recovery_codes_remaining = 2;
+  google.protobuf.Timestamp step_up_expires_at = 3;
+}
+
+message SessionInfo {
+  string id = 1;
+  string device_id = 2;
+  string device_name = 3;
+  string user_agent = 4;
+  AuthMethod auth_method = 5;
+  bool mfa_verified = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp last_used_at = 8;
+  google.protobuf.Timestamp expires_at = 9;
+  bool current = 10;
+}
+
+// ---------- AuthService ----------
+// Public (unauthenticated) RPCs: RegisterEmail, LoginEmail, VerifyEmail, ResendVerificationEmail,
+// RequestPasswordReset, ResetPassword, BeginPasskeyAssertion(LOGIN), FinishPasskeyAssertion(LOGIN),
+// ListOidcProviders, ExchangeAuthCode.
+// Authenticated RPCs: everything else. Sensitive mutations require fresh step-up (5 min window):
+// ChangePassword, BeginPasskeyRegistration, DeletePasskey, BeginOidcLink, UnlinkOidcIdentity,
+// BeginTotpEnrollment, DisableTotp, RegenerateRecoveryCodes.
+
+service AuthService {
+  rpc RegisterEmail(RegisterEmailRequest) returns (RegisterEmailResponse);
+  rpc LoginEmail(LoginEmailRequest) returns (AuthResult);
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+  rpc ResendVerificationEmail(ResendVerificationEmailRequest) returns (ResendVerificationEmailResponse);
+  rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse);
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+
+  rpc BeginPasskeyRegistration(BeginPasskeyRegistrationRequest) returns (BeginPasskeyRegistrationResponse);
+  rpc FinishPasskeyRegistration(FinishPasskeyRegistrationRequest) returns (PasskeyInfo);
+  rpc BeginPasskeyAssertion(BeginPasskeyAssertionRequest) returns (BeginPasskeyAssertionResponse);
+  rpc FinishPasskeyAssertion(FinishPasskeyAssertionRequest) returns (PasskeyAssertionResult);
+  rpc ListPasskeys(ListPasskeysRequest) returns (ListPasskeysResponse);
+  rpc DeletePasskey(DeletePasskeyRequest) returns (DeletePasskeyResponse);
+
+  rpc ListOidcProviders(ListOidcProvidersRequest) returns (ListOidcProvidersResponse);
+  rpc ExchangeAuthCode(ExchangeAuthCodeRequest) returns (AuthResult);
+  rpc BeginOidcLink(BeginOidcLinkRequest) returns (BeginOidcLinkResponse);
+  rpc UnlinkOidcIdentity(UnlinkOidcIdentityRequest) returns (UnlinkOidcIdentityResponse);
+  rpc ListIdentities(ListIdentitiesRequest) returns (ListIdentitiesResponse);
+
+  rpc CompleteMfa(CompleteMfaRequest) returns (AuthResult);
+  rpc GetMfaStatus(GetMfaStatusRequest) returns (MfaStatus);
+  rpc BeginTotpEnrollment(BeginTotpEnrollmentRequest) returns (BeginTotpEnrollmentResponse);
+  rpc ConfirmTotpEnrollment(ConfirmTotpEnrollmentRequest) returns (ConfirmTotpEnrollmentResponse);
+  rpc DisableTotp(DisableTotpRequest) returns (DisableTotpResponse);
+  rpc RegenerateRecoveryCodes(RegenerateRecoveryCodesRequest) returns (RegenerateRecoveryCodesResponse);
+  rpc StepUp(StepUpRequest) returns (StepUpResponse);
+}
+
+message RegisterEmailRequest {
+  string email = 1;                       // normalized lower/trim; 3..254 bytes
+  string password = 2;                    // 12..128 bytes UTF-8; Argon2id hashed
+  string handle = 3;                      // 3..32 [a-z0-9_]+
+  string display_name = 4;                // optional; defaults to handle
+}
+
+message RegisterEmailResponse {}          // always empty on syntax-valid requests (no account enumeration)
+
+message LoginEmailRequest {
+  string email = 1;
+  string password = 2;
+  string device_id = 3;                   // 1..64 [A-Za-z0-9_-]
+  string device_name = 4;                 // optional display label, <= 64 code points
+}
+
+message VerifyEmailRequest {
+  string token = 1;                       // from verification link; hashed at rest, single-use
+}
+
+message VerifyEmailResponse {}
+
+message ResendVerificationEmailRequest {
+  string email = 1;
+}
+
+message ResendVerificationEmailResponse {} // always empty (no enumeration)
+
+message RequestPasswordResetRequest {
+  string email = 1;
+}
+
+message RequestPasswordResetResponse {}  // always empty (no enumeration)
+
+message ResetPasswordRequest {
+  string token = 1;
+  string new_password = 2;
+}
+
+message ResetPasswordResponse {}         // revokes all sessions of the account
+
+message ChangePasswordRequest {
+  string current_password = 1;            // required when a password credential exists
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {}
+
+message BeginPasskeyRegistrationRequest {
+  string name = 1;                        // optional label (e.g. "MacBook Touch ID")
+}
+
+message BeginPasskeyRegistrationResponse {
+  string ceremony_id = 1;                 // single-use; 5 min TTL
+  string public_key_options_json = 2;      // WebAuthn PublicKeyCredentialCreationOptions JSON (base64url fields)
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message FinishPasskeyRegistrationRequest {
+  string ceremony_id = 1;
+  string credential_json = 2;              // WebAuthn attestation response JSON
+  string name = 3;                        // optional; overrides Begin name when set
+}
+
+message BeginPasskeyAssertionRequest {
+  PasskeyPurpose purpose = 1;             // LOGIN (public) or STEP_UP (authenticated)
+  string device_id = 2;                   // LOGIN only; required when purpose = LOGIN
+  string device_name = 3;                 // LOGIN only; optional label
+}
+
+message BeginPasskeyAssertionResponse {
+  string ceremony_id = 1;
+  string public_key_options_json = 2;      // PublicKeyCredentialRequestOptions JSON; empty allowCredentials for discoverable login
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message FinishPasskeyAssertionRequest {
+  string ceremony_id = 1;
+  string credential_json = 2;              // WebAuthn assertion response JSON
+}
+
+message PasskeyAssertionResult {
+  oneof outcome {
+    AuthResult auth = 1;                  // LOGIN
+    StepUpGrant step_up = 2;              // STEP_UP
+  }
+}
+
+message StepUpGrant {
+  google.protobuf.Timestamp step_up_expires_at = 1;
+}
+
+message ListPasskeysRequest {}
+
+message ListPasskeysResponse {
+  repeated PasskeyInfo passkeys = 1;
+}
+
+message DeletePasskeyRequest {
+  string passkey_id = 1;
+}
+
+message DeletePasskeyResponse {}
+
+message ListOidcProvidersRequest {}
+
+message ListOidcProvidersResponse {
+  repeated OidcProviderInfo providers = 1; // display order from config; enabled only
+}
+
+message ExchangeAuthCodeRequest {
+  string code = 1;                        // one-time "cta_..." code from browser redirect; 60 s TTL
+  string device_id = 2;
+  string device_name = 3;
+}
+
+message BeginOidcLinkRequest {
+  string provider_id = 1;
+}
+
+message BeginOidcLinkResponse {
+  string start_url = 1;                   // HTTPS URL to open in the system browser (no cookies)
+}
+
+message UnlinkOidcIdentityRequest {
+  string provider_id = 1;
+}
+
+message UnlinkOidcIdentityResponse {}
+
+message ListIdentitiesRequest {}
+
+message ListIdentitiesResponse {
+  repeated IdentityInfo identities = 1;
+}
+
+message CompleteMfaRequest {
+  string challenge_token = 1;
+  MfaMethod method = 2;
+  string code = 3;                        // 6-digit TOTP or single-use recovery code
+}
+
+message GetMfaStatusRequest {}
+
+message BeginTotpEnrollmentRequest {}
+
+message BeginTotpEnrollmentResponse {
+  string ceremony_id = 1;
+  string otpauth_uri = 2;                 // otpauth://totp/Chat:<email>?secret=...&issuer=Chat&...
+  string secret_base32 = 3;               // manual-entry fallback
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message ConfirmTotpEnrollmentRequest {
+  string ceremony_id = 1;
+  string code = 2;                        // 6-digit TOTP; confirms possession before activation
+}
+
+message ConfirmTotpEnrollmentResponse {
+  repeated string recovery_codes = 1;     // 10 single-use codes; returned once, stored hashed
+}
+
+message DisableTotpRequest {
+  MfaMethod method = 1;                   // TOTP or RECOVERY_CODE
+  string code = 2;
+}
+
+message DisableTotpResponse {}
+
+message RegenerateRecoveryCodesRequest {
+  MfaMethod method = 1;                   // TOTP or RECOVERY_CODE
+  string code = 2;
+}
+
+message RegenerateRecoveryCodesResponse {
+  repeated string recovery_codes = 1;     // 10 new single-use codes; old codes invalidated
+}
+
+message PasswordProof {
+  string password = 1;
+}
+
+message TotpProof {
+  string code = 1;
+}
+
+message RecoveryCodeProof {
+  string code = 1;
+}
+
+message StepUpRequest {
+  oneof proof {
+    PasswordProof password = 1;
+    TotpProof totp = 2;
+    RecoveryCodeProof recovery_code = 3;
+  }
+}
+
+message StepUpResponse {
+  google.protobuf.Timestamp step_up_expires_at = 1;
+}
+
 // ---------- SessionService ----------
 
 service SessionService {
@@ -198,7 +533,21 @@ service SessionService {
   rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
   rpc LogoutAll(LogoutAllRequest) returns (LogoutAllResponse);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
 }
+
+message ListSessionsRequest {}
+
+message ListSessionsResponse {
+  repeated SessionInfo sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string session_id = 1;
+}
+
+message RevokeSessionResponse {}
 
 message GetMeRequest {}
 
@@ -448,18 +797,8 @@ message CompleteUploadRequest {
   string attachment_id = 1;
 }
 
-// ---------- RealtimeService ----------
-
-service RealtimeService {
-  rpc SendTyping(SendTypingRequest) returns (SendTypingResponse);
-}
-
-message SendTypingRequest {
-  string room_id = 1;
-  bool typing = 2;
-}
-
-message SendTypingResponse {}
+// RealtimeService (Subscribe server-streaming, SendTyping, GetPresence) lives in
+// chat/v1/events.proto because its stream frames carry RoomEvent/UserEvent payloads.
 
 // ---------- PushService (post-v1 client milestone) ----------
 

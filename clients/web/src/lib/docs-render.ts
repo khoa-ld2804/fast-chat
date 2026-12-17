@@ -1,10 +1,5 @@
 import { Marked, type Tokens } from "marked";
-
-export interface DocHeading {
-  depth: number;
-  id: string;
-  text: string;
-}
+import type { DocHeading } from "./docs/types";
 
 export interface RenderedDoc {
   html: string;

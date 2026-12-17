@@ -7,10 +7,7 @@ settings:
 importers:
 
   .:
-    dependencies:
-      marked:
-        specifier: ^18.4.2
-        version: 18.4.2
+    dependencies: {}
     devDependencies:
       '@eslint/js':
         specifier: latest
@@ -36,6 +33,9 @@ importers:
       globals:
         specifier: 17.0.0
         version: 17.0.0
+      marked:
+        specifier: ^18.4.2
+        version: 18.4.2
       prettier:
         specifier: 3.7.4
         version: 3.7.4

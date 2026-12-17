@@ -1,10 +1,16 @@
 syntax = "proto3";
 
-// Realtime event payloads published by the core to Centrifugo channels.
-// Channel mapping:
-//   room.{room_id}          -> RoomEvent   (ordered, durable events; carries room_seq)
-//   room.{room_id}.typing   -> TypingEvent (ephemeral, no seq)
-//   user.{user_id}          -> UserEvent   (own-device sync / membership changes)
+// Realtime event payloads + RealtimeService (ConnectRPC server-streaming Subscribe).
+// One persistent HTTP/2 channel per client carries unary RPCs and the Subscribe
+// stream. The core fans out events in-process; there is no external broker.
+//
+// Stream demux (SubscribeResponse.oneof event):
+//   RoomEvent       -> ordered, durable room events (carries contiguous room_seq)
+//   TypingEvent     -> ephemeral typing signal (no seq, no replay)
+//   UserEvent       -> own-device sync (read state, session revoked, membership changed)
+//   PresenceEvent   -> coalesced online user set per subscribed room (Kvrocks presence, no replay)
+//   StreamReady     -> first frame: accepted room subscriptions + server time
+//   Heartbeat       -> idle keepalive every 20 s (client dead after 45 s silence)
 package chat.v1;
 
 option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
@@ -105,4 +111,70 @@ message RoomMembershipChanged {
   string room_id = 1;
   string room_event = 2;                  // "joined" | "left" | "removed"
   string room_seq_hint = 3;               // unused v1; reserved
+}
+
+// Coalesced online-user snapshot for a room (derived from Kvrocks presence with TTL).
+message PresenceEvent {
+  string room_id = 1;
+  repeated string user_ids = 2;           // distinct online user ids; sorted ascending
+  int64 updated_at_ms = 3;
+}
+
+// ---------- RealtimeService ----------
+
+service RealtimeService {
+  // Opens one server-streaming subscription. Opaque session token validated at open.
+  // rooms: 1..200 distinct rooms; every room must be visible to the user or the whole
+  // request is rejected (not_found/room_not_found). Each session may hold at most 4
+  // concurrent streams. No replay buffer: after StreamReady the client runs catch-up
+  // (GetHistory / ListForumPosts / GetDocument) per room, then applies live events by room_seq.
+  rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+  rpc SendTyping(SendTypingRequest) returns (SendTypingResponse);
+  rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse);
+}
+
+message RoomSubscription {
+  string room_id = 1;
+}
+
+message SubscribeRequest {
+  repeated RoomSubscription rooms = 1;    // 1..200 distinct; whole request rejected if any room not visible
+}
+
+message StreamReady {
+  string stream_id = 1;
+  repeated string room_ids = 2;           // accepted rooms, same order as request
+  int64 server_timestamp_ms = 3;
+}
+
+message Heartbeat {
+  int64 server_timestamp_ms = 1;
+}
+
+message SubscribeResponse {
+  oneof event {
+    StreamReady ready = 1;                // always first frame
+    RoomEvent room_event = 2;
+    TypingEvent typing_event = 3;
+    UserEvent user_event = 4;
+    PresenceEvent presence_event = 5;
+    Heartbeat heartbeat = 6;
+  }
+}
+
+message SendTypingRequest {
+  string room_id = 1;
+  bool typing = 2;
+}
+
+message SendTypingResponse {}
+
+message GetPresenceRequest {
+  string room_id = 1;
+}
+
+message GetPresenceResponse {
+  string room_id = 1;
+  repeated string user_ids = 2;           // distinct online user ids
+  int64 updated_at_ms = 3;
 }

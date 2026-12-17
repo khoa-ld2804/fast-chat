@@ -8,22 +8,22 @@ Use mocks/fakes in the right places:
 
 | Test level | Store | Run time | Purpose |
 |---|---|---|---|
-| Unit | In-memory fake repos (hand-written, not generated mocks) | ms, no Docker | pure logic: validation, authz rules, state machines, error mapping, formatting |
-| Integration | **Real Postgres** (testcontainers-go or compose service), real temp WAL dir, real MinIO (container) or fake only for presign URL tests | seconds | SQL, migrations, constraints, transactions, WAL fsync/recovery, presign, proxy? |
-| Contract | Minimal fake repos + generated Connect clients over `httptest` server | seconds | proto wire behavior, error details, status codes, streaming semantics |
-| E2E black-box | **Real core binary** + real Postgres + real WAL dir + MinIO; fake OIDC provider (httptest); no other mocks | tens of seconds | full user flows, crash/restart, realtime stream, convergence |
+| Unit | In-memory fake repos (hand-written, not generated mocks) | ms, no Docker | pure logic: validation, authz rules, state machines, error mapping, formatting, TOTP RFC vectors, Argon2 params, PKCE/nonce helpers, rate-limit math |
+| Integration | **Real Postgres + ParadeDB** (testcontainers-go or compose service), real **Kvrocks**, real temp WAL dir, real **RustFS** container | seconds | SQL, migrations/extensions/pg_search, constraints, transactions, WAL fsync/recovery, session cache/atomic token consumption, Kvrocks TTL/eviction, presign, search projection indexer |
+| Contract | Minimal fake repos + generated Connect clients over `httptest` server | seconds | proto wire behavior, error details, status codes, server-streaming Subscribe framing, error mapping |
+| E2E black-box | **Real core binary** + real Postgres/ParadeDB + real Kvrocks + real WAL dir + real RustFS + real Mailpit (or SMTP recorder) + fake OIDC IdP (real HTTP); no other mocks | tens of seconds | full user + auth flows (verification/reset email links, OIDC PKCE callback, TOTP, sessions), crash/restart, realtime stream fan-out/reconnect, convergence, search projection |
 | Fault/chaos | Real binary subprocesses, random `kill -9`, fsync/disk fault hooks (build tag), slow consumers | minutes (nightly) | durability, idempotency, recovery, backpressure |
-| Load/perf | Real binary, real Postgres not on hot path (metadata cached), real WAL on NVMe | minutes | SLO + limit testing (docs/08 §2.5) |
-| Fuzz | WAL frame parser, protobuf decode bounds, token parsing, history pagination | seconds-minutes | corruption/crash safety |
+| Load/perf | Real binary, real Postgres not on hot path (metadata cached), real Kvrocks for sessions/limits, real WAL on NVMe | minutes | SLO + limit testing (docs/08 §2.5), Argon2 semaphore, stream fan-out |
+| Fuzz | WAL frame parser, protobuf decode bounds, token parsing, history pagination, WebAuthn/OIDC JSON parsers, email/TOTP code parsers | seconds-minutes | corruption/crash/panic safety |
 
 Rule: fakes for domain logic; real infrastructure for e2e and integration. Mock external vendors, not your database or filesystem.
 
-## 2. Why real Postgres, not SQLite/mocks
+## 2. Why real Postgres+ParadeDB, not SQLite/mocks
 
-- Baseline is Postgres; SQLite dialect differences (types, `ON CONFLICT`, `GREATEST`, `bytea`, `timestamptz`, returning) create false confidence and dual-dialect maintenance.
-- Testcontainers-go (or docker compose test service) gives a real Postgres in ~1–2s per suite; reuse one container across package with a fresh database/schema per test (`CREATE DATABASE test_<n>` or per-test schema + `DROP`). Isolate parallel tests with a schema or a database each.
-- Migrations run against every integration/e2e test instance — catches broken migrations for free.
-- Optional: SQLite dev adapter for local run without Docker is fine, but SQL behavior is not trusted for tests.
+- Baseline is Postgres 18 + ParadeDB (`pg_search`, `pgvector`); SQLite dialect differences (types, `ON CONFLICT`, `GREATEST`, `bytea`, `timestamptz`, returning, BM25 DDL) create false confidence and dual-dialect maintenance. No SQLite adapter exists (docs/07).
+- Testcontainers-go (or the Podman Compose stack) gives a real ParadeDB container in ~1–2s per suite; reuse one container across packages with a fresh database/schema per test (`CREATE DATABASE test_<n>` or per-test schema + `DROP`). Isolate parallel tests with a schema or a database each.
+- Migrations (including `CREATE EXTENSION vector/pg_search` and BM25 index DDL) run against every integration/e2e test instance — catches broken migrations for free. Verify template-clone preserves the BM25 index (reindex in test setup if the pinned ParadeDB version requires it).
+- Kvrocks, RustFS, and Mailpit run as real containers in integration/e2e; unit tests use hand-written fakes only.
 
 ## 3. Real WAL, real fsync in tests
 
@@ -33,37 +33,44 @@ Rule: fakes for domain logic; real infrastructure for e2e and integration. Mock 
 
 ## 4. E2E harness (Go, black-box)
 
-- Build `core` binary once in `TestMain` (or use `go run` cache), start with config pointing to test Postgres, temp WAL dir, MinIO, and fake OIDC server (`httptest` implementing authorize/token/userinfo).
+- Build `core` binary once in `TestMain` (or use `go run` cache), start with config pointing to test Postgres+ParadeDB, Kvrocks, temp WAL dir, RustFS bucket, Mailpit (or in-process SMTP sink), and fake OIDC IdP (`httptest` implementing discovery, authorize, token, JWKS/userinfo; PKCE/state/nonce validated).
 - Start on random loopback ports; wait `/readyz`.
 - Use generated Connect clients directly in Go (unary + server-streaming Subscribe). No browser needed for backend e2e.
 - Helper "test client" simulating app behavior: sync engine rules (apply room_seq, buffer gaps, GetHistory catch-up, retry idempotent writes) — used to assert convergence between multiple clients.
 - Fault injection hooks (env-gated): fail fsync after N, drop next publish, stall subscriber write; plus real OS `SIGKILL` on subprocess for crash tests.
 - Assertions on truth: read Postgres rows, read WAL files directly (parse), restart binary, check acked messages present exactly once, room_seq contiguous per room, unacked messages absent, sessions valid/revoked as expected.
 
-Test list (must exist before M2 exit):
-1. login → token → GetMe; refresh rotates token + grace window; logout revokes; LogoutAll.
+Test list (must exist before M2/M3 exit):
+1. login/register flows: RegisterEmail → Mailpit verify link → VerifyEmail → LoginEmail → GetMe; generic responses for existing/unknown email; refresh rotates token + grace window; logout revokes; LogoutAll; session list/revoke.
+1a. Password reset: RequestPasswordReset (generic) → Mailpit link → ResetPassword revokes all sessions; expired/reused token rejected; ChangePassword step-up + rehash.
+1b. Passkeys: Begin/Finish registration (step-up) + LOGIN discoverable assertion + STEP_UP; sign-counter regression rejected + cloned warning; UV=false rejected; max 10; last auth method cannot be deleted; ceremony consumed once/expired rejected. Browser e2e runs the same flows against a **Playwright virtual authenticator** (Chromium CDP `WebAuthn.enable`/`addVirtualAuthenticator`).
+1c. OIDC: /start → fake IdP → /callback → one-time cta_ code → ExchangeAuthCode → session; PKCE verifier mismatch/state mismatch/nonce mismatch/audience mismatch rejected; verified-email auto-link rule; unverified collision requires link; link/unlink step-up; code reuse rejected.
+1d. TOTP + recovery: enroll (confirm code), login challenge (TOTP within ±1 step), replay of used step rejected, 5 failures lock challenge, recovery code consumed once, regenerate invalidates old, disable requires step-up, step-up window 5 min enforced (`step_up_required`), password-only step-up rejected when TOTP enabled. RFC 6238/4226 test vectors in unit tests.
+1e. Session hashing + cache: raw token never in Postgres/Kvrocks/logs; token_hash = SHA-256; Kvrocks loss falls back to Postgres; revoke tombstone blocks stale cache; rate-limit buckets (IP/account/login/reset/verify) enforce + return retry_after_ms.
 2. CreateRoom/DM dedupe; ListRooms ordering/unread counts; Join/Leave; MarkRead monotonic clamp.
+2a. OIDC HTTP endpoint safety: state cookie required, redirect_uri allowlist exact, unknown provider generic, provider down → retryable generic error.
 3. SendMessage: ack has room_seq; duplicate client_message_id returns same message (no extra seq/event); concurrent sends across same room contiguous; across rooms independent.
 4. Edit/Delete: new room_seq event; unauthorized rejected; history reflects; tombstone visible.
 5. GetHistory: pagination upward/downward; after_seq gap fill; hot vs cold (after eviction/restart); limit bounds.
-6. Subscribe stream: receives room events; typing events ephemeral; user events (read sync, membership changed, session revoked); unauthorized room rejected/none.
+6. Subscribe stream (same HTTP/2 channel as unary RPCs): StreamReady first; receives room events; typing ephemeral; user events (read sync, membership changed, session revoked); presence events/GetPresence from Kvrocks; unauthorized room rejects whole request (no partial); 4-stream cap; heartbeat 20s; revoke ends stream `aborted/session_revoked`.
 7. Gap recovery: drop next stream event (fault hook) then next event arrives → client detects gap, GetHistory fills, state converges hash-equal across clients.
 8. Crash: kill -9 after acked writes → restart → all acked present, seq contiguous; kill -9 between WAL write and ack → message present (acked later via idempotent retry) or absent, no partial frame; recovery succeeds.
-9. Slow consumer: subscriber not reading → queue cap → stream closed (`resource_exhausted` or disconnect), writer unaffected, client reconnect + catchup converges.
-10. Session cache invariant: revoke while cache has entry → immediate denial; cache miss loads Postgres and matches.
-11. Attachments: CreateUpload → presigned PUT to MinIO → CompleteUpload (HEAD verify) → SendMessage with attachment → download URL; oversized/wrong type/expired presign rejected; orphan cleanup.
-12. Rate limits: per-session message/typing limits; edge IP limits (unit/edge test).
-13. Auth HTTPS endpoints: exchange happy path, invalid code, provider down, dev login disabled unless env.
-14. Proto errors: codes + ErrorInfo reasons stable; unknown fields tolerated.
+9. Slow consumer: subscriber not reading → queue cap 256 → stream closed `resource_exhausted/slow_consumer`, writer + other streams unaffected, client reconnect + catchup converges.
+10. Session cache invariant: revoke while Kvrocks cache has entry → immediate denial (tombstone) + stream ended; cache miss loads Postgres and matches; Kvrocks restart reloads via read-through.
+11. Attachments: CreateUpload → presigned PUT to RustFS → CompleteUpload (HEAD verify) → SendMessage with attachment → download URL; oversized/wrong type/expired presign rejected; orphan cleanup.
+12. Rate limits: per-session message/typing limits; auth per-IP/per-account/per-email buckets; edge IP limits (unit/edge test); Kvrocks down → in-process fallback.
+13. Auth HTTP endpoints: OIDC start/callback happy path, invalid state/error param, provider down; no dev-login endpoint exists; verify-email/reset links handled by SPA calling Connect RPCs.
+14. Proto errors: codes + ErrorInfo reasons stable (incl. step_up_required fields); unknown fields tolerated.
+14a. Search projection: committed WAL message → search_messages row; delete/clear; rebuild from WAL; indexer stall does not affect writes.
 15. Origin check / security unit tests: token redaction, CORS, allowed origins.
 
 ## 4b. Frozen fixture DB lifecycle (template clone model)
 
 You do not need a long-lived mutable DB. Use an ephemeral instance per run + a frozen seeded template + a clone per test:
 
-1. **Run start (`TestMain` / `make e2e`):** start Postgres container (testcontainers) and MinIO container; stop/remove containers (and their volumes/tmpfs) at the end → data gone automatically, no manual reset.
+1. **Run start (`TestMain` / `make e2e`):** start Postgres+ParadeDB, Kvrocks, RustFS, Mailpit (dev SMTP) containers; stop/remove containers (and their volumes/tmpfs) at the end → data gone automatically, no manual reset.
 2. **Build template once per run:** `CREATE DATABASE chat_template`; run all migrations; load `testdata/seed.sql` (or Go seeder with explicit deterministic UUIDs) containing frozen baseline fixtures: users, identities, sessions (token hashes for known opaque tokens), rooms, memberships, read states. Version-controlled; changes only when a new precondition is added. Template is never written to after seeding.
-3. **Per test:** `CREATE DATABASE test_<n> TEMPLATE chat_template` (Postgres file copy, milliseconds; no active connections to template, so no need to allow connections — or `ALLOW_CONNECTIONS false`). Launch core binary with that DSN, a fresh temp WAL dir, a fresh MinIO bucket; random loopback ports. Run test; assert; drop database, remove WAL dir, delete bucket. Tests can run in parallel safely; each starts from identical frozen data.
+3. **Per test:** `CREATE DATABASE test_<n> TEMPLATE chat_template` (Postgres file copy, milliseconds; no active connections to template, so no need to allow connections — or `ALLOW_CONNECTIONS false`). Launch core binary with that DSN, a fresh temp WAL dir, fresh Kvrocks key prefix/db, fresh RustFS bucket, empty Mailpit inbox; random loopback ports. Run test; assert; drop database, remove WAL dir, clear Kvrocks prefix, delete bucket. Tests can run in parallel safely; each starts from identical frozen data.
 4. **Run end:** close containers → everything discarded. No shutdown reset logic, no ordering dependence, no leftover state. A crashed run leaves nothing behind after container removal.
 5. **Growing coverage:** adding a case = add seed rows for its preconditions + test + assertions. Tests don't mutate shared fixture rows (or if they do, they mutate their private clone). Large fixtures (100k messages) are generated programmatically by helper, not stored in seed.
 
@@ -73,7 +80,7 @@ Store-level integration tests (not black-box) may use either template clone or `
 
 ## 5. Shared contract suite (Go ↔ Zig)
 
-- Single black-box test suite (Go test package) that takes a core base URL + config and runs the e2e list; CI runs it against Go now and Zig once it exists.
+- Single black-box test suite (Go test package) that takes a core base URL + deps config and runs the e2e list; CI runs it against Go now and Zig once it exists (auth + realtime stream scenarios included).
 - `buf breaking` + generated-code checks; golden wire fixtures for events/protobuf JSON only for debugging? (binary protobuf; test decoded equivalence).
 - Zig must pass the same suite unmodified (no Zig-specific branches in tests).
 
@@ -81,7 +88,7 @@ Store-level integration tests (not black-box) may use either template clone or `
 
 1. `lint` — gofmt/vet/staticcheck, buf lint/breaking.
 2. `unit` — `go test ./...` (no Docker), fast.
-3. `integration` — real Postgres + MinIO via testcontainers/compose; `go test -tags=integration ./...`.
+3. `integration` — real Postgres+ParadeDB + Kvrocks + RustFS via testcontainers/compose; `go test -tags=integration ./...`.
 4. `e2e` — black-box binary tests; release build; includes crash tests.
 5. `fuzz-short` — per PR (30s per target); longer nightly.
 6. `perf` — nightly or on-demand benchmark harness; budget regression check on PR when hot path touched.
@@ -93,9 +100,10 @@ Each behavior is asserted in exactly one layer; duplicated assertions are remove
 
 | Behavior | Owner layer | Not repeated in |
 |---|---|---|
-| Validation, authz rules, error mapping, token parsing, rate-limit math | Unit (fake repos) | e2e per-field assertions |
-| SQL correctness, constraints, races (unique DM room), MarkRead clamp, migrations, session hash lookup | Integration (real Postgres) | e2e (one smoke max) |
-| Wire codes, ErrorInfo reasons, stream framing/backpressure signals | Contract (httptest) | e2e per error code |
+| Validation, authz rules, error mapping, token parsing, rate-limit math, TOTP RFC vectors, Argon2 params/PKCE helpers | Unit (fake repos) | e2e per-field assertions |
+| SQL correctness, constraints, races (unique DM room), MarkRead clamp, migrations/ParadeDB extensions, session hash lookup, email-token/recovery-code atomic consume, Kvrocks TTL/Lua buckets, search projection upsert | Integration (real Postgres/ParadeDB + Kvrocks) | e2e (one smoke max) |
+| Wire codes, ErrorInfo reasons, stream framing/backpressure signals, WebAuthn/OIDC client fixture parsing | Contract (httptest) | e2e per error code |
+| Passkey browser UX (virtual authenticator), TOTP enrollment/recovery/step-up UI, auth theme/a11y states | Playwright web e2e + snapshot | Go e2e (protocol only) |
 | Send → WAL → ack → stream → peer applies; dedupe end-to-end; gap recovery convergence | E2E once per scenario | unit mock of same path |
 | Crash/kill -9 acked survival; WAL recovery | E2E crash test | — |
 | WAL frame corrupt/truncate/rotation | Unit/fuzz + integration | e2e |
@@ -107,11 +115,13 @@ CI mapping that guarantees once-per-trigger: one workflow with concurrency cance
 
 - Private repos: GitHub Free includes $12/month compute (≈2,000 Linux 2-core min at $0.006/min; $18 on Pro/Team ≈3,000); ubuntu-slim $0.002/min, Linux arm64 2-core $0.005, Windows $0.010, macOS $0.062 (~10× Linux). Public repos: standard runners free. Included compute is a dollar pool since Oct 28 2026; each job rounded up to whole minutes.
 - Go-only PRs never trigger macOS/Windows runners. Path filters: core/proto changes → Linux lint/unit/integration/e2e; web paths → Qwik job; mobile paths → Skip/Swift job (macOS, the expensive one); desktop paths → Rune job; design tokens → codegen/snapshot checks. Docs-only changes → no test jobs.
-- PR gate on Linux: lint + unit + integration + e2e (target ≤5 min total, one Postgres+MinIO container per job, template-clone DBs, Go build/test caches). macOS/iOS jobs: nightly or mobile-path PRs only; heavy multi-OS matrix on schedule/release; perf/chaos/soak nightly.
+- PR gate on Linux: lint + unit + integration + e2e (target ≤5 min total, one Postgres+ParadeDB+Kvrocks+RustFS+Mailpit stack per job, template-clone DBs, Go build/test caches). macOS/iOS jobs: nightly or mobile-path PRs only; heavy multi-OS matrix on schedule/release; perf/chaos/soak nightly.
 - Cancel superseded workflow runs (`concurrency`), cache Go modules/build + Docker images, pre-push local `go test -short` hook. Rough cost: typical Linux PR run ~6 billed minutes ≈ $0.04; 30 PRs/month ≈ $1.10 — fits free included compute. Main cost risk is hosted macOS (~$0.31 per 5-min job); keep it scarce or run iOS build/tests on a local Mac/self-hosted runner.
 
 ## 7. Fakes policy
 
-- Hand-written fakes in `internal/testutil` implementing small interfaces (`AuthProvider`, `PushProvider`, `BlobStore` if needed). No mockgen/expectation frameworks on core path; no asserting call order.
-- Fake OIDC server = real HTTP server; fake APNs/FCM = HTTP stub for later push milestone.
-- Never fake: MessageLog, MetadataStore in integration/e2e, session cache (unit only), Subscriber registry in e2e (real streams over real sockets/httptest).
+- Hand-written fakes in `internal/testutil` implementing small interfaces (`OIDCProvider`, `Mailer`, `PushProvider`, `BlobStore` if needed). No mockgen/expectation frameworks on core path; no asserting call order.
+- Fake OIDC IdP = real HTTP server (`httptest` with discovery, authorize, token, JWKS; validates PKCE/state/nonce); SMTP test = real Mailpit container or in-process SMTP sink capturing messages; fake APNs/FCM = HTTP stub for later push milestone.
+- Never fake: MessageLog, MetadataStore/ParadeDB, Kvrocks in integration/e2e, session cache (unit only), hub subscriber registry in e2e (real Connect server-streaming Subscribe over real sockets/httptest), WebAuthn library verification (use fixtures/virtual authenticator).
+- Browser auth tests: Playwright Chromium virtual authenticator (CDP) for passkeys; WebAuthn is unavailable on plain-HTTP non-localhost origins, so tests run on `http://localhost` or HTTPS.
+- TOTP tests: fixed clock + RFC 6238/4226 vectors in unit tests; live e2e uses time-derived codes against real secret.

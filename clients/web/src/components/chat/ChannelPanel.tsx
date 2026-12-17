@@ -1,16 +1,12 @@
 import { $, component$, useSignal, useTask$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { focusRing } from "~/components/ui/cx";
-import {
-  Avatar,
-  IconButton,
-  cx,
-  presenceLabel,
-  type ChatRoom,
-  type ChatUser,
-} from "./primitives";
+import { IconButton, cx, type ChatRoom, type ChatUser } from "./primitives";
+import { ChannelMembers } from "./workspace/channel/ChannelMembers";
+import { ChannelOverview } from "./workspace/channel/ChannelOverview";
+import { ChannelSettings } from "./workspace/channel/ChannelSettings";
+import type { ChannelNotifyMode } from "./workspace/channel/types";
 
-export type ChannelNotifyMode = "all" | "mentions" | "none";
+export type { ChannelNotifyMode };
 
 export interface ChannelPanelProps {
   room: ChatRoom;
@@ -33,30 +29,6 @@ const TABS = [
 ] as const;
 
 type PanelTab = (typeof TABS)[number]["id"];
-
-const NOTIFY_OPTIONS: readonly {
-  id: ChannelNotifyMode;
-  label: string;
-  description: string;
-}[] = [
-  {
-    id: "all",
-    label: "All messages",
-    description: "Notify for every new message here.",
-  },
-  {
-    id: "mentions",
-    label: "Only mentions",
-    description: "Just @mentions and replies to you.",
-  },
-  {
-    id: "none",
-    label: "Muted",
-    description: "No notifications. Unread counts still appear.",
-  },
-];
-
-const sectionLabel = "text-[11px] leading-none font-semibold text-[var(--text-secondary)]";
 
 export const ChannelPanel = component$<ChannelPanelProps>((props) => {
   const tab = useSignal<PanelTab>("overview");
@@ -94,22 +66,21 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
     editingTopic.value = false;
   });
 
-  const query = memberFilter.value.trim().toLowerCase();
-  const visibleMembers = query
-    ? props.members.filter((member) =>
-        [member.name, member.handle ?? "", member.role ?? ""].some((value) =>
-          value.toLowerCase().includes(query),
-        ),
-      )
-    : props.members;
-  const previewMembers = props.members.slice(0, 5);
-  const topicText =
-    props.room.topic?.trim() ||
-    (isDm ? "Direct conversation" : "No topic set yet. Give this channel a short purpose.");
+  const setDraftTopic = $((value: string) => {
+    draftTopic.value = value;
+  });
+
+  const setMemberFilter = $((value: string) => {
+    memberFilter.value = value;
+  });
 
   const openMembersTab = $(() => {
     tab.value = "members";
   });
+
+  const topicText =
+    props.room.topic?.trim() ||
+    (isDm ? "Direct conversation" : "No topic set yet. Give this channel a short purpose.");
 
   return (
     <aside
@@ -168,7 +139,9 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
                 <span
                   class={cx(
                     "inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 font-mono text-[9.5px] tabular-nums leading-none",
-                    active ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--surface-2)] text-[var(--text-tertiary)]",
+                    active
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                      : "bg-[var(--surface-2)] text-[var(--text-tertiary)]",
                   )}
                 >
                   {props.members.length}
@@ -181,320 +154,44 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
 
       <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 [scrollbar-width:thin] max-md:px-3.5 max-md:py-3.5">
         {tab.value === "overview" && (
-          <div class="flex flex-col gap-5">
-            <section aria-labelledby="channel-topic-label">
-              <div class="flex items-center justify-between gap-2">
-                <span id="channel-topic-label" class={sectionLabel}>
-                  Topic
-                </span>
-                {!editingTopic.value && (
-                  <button
-                    type="button"
-                    onClick$={startTopicEdit}
-                    class={`rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] max-md:px-2.5 max-md:py-1.5 ${focusRing}`}
-                  >
-                    Edit
-                  </button>
-                )}
-              </div>
-
-              <div class="mt-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] p-3.5">
-                {editingTopic.value ? (
-                  <div>
-                    <textarea
-                      rows={3}
-                      maxLength={160}
-                      value={draftTopic.value}
-                      aria-label={`${noun} topic`}
-                      placeholder={`What is this ${roomNoun} about?`}
-                      onInput$={(_, el) => {
-                        draftTopic.value = el.value;
-                      }}
-                      class="block w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2.5 py-2 text-[12.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:text-[16px]"
-                    />
-                    <div class="mt-2 flex items-center justify-between gap-2">
-                      <span class="font-mono text-[10px] tabular-nums text-[var(--text-tertiary)]">
-                        {draftTopic.value.length}/160
-                      </span>
-                      <div class="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick$={cancelTopicEdit}
-                          class={`inline-flex h-7 items-center rounded-full px-2.5 text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] max-md:h-9 max-md:px-3 ${focusRing}`}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick$={saveTopic}
-                          class={`inline-flex h-7 items-center rounded-full bg-[var(--accent)] px-3.5 text-[11.5px] font-semibold text-[var(--text-on-accent)] transition-colors duration-150 hover:bg-[var(--accent-hover)] max-md:h-9 max-md:px-4 ${focusRing}`}
-                        >
-                          Save
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <p class="m-0 text-[13px] leading-relaxed text-[var(--text-primary)]">
-                    {topicText}
-                  </p>
-                )}
-              </div>
-            </section>
-
-            <section aria-labelledby="channel-at-a-glance-label">
-              <span id="channel-at-a-glance-label" class={sectionLabel}>
-                At a glance
-              </span>
-              <div class="mt-2.5 grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick$={openMembersTab}
-                  class={`group flex flex-col items-start rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] ${focusRing}`}
-                >
-                  <span class="flex w-full items-center justify-between gap-2">
-                    <span class="font-display text-[27px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
-                      {props.members.length}
-                    </span>
-                    <Icon
-                      name="chevron-right"
-                      size={13}
-                      class="text-[var(--text-tertiary)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
-                    />
-                  </span>
-                  <span class="mt-2 text-[11px] font-medium text-[var(--text-secondary)]">
-                    Members
-                  </span>
-                </button>
-
-                <div class="flex flex-col items-start rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-                  <span class="font-display text-[27px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[var(--text-primary)]">
-                    {props.pinnedCount}
-                  </span>
-                  <span class="mt-2 text-[11px] font-medium text-[var(--text-secondary)]">
-                    Pinned
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="channel-people-label">
-              <div class="flex items-center justify-between gap-2">
-                <span id="channel-people-label" class={sectionLabel}>
-                  People
-                </span>
-                <button
-                  type="button"
-                  onClick$={openMembersTab}
-                  class={`rounded-full px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-text)] transition-colors duration-150 hover:bg-[var(--accent-soft)] ${focusRing}`}
-                >
-                  View all
-                </button>
-              </div>
-              <div class="mt-2.5 flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-                <div class="flex min-w-0 flex-1 items-center -space-x-2">
-                  {previewMembers.map((member) => (
-                    <span
-                      key={member.id}
-                      class="inline-flex rounded-full ring-2 ring-[var(--surface-0)]"
-                    >
-                      <Avatar
-                        name={member.name}
-                        tone={member.tone}
-                        size={26}
-                        presenceRing="ring-[var(--surface-0)]"
-                      />
-                    </span>
-                  ))}
-                </div>
-                <span class="shrink-0 text-[11.5px] text-[var(--text-tertiary)]">
-                  {props.members.length > previewMembers.length
-                    ? `+${props.members.length - previewMembers.length} more`
-                    : `${props.members.length} in this ${roomNoun}`}
-                </span>
-              </div>
-            </section>
-
-            <section aria-labelledby="channel-actions-label" class="flex flex-col gap-1.5">
-              <span id="channel-actions-label" class={sectionLabel}>
-                Quick actions
-              </span>
-              <button
-                type="button"
-                onClick$={() => props.onOpenSearch$()}
-                class={`flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
-              >
-                <Icon name="search" size={14} class="shrink-0 text-[var(--accent-text)]" />
-                <span class="min-w-0 flex-1 truncate">Search in {roomNoun}</span>
-                <span class="font-mono text-[10px] text-[var(--text-secondary)]">⌘K</span>
-              </button>
-              <button
-                type="button"
-                onClick$={() => props.onCopyLink$()}
-                class={`flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
-              >
-                <Icon name="copy" size={14} class="shrink-0 text-[var(--accent-text)]" />
-                <span class="min-w-0 flex-1 truncate">Copy {roomNoun} link</span>
-              </button>
-            </section>
-          </div>
+          <ChannelOverview
+            members={props.members}
+            pinnedCount={props.pinnedCount}
+            noun={noun}
+            roomNoun={roomNoun}
+            editingTopic={editingTopic.value}
+            draftTopic={draftTopic.value}
+            topicText={topicText}
+            onStartTopicEdit$={startTopicEdit}
+            onDraftTopicInput$={setDraftTopic}
+            onCancelTopicEdit$={cancelTopicEdit}
+            onSaveTopic$={saveTopic}
+            onOpenMembersTab$={openMembersTab}
+            onOpenSearch$={props.onOpenSearch$}
+            onCopyLink$={props.onCopyLink$}
+          />
         )}
 
         {tab.value === "members" && (
-          <div class="flex flex-col gap-4">
-            <label class="relative block">
-              <span class="sr-only">Filter members</span>
-              <Icon
-                name="search"
-                size={14}
-                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-tertiary)]"
-              />
-              <input
-                type="search"
-                value={memberFilter.value}
-                placeholder={`Filter ${props.members.length} members…`}
-                onInput$={(_, el) => {
-                  memberFilter.value = el.value;
-                }}
-                class="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-0)] pr-3 pl-8 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] max-md:h-10 max-md:text-[16px]"
-              />
-            </label>
-
-            {visibleMembers.length === 0 ? (
-              <p class="rounded-[var(--radius-md)] border border-dashed border-[var(--border-subtle)] px-3 py-6 text-center text-[12px] text-[var(--text-secondary)]">
-                No members match “{memberFilter.value.trim()}”.
-              </p>
-            ) : (
-              <ul class="flex flex-col">
-                {visibleMembers.map((member) => (
-                  <li
-                    key={member.id}
-                    class="flex items-center gap-3 border-b border-[var(--border-subtle)] py-2.5 last:border-b-0"
-                  >
-                    <Avatar
-                      name={member.name}
-                      tone={member.tone}
-                      size={30}
-                      presence={member.presence}
-                      presenceRing="ring-[var(--surface-1)]"
-                    />
-                    <span class="flex min-w-0 flex-1 flex-col">
-                      <span class="flex items-center gap-1.5 truncate text-[12.5px] leading-tight font-semibold text-[var(--text-primary)]">
-                        <span class="truncate">{member.name}</span>
-                        {member.id === props.currentUserId && (
-                          <span class="shrink-0 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] leading-none font-medium text-[var(--accent-text)]">
-                            you
-                          </span>
-                        )}
-                      </span>
-                      <span class="mt-0.5 truncate text-[11px] leading-snug text-[var(--text-secondary)]">
-                        {member.role ?? `@${member.handle ?? member.id}`}
-                      </span>
-                    </span>
-                    <span class="shrink-0 text-right text-[11px] font-medium text-[var(--text-secondary)]">
-                      {presenceLabel(member.presence)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <ChannelMembers
+            members={props.members}
+            currentUserId={props.currentUserId}
+            filter={memberFilter.value}
+            onFilterInput$={setMemberFilter}
+          />
         )}
 
         {tab.value === "settings" && (
-          <div class="flex flex-col gap-5">
-            <section aria-labelledby="channel-notify-label">
-              <span id="channel-notify-label" class={sectionLabel}>
-                Notifications
-              </span>
-              <div class="mt-2.5 flex flex-col gap-2" role="radiogroup" aria-labelledby="channel-notify-label">
-                {NOTIFY_OPTIONS.map((option) => {
-                  const active = props.notify === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick$={() => props.onSetNotify$(option.id)}
-                      class={cx(
-                        `flex items-start gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 text-left transition-colors duration-150 ${focusRing}`,
-                        active
-                          ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
-                          : "border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        class={cx(
-                          "mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border",
-                          active
-                            ? "border-[var(--accent-text)] text-[var(--accent-text)]"
-                            : "border-[var(--border-strong)] text-transparent",
-                        )}
-                      >
-                        <span class="size-2 rounded-full bg-current" />
-                      </span>
-                      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span
-                          class={cx(
-                            "text-[12.5px] leading-tight font-semibold",
-                            active ? "text-[var(--accent-text)]" : "text-[var(--text-primary)]",
-                          )}
-                        >
-                          {option.label}
-                        </span>
-                        <span class="text-[11px] leading-snug text-[var(--text-secondary)]">
-                          {option.description}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section aria-labelledby="channel-share-label" class="border-t border-[var(--border-subtle)] pt-4">
-              <span id="channel-share-label" class={sectionLabel}>
-                Share
-              </span>
-              <button
-                type="button"
-                onClick$={() => props.onCopyLink$()}
-                class={`mt-2.5 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] ${focusRing}`}
-              >
-                <Icon name="copy" size={14} class="shrink-0 text-[var(--accent-text)]" />
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="text-[12.5px] leading-tight font-semibold text-[var(--text-primary)]">
-                    Copy {roomNoun} link
-                  </span>
-                  <span class="mt-0.5 truncate font-mono text-[10px] text-[var(--text-secondary)]">
-                    {displayName}
-                  </span>
-                </span>
-                <Icon name="chevron-right" size={13} class="shrink-0 text-[var(--text-tertiary)]" />
-              </button>
-            </section>
-
-            <section aria-labelledby="channel-danger-label" class="border-t border-[var(--border-subtle)] pt-4">
-              <span id="channel-danger-label" class={sectionLabel}>
-                {isDm ? "Conversation" : "Membership"}
-              </span>
-              <p class="mt-2 text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
-                {isDm
-                  ? "Close this conversation to hide it from your direct messages list."
-                  : `Leave #${props.room.name}. You will stop receiving updates from this channel.`}
-              </p>
-              <button
-                type="button"
-                onClick$={() => props.onLeave$()}
-                class={`mt-2.5 inline-flex h-9 items-center gap-2 rounded-full border border-[var(--danger)] bg-[var(--surface-0)] px-4 text-[12px] font-semibold text-[var(--danger)] transition-colors duration-150 hover:bg-[var(--danger-soft)] ${focusRing}`}
-              >
-                <Icon name={isDm ? "x" : "log-out"} size={13} />
-                {isDm ? "Close conversation" : "Leave channel"}
-              </button>
-            </section>
-          </div>
+          <ChannelSettings
+            roomName={props.room.name}
+            isDm={isDm}
+            roomNoun={roomNoun}
+            displayName={displayName}
+            notify={props.notify}
+            onSetNotify$={props.onSetNotify$}
+            onCopyLink$={props.onCopyLink$}
+            onLeave$={props.onLeave$}
+          />
         )}
       </div>
 

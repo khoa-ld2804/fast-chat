@@ -1,44 +1,75 @@
-# 07 — Storage/Infra Tech Choices (ParadeDB, ScyllaDB, Postgres)
+# 07 — Storage/Infra Tech Choices (ParadeDB, Kvrocks, Postgres, WAL)
 
 ## Bottom line
 
-- **Realtime is not a database choice.** Centrifugo does realtime (fan-out, subscriptions, presence, recovery). ScyllaDB is a persistence engine for message history at scale.
-- **v1 truth stores:** Postgres (metadata) + custom WAL/snapshots per core shard (messages) + S3-compatible blobs. No ScyllaDB, no ParadeDB in the hot path.
-- **ParadeDB:** deferred to search milestone; async index from committed message log, never on write path.
-- **ScyllaDB:** deferred; drop-in `MessageLog` adapter option for horizontal history scale / multi-node.
+- **Realtime is in-process, not an external product.** `RealtimeService.Subscribe` is a ConnectRPC/gRPC server-streaming RPC over HTTP/2; core fan-out hub delivers committed events to streams. No external realtime server, no message broker, no WebSocket gateway (locked direction). A cross-node hub adapter (internal streaming or Redis-protocol) is a later seam.
+- **v1 truth stores:** **Postgres + ParadeDB** (metadata + search index) + **custom WAL/snapshots per core shard** (messages) + **RustFS/S3-compatible blobs**. Postgres handles all transactional metadata; WAL keeps messages off the Postgres hot path.
+- **ParadeDB is in v1** as the Postgres image (`pg_search` BM25; extension requires `pgvector`): metadata tables + async `search_messages` index. Search indexing is **never on the message write path**; it is an async projection from the committed WAL. Search RPC is a later milestone.
+- **Kvrocks is in v1** as the shared TTL cache: session/token cache, rate limits, presence, hot room state, and auth ceremonies. It is **never truth**; loss is tolerated (Postgres/WAL remain authoritative).
+- **ScyllaDB:** still deferred; drop-in `MessageLog` adapter option for horizontal history scale / multi-node.
 
 ## Component map
 
 | Need | v1 | Scale / later |
 |---|---|---|
-| Auth, users, rooms, memberships, reads, attachments metadata, push tokens | Postgres (baseline adapter; SQLite dev) | same Postgres; read replicas later |
-| Messages / room event log | Core shard writer + WAL segments + fsync group commit + snapshots | ScyllaDB adapter or replicated shard log |
-| Sessions | In-process sharded cache + Postgres write-through | Redis/Valkey or shared Postgres cache |
-| Realtime fan-out, presence, short recovery | Centrifugo v6 memory engine | Centrifugo + Redis engine, multiple nodes |
-| Blobs | S3-compatible (MinIO dev) | same + CDN |
-| Search (messages) | Postgres FTS (tsvector) or none | ParadeDB `pg_search` (BM25) async indexer |
+| Auth, users, credentials, sessions, identities, rooms, memberships, reads, documents, attachments metadata, forum projections, audit, push tokens | **Postgres 18 + ParadeDB** (metadata truth) | same Postgres; read replicas later |
+| Messages / room event log | Core shard writer + WAL segments + fsync group commit + snapshots (message truth) | ScyllaDB adapter or replicated shard log |
+| Session token cache, rate limits, presence, hot room state, auth ceremonies | **Kvrocks** (shared, TTL-bound, derived) | same Kvrocks (already multi-node safe via shared instance/cluster) |
+| Realtime fan-out, typing, presence events | **In-process hub** + `Subscribe` server stream on core | hub adapter for cross-node routing (internal gRPC or Redis-protocol) |
+| Blobs | **RustFS** dev / S3-compatible prod | same + CDN |
+| Search (messages) | **ParadeDB `pg_search` BM25** async projection; Postgres FTS fallback not needed | same + vector search (`pgvector` already present) |
+| Dev email | **Mailpit** (SMTP sink) | operator SMTP relay (prod) |
 | Metrics/logs | Prometheus + structured logs | add tracing (OTel) |
+| Local orchestration | **Podman Compose** (proxy, core, postgres/ParadeDB, kvrocks, rustfs, mailpit) | systemd/containers; same images |
 
-## ParadeDB
+## ParadeDB (Postgres + pg_search)
 
 Verified (2026-12): ParadeDB Community is AGPL-3.0; `pg_search` 0.26.2 prebuilt for Postgres 15+ (Debian/Ubuntu/RHEL/macOS); full-text BM25 (Tantivy-based) + vector search; requires `pgvector` since 0.25.0; `CREATE EXTENSION pg_search CASCADE`; Enterprise features commercial.
 
-Fit:
-- Good for chat search (BM25 message search, filters by room/user/date, later semantic search) inside Postgres.
-- **Do not put the message write path through it.** Messages live in the core log (WAL truth). Search is an async projection: outbox/WAL tail → indexer worker → `search_messages` table (message_id, room_id, sender_id, created_at, text, attachments meta) with `pg_search` index. Search is eventually consistent (sub-second to seconds). Deleted messages tombstoned in index.
-- Search RPC (`SearchService.SearchMessages`) is a separate later milestone; clients query core gRPC, core queries Postgres/ParadeDB.
-- v1 alternative if search wanted early: `tsvector` GIN index + `websearch_to_tsquery` in same Postgres; no extension beyond pgvector.
-- License: AGPL-3.0 for Community — for a hosted SaaS you must review obligations (network-use source offer) or use ParadeDB Cloud/Enterprise; for a learning/self-host project it is fine. Note it requires a custom Postgres image/extension installation, not vanilla managed Postgres unless supported.
-- Tables to mirror: messages text/room/user/time; attachments metadata; tombstones; NOT full WAL/session data.
+v1 role:
+- Single database image (`paradedb/paradedb`, Postgres 18) holds all metadata tables (docs/03 §2) and the search projection.
+- Migrations run `CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_search CASCADE;` and create the `search_messages` table + `USING bm25 (...)` index (verify exact DDL/options against the pinned image at M0).
+- Search index is an async projection: WAL/outbox tail → search indexer → `search_messages(message_id, room_id, sender_id, created_at, deleted_at, text, attachments)` with `pg_search` index. Search is eventually consistent (sub-second to seconds); deleted messages are tombstoned/cleared; edits replace text; rebuild command replays WAL from shard 0. Indexer lag is a metric; stalls never affect writes/acks.
+- Search queries run in Postgres with membership filters (caller's visible rooms) via the core `SearchService` (later milestone; core gRPC, not direct DB access from clients).
+- **Do not put the message write path through it.** Messages live in the core WAL; `search_messages` is not authoritative for messages or for metadata.
+- License: AGPL-3.0 for Community — for a hosted SaaS review obligations (network-use source offer) or use ParadeDB Cloud/Enterprise; for a learning/self-host project it is fine. Requires the custom Postgres image/extension, not vanilla managed Postgres unless it supports `pg_search`.
 
-## ScyllaDB
+## Kvrocks (cache / ephemeral)
+
+Redis-protocol KV store on RocksDB (disk-backed, TTL, RESP). Chosen over Redis/Valkey because memory cost for TTL-heavy data is lower while remaining RESP-compatible with existing Go clients; persistence (AOF + RDB) gives warm restart without treating it as truth.
+
+v1 role (key namespaces, docs/12 §2.3, docs/03 §3.4):
+- `chat:sess:*` — session cache + revocation tombstones + refresh grace + user session sets (TTL = session expiry).
+- `chat:rl:*` — token buckets for auth + API rate limits (per-IP/per-account/per-session); atomic via small Lua script or `INCR`+TTL.
+- `chat:presence:*` — room/user presence sorted sets with `last_seen_ms` refreshed by Subscribe/heartbeat; expired by timestamp check on read.
+- `chat:room:hot:*` — optional warm cache of recent events/last_seq per room; rebuilt from WAL/snapshot on miss.
+- `chat:ceremony:*`, `chat:authcode:*` — single-use short-TTL ceremonies: WebAuthn challenges (5 min), OIDC state/nonce/verifier (10 min), TOTP enrollment (10 min), MFA challenges (5 min), one-time auth codes (60 s).
+
+Config/persistence/eviction:
+- `maxmemory 512mb` (configurable), `maxmemory-policy volatile-lru` (all keys TTL-bound; no no-TTL truth keys), `appendonly yes`, `appendfsync everysec`, RDB snapshots for faster warm start, password auth (`requirepass` via `KVROCKS_PASSWORD`), bind internal network only, loopback host port for dev.
+- Loss/restart is safe: sessions reload read-through Postgres (revocation checked via Postgres on cache miss); rate limits fall back to in-process `x/time/rate` buckets; presence best-effort empty; hot cache ignored; ceremonies fail closed `unavailable`. Kvrocks never holds data that cannot be recovered or safely dropped.
+- Memory sizing: session entry ≈ 300B–1KB JSON; 1M sessions ≈ 0.3–1 GB worst case → `maxmemory` + LRU protects; prune expired sessions in Postgres daily.
+
+## RustFS / S3-compatible blobs
+
+- Dev: RustFS container (`127.0.0.1:9002` S3 API, console `9003`; internal `rustfs:9000`), bucket `chat-blobs` created by compose init; `S3_PUBLIC_ENDPOINT` points to `http://localhost:9002` so presigned URLs work from the browser.
+- Prod: any S3-compatible store (RustFS cluster or external S3); presigned PUT/GET; CDN in front of downloads.
+- Go client: `minio-go/v7` works against RustFS and S3 endpoints; HEAD verification in `CompleteUpload`; core never proxies blob bytes.
+
+## Mailpit (dev SMTP)
+
+- Dev: Mailpit (`smtp:1025`, web UI `127.0.0.1:8025`) captures verification, reset, and security-notice emails; no real mail leaves the host.
+- Prod: operator SMTP submission (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, TLS mode, `MAIL_FROM`); generic templates, single-use links only, no secrets in logs.
+- Tests use Mailpit or an in-process SMTP recorder; e2e extracts tokens from captured mail to complete verification/reset.
+
+## ScyllaDB (deferred; MessageLog adapter v2)
 
 Verified (2026-11): latest LTS 2026.1.x, feature line 2026.3.x (2026.3.6 latest; full-text search and vnodes migration GA, Tablets default for new keyspaces). Cassandra-compatible CQL, C++ shard-per-core, RF=3 + quorum typical.
 
 Proven pattern (Discord): partition by `(channel_id, bucket)` with time/id bucket, cluster by time-sortable message id; 177 Cassandra nodes → 72 Scylla nodes; message insert p99 ~5 ms, historical fetch p99 ~15 ms after adding a Rust data-services layer with request coalescing; hot partitions still required bucketing.
 
 Why not v1:
-- Ops weight: cluster (3 nodes for quorum/HA) + tuning; overlaps with Centrifugo engine choice and WAL learning goal.
+- Ops weight: cluster (3 nodes for quorum/HA) + tuning; overlaps with WAL learning goal and adds another stateful system beyond Postgres/ParadeDB/Kvrocks/RustFS.
 - Latency: ack requires network write (LOCAL_QUORUM on same DC ~ sub-ms to few ms) vs in-process WAL group commit; single-node Scylla is a single point anyway.
 - Ordering/idempotency remain application-level; per-room seq assignment and dedupe still need writer ownership or LWT (Paxos, slow) — don't build ordering on LWT.
 - Data model constraints: one table per query pattern; partition size limits; bucketing `(room_id, bucket)` required; cross-room per-user listing needs duplicate index table.
@@ -57,30 +88,36 @@ When to adopt (MessageLog adapter v2):
   ```
   bucket = room_seq / 10000 or time window (whichever bounds partition size). Also `room_state(room_id PRIMARY KEY, last_seq bigint)` for loaded hot rooms; assign seq by shard owner/leader, not LWT per message. Writes batched by partition; `USING QUORUM`; tombstones for delete deferred (use null/text markers; avoid frequent updates in wide partitions? edits are point updates fine).
 - Use Scylla's own commit log/replication for durability; core acks after DB write; drop custom WAL when adapter is active (hot cache still in memory).
-- Not for: sessions, rooms metadata, search (full-text is limited vs ParadeDB), realtime subscriptions (Centrifugo).
+- Not for: sessions, rooms metadata, auth ceremonies, presence, search (full-text is limited vs ParadeDB), realtime fan-out (in-process hub).
 
 ## Go dependency policy (lean, proven libs — no hand-rolling risky code, no bloat)
 
-Rule: don't implement security-critical or protocol-complex code yourself; use the smallest proven library that does the job. No frameworks, no ORMs, no big SDKs. Verified latest via proxy.golang.org Dec 2026:
+Rule: don't implement security-critical or protocol-complex code yourself; use the smallest proven library that does the job. No frameworks, no ORMs, no big SDKs. Verified latest via proxy.golang.org Dec 2026 where listed; new entries pin latest stable at M0 after verification.
 
 | Need | Library (allowlist) | Why this one | Rejected for bloat |
 |---|---|---|---|
-| OAuth2/OIDC login (PKCE, token exchange, ID token verification) | `golang.org/x/oauth2` v0.38.0 + `github.com/coreos/go-oidc/v3` v3.22.0 | official Go OAuth2 client + focused, widely deployed OIDC verifier; small surface; no session framework implied | `goth` (provider grab-bag, gorilla deps), `zitadel/oidc` (full OP/client framework, more than needed), Auth0/Okta SDKs |
-| Session tokens | stdlib `crypto/rand` + `crypto/sha256` (no library) | opaque 256-bit token issue/hash/lookup is ~50 lines; session framework (e.g. `scs`) ties to HTTP cookies/stores we don't use (gRPC metadata + custom cache). Reuse `scs` only if a cookie-based web session layer is later needed | authboss, gorilla/sessions, casdoor |
-| Password hashing | none in v1 (OAuth only); `golang.org/x/crypto/argon2` if ever needed | never store passwords unless a provider requires it | bcrypt cost tuning / custom KDF |
-| RPC | `connectrpc.com/connect` v1.21.1 + `google.golang.org/protobuf` | Connect + gRPC + gRPC-Web from one handler; needs ConnectRPC codegen (`protoc-gen-connect-go` / `buf`) | grpc-go alone (browser needs proxy), twirp, go-kit |
-| Postgres | `github.com/jackc/pgx/v5` v5.13.0 (+ `pgxpool`, stdlib `database/sql` optional) | fastest mature Go PG driver; no ORM; explicit SQL | GORM, ent, sqlboiler |
-| Migrations | embedded SQL files + tiny migrate runner or `golang-migrate` CLI | no runtime dep bloat | heavy migration frameworks |
-| Blob presign (S3-compatible) | `github.com/minio/minio-go/v7` v7.4.1 | works with MinIO + S3-compatible endpoints; presign/HEAD APIs; lighter than full AWS SDK for dev/prod parity (use aws-sdk-go-v2 if S3-only enterprise features needed) | full AWS SDK if not needed |
+| OAuth2/OIDC login (PKCE, token exchange, ID token verification) | `golang.org/x/oauth2` v0.38.0 + `github.com/coreos/go-oidc/v3` v3.22.0 | official Go OAuth2 client + focused, widely deployed OIDC verifier; small surface; no session framework implied | `goth` (provider grab-bag, gorilla deps), `zitadel/oidc` (full OP/client framework), Auth0/Okta SDKs |
+| Session tokens | stdlib `crypto/rand` + `crypto/sha256` (no library) | opaque 256-bit token issue/hash/lookup is ~50 lines; session framework (e.g. `scs`) ties to HTTP cookies/stores we don't use (gRPC metadata + custom cache) | authboss, gorilla/sessions, casdoor |
+| Password hashing | `golang.org/x/crypto/argon2` (Argon2id, PHC encode ~30 lines) | standard, vetted KDF in x/crypto; parameters in docs/12 | bcrypt (64-byte cap, older), custom KDF |
+| Passkeys / WebAuthn | `github.com/go-webauthn/webauthn` (pin latest stable at M0) | complete server ceremonies + verification, actively maintained | hand-rolled attestation/assertion parsing, passwordless frameworks |
+| TOTP (RFC 6238/4226) | `github.com/pquerna/otp/totp` (pin latest stable at M0) | focused HOTP/TOTP/otpauth URI library, widely used | hand-rolled HMAC/TOTP, full 2FA frameworks |
+| RPC | `connectrpc.com/connect` v1.21.1 + `google.golang.org/protobuf` | Connect + gRPC + gRPC-Web + server streaming from one handler; ConnectRPC codegen (`buf`) | grpc-go alone (browser needs proxy), twirp, go-kit |
+| Postgres | `github.com/jackc/pgx/v5` v5.13.0 (+ `pgxpool`) | fastest mature Go PG driver; no ORM; explicit SQL; ParadeDB is wire-compatible Postgres | GORM, ent, sqlboiler |
+| Kvrocks client | `github.com/redis/go-redis/v9` (pin latest stable at M0) | Kvrocks speaks RESP; mature client, pooling, Lua scripts for atomic buckets | custom RESP client, KV frameworks |
+| Migrations | embedded SQL files + tiny migrate runner or `golang-migrate` CLI | no runtime dep bloat; tested forward/rollback | heavy migration frameworks |
+| Blob presign (S3-compatible) | `github.com/minio/minio-go/v7` v7.4.1 | works with RustFS + S3-compatible endpoints; presign/HEAD APIs; lighter than full AWS SDK | full AWS SDK if not needed |
+| SMTP mail | `net/smtp` + `crypto/tls` or lightweight `go-mail` (pin at M0) | submission + STARTTLS + templates; dev Mailpit has no auth/TLS | full mail frameworks |
 | Config | stdlib env/flags (+ small typed config struct) | no lib needed | viper, koanf |
-| Logging/metrics | stdlib `log/slog`, Prometheus client if metrics needed | minimal | zap/logrus, OpenTelemetry SDK until needed |
-| Rate limiting | `golang.org/x/time/rate` | official token bucket, tiny; or ~30-line bucket | third-party limiter frameworks |
+| Logging/metrics | stdlib `log/slog`, Prometheus client | minimal | zap/logrus, OpenTelemetry SDK until needed |
+| Rate limiting | `golang.org/x/time/rate` (in-process fallback) + Kvrocks atomic buckets | official token bucket + shared state for multi-session limits | third-party limiter frameworks |
 | Testing | stdlib `testing`, `testcontainers-go` (integration/e2e), `buf` CLI | no testify/mock frameworks needed (hand-written fakes per docs/09) | gomock/mockery on core path |
 
 Crypto/OAuth/TLS/protocol: never hand-roll; stdlib or the libs above. Business logic, session cache, validation, WAL: hand-written, small, tested (docs/09). Every new dependency needs a one-line reason in PR and must beat the bloat bar.
 
 ## Other options considered
 
-- **Redis/Valkey:** session store + Centrifugo engine at multi-node; not truth store for messages.
+- **Redis/Valkey:** memory-only cache at small scale; Kvrocks chosen for lower memory cost with TTL data + disk persistence. Both are RESP-compatible; Kvrocks is not a truth store either.
 - **Postgres as message store (v1 simple path):** acceptable for tiny scale, but write amplification + index bloat + history scans make it a poor fit for p99 goals and custom WAL learning; keep Postgres out of message hot path.
-- **Scylla + ParadeDB combined:** at scale, Scylla = message history truth, ParadeDB = async search projection from Postgres indexer; do not query Scylla for search.
+- **Scylla + ParadeDB combined:** at scale, Scylla = message history truth, ParadeDB = async search projection from WAL indexer; do not query Scylla for search.
+- **SQLite dev adapter:** dropped; dev/tests use the same Postgres+ParadeDB image to avoid dialect drift (docs/09 §2).
+- **External realtime server / WebSocket gateway:** dropped; `Subscribe` server-streaming + in-process hub keeps one HTTP/2 transport, one auth model (opaque bearer), no extra proxy/config surface.

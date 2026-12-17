@@ -1,24 +1,25 @@
 import {
   $,
   component$,
-  isBrowser,
   useOnDocument,
   useSignal,
   useVisibleTask$,
   type QRL,
 } from "@qwik.dev/core";
-import { Icon, type IconName } from "~/components/Icon";
+import { Icon } from "~/components/Icon";
 import { Avatar } from "~/components/ui/Avatar";
 import { cx } from "~/components/ui/cx";
+import { avatarPresence } from "~/components/settings/presence";
+import { prefersReducedMotion } from "~/components/settings/reduced-motion";
 import {
   PRESENCE_LABELS,
-  PRESENCE_OPTIONS,
   updateSettings,
   useSettings,
   type PresenceStatus,
 } from "~/lib/settings";
 import type { ChatUser } from "~/components/chat/primitives";
 import type { SettingsSectionId } from "./sections";
+import { ProfileMenuPanel, type NoteTone } from "./profile/ProfileMenuPanel";
 
 export interface ProfileMenuProps {
   currentUser: ChatUser;
@@ -30,18 +31,7 @@ export interface ProfileMenuProps {
   onToast$?: QRL<(message: string) => void>;
 }
 
-const presenceDot: Record<PresenceStatus, string> = {
-  online: "bg-[var(--success)]",
-  idle: "bg-[var(--warning)]",
-  dnd: "bg-[var(--danger)]",
-  offline: "bg-[var(--text-tertiary)]",
-};
-
-const avatarPresence = (presence: PresenceStatus): "online" | "away" | "busy" | "offline" =>
-  presence === "idle" ? "away" : presence === "dnd" ? "busy" : presence;
-
-const menuItem =
-  "flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
+const FADE_MS = 130;
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -68,28 +58,13 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-interface MenuItemDef {
-  id: string;
-  label: string;
-  icon: IconName;
-  section?: SettingsSectionId;
-  danger?: boolean;
-}
-
-const ITEMS: readonly MenuItemDef[] = [
-  { id: "edit-profile", label: "Edit profile", icon: "edit", section: "account" },
-  { id: "account", label: "Account settings", icon: "settings", section: "account" },
-  { id: "preferences", label: "Preferences", icon: "sliders", section: "appearance" },
-];
-
 /** Profile trigger + account menu (presence/status, profile, account, preferences, copy handle, sign out). */
 export const ProfileMenu = component$<ProfileMenuProps>((props) => {
   const open = useSignal(false);
   const rootRef = useSignal<HTMLDivElement>();
   const triggerRef = useSignal<HTMLButtonElement>();
-  const panelRef = useSignal<HTMLDivElement>();
   const note = useSignal("");
-  const noteTone = useSignal<"muted" | "ok" | "error">("muted");
+  const noteTone = useSignal<NoteTone>("muted");
   const closing = useSignal(false);
   const closeTimer = useSignal<number | null>(null);
   const settings = useSettings();
@@ -106,11 +81,7 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
 
   const close = $(() => {
     if (!open.value || closing.value) return;
-    const reduced =
-      !isBrowser ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.dataset.motion === "reduced";
-    if (reduced) {
+    if (prefersReducedMotion()) {
       open.value = false;
       note.value = "";
       return;
@@ -121,16 +92,12 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
       closing.value = false;
       open.value = false;
       note.value = "";
-    }, 130);
+    }, FADE_MS);
   });
 
   const closeAndFocus = $(() => {
     if (!open.value || closing.value) return;
-    const reduced =
-      !isBrowser ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.dataset.motion === "reduced";
-    if (reduced) {
+    if (prefersReducedMotion()) {
       open.value = false;
       note.value = "";
       triggerRef.value?.focus();
@@ -143,7 +110,7 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
       open.value = false;
       note.value = "";
       triggerRef.value?.focus();
-    }, 130);
+    }, FADE_MS);
   });
 
   useOnDocument(
@@ -172,15 +139,13 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
   );
 
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track, cleanup }) => {
+  useVisibleTask$(({ cleanup }) => {
     cleanup(() => {
       if (closeTimer.value !== null) {
         window.clearTimeout(closeTimer.value);
         closeTimer.value = null;
       }
     });
-    if (!track(() => open.value)) return;
-    panelRef.value?.focus();
   });
 
   const setPresence = $((presence: PresenceStatus) => {
@@ -242,9 +207,7 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
         }}
         class={cx(
           "flex w-full min-w-0 items-center gap-2.5 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-          open.value
-            ? "bg-[var(--surface-2)]"
-            : "hover:bg-[var(--surface-2)]",
+          open.value ? "bg-[var(--surface-2)]" : "hover:bg-[var(--surface-2)]",
         )}
       >
         <Avatar
@@ -273,151 +236,22 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
       </button>
 
       {open.value && (
-        <div
-          ref={panelRef}
-          role="menu"
-          aria-label="Profile and account"
-          tabIndex={-1}
-          class={cx(
-            "ui-pop-in z-[65] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] focus:outline-none",
-            closing.value && "ui-fade-out",
-            props.drawer
-              ? "fixed inset-x-3 bottom-3 w-auto pb-[env(safe-area-inset-bottom)]"
-              : "absolute bottom-[calc(100%+10px)] left-[-4px] w-[250px] max-w-[calc(100vw-24px)]",
-          )}
-        >
-          <div class="flex items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-0)] px-3.5 py-3">
-            <Avatar
-              name={displayName}
-              tone={props.currentUser.tone ?? "accent"}
-              size={36}
-              presence={avatarPresence(profile.presence)}
-              presenceRing="ring-[var(--surface-0)]"
-            />
-            <div class="min-w-0">
-              <div class="truncate text-[13px] font-semibold leading-tight text-[var(--text-primary)]">
-                {displayName}
-              </div>
-              <div class="mt-0.5 truncate font-mono text-[11px] text-[var(--text-secondary)]">
-                @{handle}
-              </div>
-              {profile.statusNote ? (
-                <div class="mt-0.5 truncate text-[11px] text-[var(--text-tertiary)]">
-                  {profile.statusNote}
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div class="border-b border-[var(--border-subtle)] px-3 py-2.5">
-            <div class="px-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">Status</div>
-            <div role="group" aria-label="Presence" class="mt-1.5 grid grid-cols-2 gap-1">
-              {PRESENCE_OPTIONS.map((option) => {
-                const active = profile.presence === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    title={option.hint}
-                    onClick$={() => setPresence(option.id)}
-                    class={cx(
-                      "inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 text-left text-[11.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                      active
-                        ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                        : "border-[var(--border-subtle)] bg-[var(--surface-0)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      class={cx("size-1.5 shrink-0 rounded-full", presenceDot[option.id])}
-                    />
-                    <span class="truncate">{option.label}</span>
-                    {active ? (
-                      <Icon name="check" size={10} strokeWidth={2.5} class="ml-auto shrink-0" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-0.5 p-1.5">
-            {ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                onClick$={() => openSection(item.section ?? "account")}
-                class={cx(
-                  menuItem,
-                  "text-[var(--text-primary)] hover:bg-[var(--surface-2)]",
-                )}
-              >
-                <Icon name={item.icon} size={14} class="shrink-0 text-[var(--text-tertiary)]" />
-                <span class="flex-1 truncate">{item.label}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              role="menuitem"
-              title="Switch workspace or account"
-              onClick$={() => mockSwitch()}
-              class={cx(menuItem, "text-[var(--text-primary)] hover:bg-[var(--surface-2)]")}
-            >
-              <Icon name="users" size={14} class="shrink-0 text-[var(--text-tertiary)]" />
-              <span class="flex-1 truncate">Switch workspace or account</span>
-              <span class="shrink-0 rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--text-tertiary)]">
-                mock
-              </span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick$={() => copyHandle()}
-              class={cx(menuItem, "text-[var(--text-primary)] hover:bg-[var(--surface-2)]")}
-            >
-              <Icon name="copy" size={14} class="shrink-0 text-[var(--text-tertiary)]" />
-              <span class="flex-1 truncate">Copy handle</span>
-              <span class="shrink-0 font-mono text-[10.5px] text-[var(--text-tertiary)]">
-                @{handle}
-              </span>
-            </button>
-          </div>
-
-          {note.value ? (
-            <p
-              role="status"
-              aria-live="polite"
-              class={cx(
-                "m-0 border-t border-[var(--border-subtle)] px-3.5 py-2 text-[11px] leading-snug",
-                noteTone.value === "ok"
-                  ? "text-[var(--success)]"
-                  : noteTone.value === "error"
-                    ? "text-[var(--danger)]"
-                    : "text-[var(--text-secondary)]",
-              )}
-            >
-              {note.value}
-            </p>
-          ) : null}
-
-          <div class="border-t border-[var(--border-subtle)] p-1.5">
-            <button
-              type="button"
-              role="menuitem"
-              onClick$={() => signOut()}
-              class={cx(
-                menuItem,
-                "text-[var(--danger)] hover:bg-[var(--danger-soft)]",
-              )}
-            >
-              <Icon name="log-out" size={14} class="shrink-0" />
-              <span class="flex-1 truncate">Sign out</span>
-            </button>
-          </div>
-        </div>
+        <ProfileMenuPanel
+          drawer={props.drawer}
+          closing={closing.value}
+          displayName={displayName}
+          handle={handle}
+          statusNote={profile.statusNote}
+          presence={profile.presence}
+          tone={props.currentUser.tone}
+          note={note.value}
+          noteTone={noteTone.value}
+          onSetPresence$={setPresence}
+          onOpenSection$={openSection}
+          onMockSwitch$={mockSwitch}
+          onCopyHandle$={copyHandle}
+          onSignOut$={signOut}
+        />
       )}
     </div>
   );

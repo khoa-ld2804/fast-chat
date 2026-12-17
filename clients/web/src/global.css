@@ -206,6 +206,9 @@ html[data-density="roomy"] {
 
 .msg-vrow {
   display: flow-root;
+  /* Rows are virtualized and measured by ResizeObserver: layout containment
+     isolates each row without clipping or changing its measured height. */
+  contain: layout style;
 }
 
 .msg-lead {
@@ -652,6 +655,12 @@ html[data-motion="reduced"]::view-transition-new(root) {
 html[data-timestamps="off"] .msg-time,
 html[data-timestamps="off"] .msg-group-time {
   display: none;
+}
+
+/* Off-screen thread replies skip layout/paint until scrolled near. */
+.thread-reply {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
 }
 
 /* ------------------------------------------------------------------ */

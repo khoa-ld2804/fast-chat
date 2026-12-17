@@ -1,54 +1,69 @@
 # 02 — API, Auth, Realtime
 
+Auth flows, threat model, MFA/passkeys/OIDC/step-up details: `docs/12-auth-and-security.md`.
+Limits and error reasons: `docs/10-limits-and-errors.md`. Schemas: `proto/chat/v1/chat.proto`,
+`proto/chat/v1/events.proto`.
+
 ## 1. Transport split
 
 | Traffic | Transport | Notes |
 |---|---|---|
-| OAuth login exchange, health, static | HTTPS/JSON (auth only) | cold path; no session cookies |
-| Commands (send/edit/delete/room ops/reads/uploads/push tokens) | gRPC/ConnectRPC, HTTP/2, persistent channel | protobuf; `authorization: Bearer <opaque>` metadata |
-| Events: fan-out, presence, recovery hints | Centrifugo WSS, protobuf | read-only channels; auth via gRPC connect proxy |
-| Uploads/downloads | HTTPS presigned S3 / CDN | never through core or Centrifugo |
-| Core → Centrifugo publish | local gRPC/HTTP API over loopback/Unix | not client-facing |
+| Auth RPCs + all commands/reads/uploads/push tokens | ConnectRPC over HTTP/2, persistent channel, protobuf binary | one channel per client; protocols Connect (browser `connect-web`), gRPC (`tonic`, `grpc-swift 2`), gRPC-Web; `authorization: Bearer <opaque>` metadata |
+| Realtime events | `RealtimeService.Subscribe` server-streaming RPC on the same HTTP/2 channel | protobuf frames: `StreamReady`, `RoomEvent`, `TypingEvent`, `UserEvent`, `PresenceEvent`, `Heartbeat`; read-only (clients never publish events) |
+| OIDC redirect handshake | HTTPS browser redirects (`GET /auth/oidc/{provider}/start`, `/callback`) | system browser; PKCE + state cookie + nonce + one-time `cta_` code exchanged via `AuthService.ExchangeAuthCode` |
+| Uploads/downloads | HTTPS presigned S3 API (RustFS dev / S3 prod) / CDN | never through core |
+| Email links | HTTPS SPA routes `/verify-email#token=...`, `/reset-password#token=...` | token in fragment; client calls Connect RPC |
 
-"gRPC instead of HTTP" = replacing REST/JSON endpoints with typed HTTP/2 RPCs; HTTP/2 framing remains underneath.
+"gRPC instead of HTTP" = typed HTTP/2 RPCs; HTTP/2 framing remains underneath. No WebSocket layer,
+no external realtime server or WebSocket gateway. Server-streaming `Subscribe` uses standard Connect/
+gRPC streaming semantics supported by `connect-web` (HTTP/2 or HTTP/1.1 chunked via Connect protocol).
 
-## 2. HTTP auth endpoints (only pre-session surface)
+## 2. HTTP surface (non-RPC)
 
-- `POST /auth/oauth/exchange`
-  - Request JSON: `{ "provider": "github|google|...", "code": "...", "code_verifier": "...", "redirect_uri": "..." }`
-  - Validates via `AuthProvider`; upserts user + identity; creates device session.
-  - Response 200 JSON: `{ "token": "ct1_<43 chars>", "expires_at": "<RFC3339>", "user": {id, handle, display_name, avatar_url, team?} }`
-  - Errors: `{ "code": "invalid_grant|provider_unavailable|...", "message": "..." }` with 400/401/503.
-- `GET /healthz`, `GET /readyz` (ready = WAL open, metadata reachable, publisher reachable/deg), `GET /metrics` (Prometheus; internal only).
-- Optional dev only: `POST /auth/dev/login {handle}` disabled unless `CHAT_DEV_MODE=1`.
-- OAuth start URL: client constructs authorize URL with PKCE; `/auth/oauth/start?provider=` optional redirector for web.
-- No refresh endpoint over HTTP required: refresh is an authenticated gRPC call (below). ("Handshake at login only" preserved.)
+- `GET /auth/oidc/{provider}/start?intent=login|link&redirect_uri=<allowlisted>`
+  - `redirect_uri` is the post-auth app destination (web: same-origin allowlisted path, default `/auth/callback`; native: loopback only); the IdP callback is always `{APP_PUBLIC_URL}/auth/oidc/{provider}/callback`.
+  - Generates state + nonce + PKCE S256 verifier, stores ceremony in Kvrocks (10 min TTL), sets HttpOnly `SameSite=Lax; Secure` cookie `chat_oidc_state` (Path=/auth/oidc, 10 min), 302 to IdP authorize URL.
+  - Link intent: requires `BeginOidcLink` (authenticated + step-up) which returns this `start_url` with a bound one-time `link_ticket`.
+  - Unknown/disabled provider → generic 404/redirect error; no provider list leak beyond `ListOidcProviders`.
+- `GET /auth/oidc/{provider}/callback?code=...&state=...&error=...`
+  - Verifies cookie state == query state, consumes ceremony once, exchanges code at token endpoint with PKCE verifier, validates ID token (iss/aud/exp/nonce/signature), resolves/creates user + identity, issues one-time auth code `cta_...` (60 s, hash in Kvrocks), 302 to `redirect_uri#code=cta_...` (web) or loopback `?code=cta_...` (native). Errors redirect with generic `#error=oidc_failed` (no account existence details).
+- `GET /healthz` (200 alive), `GET /readyz` (503 until WAL open/replayed, Postgres+ParadeDB, Kvrocks, S3 reachable, per docs/03 §7), `GET /metrics` (Prometheus, internal only, not proxied) on admin listener `:9100`; `/healthz` also on `:9000` for proxy checks? No: liveness/readiness live on `:9100`; compose healthchecks target `core:9100`.
+- No JSON session/auth API, no dev login endpoint. Dev/test auth uses real flows against Mailpit + fake OIDC IdP (docs/09).
+- No session cookies. Only the short-lived OIDC state cookie exists (handshake CSRF defense; cleared at callback).
 
 ## 3. Opaque session tokens
 
 - Format: `ct1_` + base64url-no-padding(32 random bytes) → 47 chars. Prefix allows future rotation/versioning and secret scanning.
-- Storage: `sessions.token_hash = SHA-256(token)` binary; never store raw token. Session record: `id, user_id, device_id, token_hash, created_at, expires_at, last_used_at, revoked_at, user_agent, ip`.
-- Cache: sharded map `[32]byte → *Session`; loaded at startup from store (non-revoked, unexpired). Lookups take RLock per shard; `last_used_at` updated in memory and flushed asynchronously (e.g., every 60s or on shutdown).
-- Issue: HTTPS auth exchange only. TTL default 30 days sliding; rotation via `RefreshSession`.
-- `SessionService.RefreshSession`: authenticated with current token; returns new token + new `expires_at`; old token remains valid for a grace window (default 60s) for in-flight calls/reconnects, then revoked. Store both hashes atomically (new insert + old `superseded_at`).
-- `SessionService.Logout`: revokes current session immediately (memory + store). Optional `LogoutAll`.
-- Max active sessions per user (default 10): oldest by `last_used_at` revoked on new login.
-- Validation failure → Connect `UNAUTHENTICATED` with error info `session_expired|session_revoked|invalid_token`. Clients clear local token only on `session_revoked|invalid_token`, not on network error.
-- Transport: gRPC metadata `authorization: Bearer ct1_...` on every call. HPACK indexes the repeated header after first use; wire cost amortizes to ~1–2 bytes.
-- Centrifugo: token passed once at WS connect in SDK connection `data` (JSON `{"token":"ct1_..."}`); passed to core `Connect` proxy as data; core validates from same session map. Reconnect = new proxy `Connect` call. No JWT, no signing keys.
-- Threat notes: TLS mandatory; token never logged (redact `authorization`, data fields); `allowed_origins` set on Centrifugo and Origin checked in proxy; bind sessions to device_id supplied by client? device_id is client-generated random UUID stored client-side, returned at login; sessions listed/revocable per device.
+- Storage: `sessions.token_hash = SHA-256(token)` binary; never store raw token. Session record: `id, user_id, device_id, device_name, token_hash, auth_method, mfa_verified, step_up_at, created_at, expires_at, last_used_at, revoked_at, superseded_at, user_agent, ip`.
+- Cache: Kvrocks `chat:sess:tok:<sha256hex>` (TTL = session expiry, max 30 d) + in-process hot LRU; read-through Postgres on miss, write-through on create/refresh/step-up/revoke; revocation tombstone `chat:sess:rev:<id>`; `last_used_at` updated in memory and flushed async (e.g. every 60 s or on shutdown).
+- Issue: auth flow only (`LoginEmail`, `CompleteMfa`, `FinishPasskeyAssertion`, `ExchangeAuthCode`) — returns `SessionGrant{token, session_id, expires_at, user, auth_method, mfa_verified, email_verified, step_up_expires_at}`.
+- TTL: default 30 days sliding via `SessionService.RefreshSession`; absolute cap 90 days from `created_at`; max 10 active sessions/user (11th login revokes oldest by `last_used_at`).
+- `RefreshSession` (authenticated): returns new token + new `expires_at`; old token valid for 60 s grace (`superseded_at`) for in-flight calls/reconnects, then revoked. New hash insert + old supersede are atomic in Postgres and mirrored in Kvrocks.
+- `Logout` revokes current session immediately (Postgres → Kvrocks delete/tombstone → hub ends that session's streams via `UserEvent{SESSION_REVOKED}` / `aborted/session_revoked`). `LogoutAll` revokes all sessions; other devices receive `SESSION_REVOKED`. `ListSessions` lists active sessions (device, method, last used, current); `RevokeSession` revokes one owned session.
+- Validation failure → Connect `UNAUTHENTICATED` with error info `session_expired|session_revoked|invalid_token`. Clients clear local token only on `invalid_token|session_revoked`, not on network error; expired → refresh once, then logout.
+- Transport: gRPC metadata `authorization: Bearer ct1_...` on every call **and** on `Subscribe`. HPACK indexes the repeated header after first use (~1–2 bytes). Stream validates at open; hub revalidates on session events/periodically.
+- No JWT, no signing keys, no ID token accepted as credential.
+- Threat notes: TLS mandatory; token never logged (redact `authorization`, cookies, query params); CORS allowlist + Origin checks; tokens per device; sessions listed/revocable. Details docs/12.
 
-## 4. RPC surface (see `proto/chat/v1/chat.proto` for exact fields)
+## 4. RPC surface (see proto for exact fields)
 
-Package `chat.v1`. All services served through ConnectRPC handler on the core (supports Connect, gRPC, gRPC-Web protocols). Browser uses Connect protocol via `connect-web`; Rust `tonic` uses gRPC; Swift `grpc-swift 2` gRPC or `connect-swift` Connect protocol.
+Package `chat.v1`. All services served through the ConnectRPC handler on the core. Browser uses Connect protocol via `connect-web`; Rust `tonic` uses gRPC; Swift `grpc-swift 2` gRPC or `connect-swift`.
+
+`AuthService` (details docs/12)
+- Public: `RegisterEmail({email, password, handle, display_name?}) → {}` (always empty; sends verification email if new); `LoginEmail({email, password, device_id, device_name?}) → AuthResult` (`SessionGrant` or `MfaChallenge`); `VerifyEmail({token}) → {}`; `ResendVerificationEmail({email}) → {}` (always empty); `RequestPasswordReset({email}) → {}` (always empty); `ResetPassword({token, new_password}) → {}` (revokes all sessions); `BeginPasskeyAssertion({purpose: LOGIN, device_id, device_name?}) → {ceremony_id, public_key_options_json, expires_at}`; `FinishPasskeyAssertion({ceremony_id, credential_json}) → PasskeyAssertionResult`; `ListOidcProviders({}) → {providers[]}`; `ExchangeAuthCode({code, device_id, device_name?}) → AuthResult`.
+- Authenticated: `ChangePassword({current_password, new_password}) → {}` (step-up); `BeginPasskeyRegistration({name?})` / `FinishPasskeyRegistration({ceremony_id, credential_json, name?})` (step-up); `BeginPasskeyAssertion({purpose: STEP_UP})` / `FinishPasskeyAssertion` (step-up); `ListPasskeys({}) → {passkeys[]}`; `DeletePasskey({passkey_id}) → {}` (step-up; cannot remove last auth method); `BeginOidcLink({provider_id}) → {start_url}` (step-up); `UnlinkOidcIdentity({provider_id}) → {}` (step-up); `ListIdentities({}) → {identities[]}`; `CompleteMfa({challenge_token, method: TOTP|RECOVERY_CODE, code}) → AuthResult`; `GetMfaStatus({}) → MfaStatus`; `BeginTotpEnrollment({}) → {ceremony_id, otpauth_uri, secret_base32, expires_at}` (step-up); `ConfirmTotpEnrollment({ceremony_id, code}) → {recovery_codes[]}`; `DisableTotp({method, code}) → {}` (step-up); `RegenerateRecoveryCodes({method, code}) → {recovery_codes[]}` (step-up); `StepUp({proof: password|totp|recovery_code}) → {step_up_expires_at}`.
+- Step-up rules: fresh-auth window 5 min (`step_up_expires_at`); sensitive RPCs fail `failed_precondition/step_up_required` with `ErrorInfo{field, step_up_max_age_s:300, action:"reauth"}`. Passkey with UV satisfies MFA; password proof rejected for step-up when TOTP is enabled.
 
 `SessionService`
-- `GetMe({}) → User` (`User.team` is optional display metadata synced from identity/workspace directory; drives Teams message layout, not a room kind; no new RPCs)
+- `GetMe({}) → User` (`User.email`, `email_verified`, `mfa_enabled` are own-profile only; `User.team` optional display metadata; existing RPC shape kept)
 - `RefreshSession({}) → {token, expires_at}`
 - `Logout({}) → {}`
+- `LogoutAll({}) → {}` (kept compatible; no step-up required)
+- `ListSessions({}) → {sessions[]}` (`SessionInfo{id, device_id, device_name, user_agent, auth_method, mfa_verified, created_at, last_used_at, expires_at, current}`)
+- `RevokeSession({session_id}) → {}` (owned sessions only; unknown/not owned → `not_found/session_not_found`)
 
 `RoomService`
-- `CreateRoom({kind, name?, member_ids[]}) → Room` (kind GROUP/DIRECT/FORUM/DOCUMENT; direct rooms dedupe by member pair; FORUM requires name; DOCUMENT creates a `documents` row at revision 1, title/body empty, updated_by = creator; idempotent via `client_request_id`)
+- `CreateRoom({kind, name?, topic?, member_ids[], client_request_id?}) → Room` (kind GROUP/DIRECT/FORUM/DOCUMENT; direct rooms dedupe by member pair; FORUM requires name; DOCUMENT creates a `documents` row at revision 1, title/body empty, updated_by = creator; idempotent via `client_request_id`)
 - `ListRooms({cursor?, page_size}) → {rooms[], read_states[], cursor?}` (ordered by last activity desc; includes `last_seq`, unread count)
 - `GetRoom({room_id}) → Room`
 - `JoinRoom({room_id}) → RoomMember` (public rooms; private/direct via invite/membership rule)
@@ -57,11 +72,11 @@ Package `chat.v1`. All services served through ConnectRPC handler on the core (s
 - `GetReadStates({room_ids[]}) → {read_states[]}`
 
 `MessageService`
-- `SendMessage({room_id, client_message_id, kind, text?, attachment_ids[], sticker_id?, reply_to_message_id?}) → Message` (kind TEXT/IMAGE/FILE/AUDIO/STICKER; SYSTEM server-only; proposed sticker fields not yet in `chat.proto`: STICKER requires `sticker_id` referencing a visible non-deleted built-in/workspace/personal sticker and empty text/attachments; sticker validation happens before room_seq like attachment binding; Message carries `sticker_id` + resolved sticker snapshot `{sticker_id, shortcode, content_type, url, width, height, duration_ms, alt_text}` so rendering/history survives pack edits/deletes; replies/reactions/threads/delete/idempotency behave like any other message)
+- `SendMessage({room_id, client_message_id, kind, text?, attachment_ids[], sticker_id?, reply_to_message_id?}) → Message` (kind TEXT/IMAGE/FILE/AUDIO/STICKER; SYSTEM server-only; STICKER requires `sticker_id` referencing a visible non-deleted built-in/workspace/personal sticker and empty text/attachments; sticker validation before room_seq like attachment binding; Message carries `sticker_id` + resolved sticker snapshot so rendering/history survives pack edits/deletes; replies/reactions/threads/delete/idempotency behave like any other message)
 - `EditMessage({message_id, text}) → Message` (sender only; creates new room_seq event; sticker messages are not editable — `failed_precondition/not_editable`)
 - `DeleteMessage({message_id}) → {}` (sender or room admin; tombstone, creates room_seq event)
 - Reactions (docs/04 §1.5/§1.9; reaction RPCs referenced by the client spec are not yet in `chat.proto` — proposed toggle RPC `{target_type: MESSAGE|FORUM_POST|FORUM_COMMENT, target_id, emoji | custom_emoji_id}` → `{reactions[], mine}` + matching room event, semantics unchanged): reaction key is a Unicode emoji string or a workspace `custom_emoji_id`; custom emoji must belong to caller's workspace; deleted/missing custom emoji reactions render literal `:shortcode:` fallback.
-- `GetHistory({room_id, after_seq?, before_seq?, limit}) → {messages[], has_more, first_seq?, last_seq?}` (ascending; after_seq exclusive lower bound; before_seq exclusive upper bound; limit default 50 max 200; GROUP/DIRECT rooms only)
+- `GetHistory({room_id, after_seq?, before_seq?, limit}) → {messages[], has_more, first_seq, last_seq}` (ascending; after_seq exclusive lower bound; before_seq exclusive upper bound; limit default 50 max 200; GROUP/DIRECT rooms only)
 
 `ForumService` (FORUM rooms only; message RPCs reject FORUM rooms and forum RPCs reject non-FORUM rooms with `failed_precondition/room_kind_mismatch`)
 - `ListForumPosts({room_id, sort: TOP|NEW, cursor?, limit}) → {posts[], next_cursor?}` (sort UNSPECIFIED = TOP = score desc, newest tiebreak; NEW = newest first; limit default/max 50; cursor opaque; `my_vote` computed per caller)
@@ -76,7 +91,7 @@ Package `chat.v1`. All services served through ConnectRPC handler on the core (s
 - `GetDocument({room_id}) → {document}` (room members only; returns `Document{room_id, title, body_markdown, revision, updated_by, updated_at, created_at}`; non-member/nonexistent → `not_found/room_not_found`)
 - `UpdateDocument({room_id, base_revision, title, body_markdown}) → {document}` (explicit save; room owner/admin/member with write permission; validates title/body limits; optimistic concurrency: requires `base_revision == current revision`, increments `revision` by 1, sets `updated_by/updated_at`, consumes one `room_seq` and emits `DOCUMENT_UPDATED`; stale base → `failed_precondition/conflict` with `ErrorInfo{field:"base_revision", current_revision: latest, retryable:false}`, nothing changes and the client keeps its draft; no writes for non-members (`not_found/room_not_found`) or read-only/viewer roles (`permission_denied/not_allowed`); no anonymous edits. Idempotency: a retry of an already-applied save (same caller, `revision == base_revision + 1`, identical title/body) returns the current document without a second event; otherwise repeated base is rejected as conflict.)
 
-`AttachmentService` (proposed `purpose` extension; defaults to ATTACHMENT so existing calls are unchanged)
+`AttachmentService` (`purpose` extension; defaults to ATTACHMENT so existing calls are unchanged)
 - `CreateUpload({filename, content_type, size, room_id?, purpose?}) → {attachment_id, upload_url, method, headers map, expires_at}` (purpose `ATTACHMENT | CUSTOM_EMOJI | STICKER | PACK_ICON`; emoji/sticker/pack-icon purposes must omit `room_id`, validate declared MIME/size per docs/10 §3.10, and reuse the same presigned PUT flow; existing `image/gif` allowlist is reused for GIF sources)
 - `CompleteUpload({attachment_id}) → Attachment` (HEAD + magic-byte sniff; verifies dimensions/animation/size for emoji/sticker purposes; READY attachment is consumed once by `CreateCustomEmoji`/`CreateSticker`/`CreateStickerPack` and expires in 24 h if unused)
 
@@ -94,101 +109,81 @@ Package `chat.v1`. All services served through ConnectRPC handler on the core (s
 - `ConvertGifToSticker({source_attachment_id, target_format: WEBP|GIF, start_ms, end_ms, crop?, max_dimension?, attribution?, license?, client_request_id?}) → {state, result?, job_id?}` (server-side fallback when the client cannot decode/encode animated GIF; source is READY caller-owned `image/gif` attachment; validates trim ≤3 s, output dims ≤512, duration/content type/size; strips metadata; `result{attachment_id, width, height, duration_ms, content_type, size}` is a purpose-STICKER attachment consumed by `CreateSticker` and expires 24 h if unused; sync when bounded, else `state: RUNNING` + `job_id` and `GetStickerConversionJob({job_id}) → {state: RUNNING|SUCCEEDED|FAILED, result?, error?}`; idempotent via `client_request_id`, rate-limited)
 - Moderation/reporting: user reports go through the moderation workflow (report RPC outside this draft proto); workspace owner/admin hide/delete via the `Delete*` RPCs above with an audit entry.
 
-`RealtimeService`
-- `SendTyping({room_id, typing: bool}) → {}` (rate-limited; core publishes to typing channel)
+`RealtimeService` (proto in `events.proto`)
+- `Subscribe(SubscribeRequest{rooms:[{room_id}...]}) returns (stream SubscribeResponse)` — server-streaming; 1–200 distinct rooms, all visible to caller else whole request rejected `not_found/room_not_found`; max 4 concurrent streams/session; first frame `StreamReady{stream_id, room_ids, server_timestamp_ms}`; then multiplexed `oneof event {RoomEvent, TypingEvent, UserEvent, PresenceEvent, Heartbeat}`; no replay buffer (catch-up via reads after ready); per-stream queue 256 events (slow consumer → stream closed `resource_exhausted/slow_consumer`); heartbeat every 20 s idle; client dead after 45 s silence; session revoke ends streams `aborted/session_revoked`.
+- `SendTyping({room_id, typing: bool}) → {}` (rate-limited 1/2 s per session+room; hub fans out `TypingEvent` to room subscribers; returns success no-op within debounce)
+- `GetPresence({room_id}) → {room_id, user_ids[], updated_at_ms}` (room members only; derived from Kvrocks presence TTL; `user_ids` distinct, sorted; empty on cache miss/down)
 
-`PushService`
+`PushService` (post-v1 client milestone)
 - `RegisterPushToken({platform, token, device_id}) → {}`
 - `UnregisterPushToken({token}) → {}`
 
-Every request is single-shot unary; streaming RPCs are not part of v1 (events flow via Centrifugo). This keeps the browser (connect-web) and native clients on the same surface.
+Every request is unary except `RealtimeService.Subscribe` (server-streaming). Clients never publish events; `SendTyping`, `MarkRead`, and mutations are unary RPCs. This keeps browser (`connect-web`) and native clients on one surface.
 
 ## 5. Errors, deadlines, retries
 
-- Transport errors are Connect codes (`invalid_argument`, `unauthenticated`, `permission_denied`, `not_found`, `already_exists`, `resource_exhausted`, `failed_precondition`, `aborted`, `unavailable`, `deadline_exceeded`, `internal`).
-- App-level detail: protobuf `ErrorInfo` (own message in `chat.v1`, attached via Connect error details) `{reason enum/string, field?, retryable bool, retry_after_ms?}`. Clients switch on `reason`; logs carry code+reason.
-- Deadlines: commands 2s default (tight), GetHistory 5s, upload init/complete 5s, session 1s. Clients always set a deadline.
-- Retries: only idempotent operations automatically retried: `SendMessage` (idempotency via `client_message_id`), `CreateForumPost`/`CreateForumComment` (via `client_post_id`/`client_comment_id`), `SetForumVote` (declarative absolute value), `DeleteForumPost`/`DeleteForumComment` (already-deleted returns tombstone), `UpdateDocument` (optimistic concurrency; same-payload replay after timeout returns current document, stale base is conflict), `MarkRead`, `JoinRoom` (idempotent), reads; with exponential backoff+jitter on `unavailable`/`deadline_exceeded` until UI timeout. Mutating non-idempotent RPCs require explicit user retry or server idempotency key (`client_request_id` on CreateRoom/Edit/Delete and proposed custom-emoji/sticker-pack/sticker/conversion RPCs; server dedupes per session for 10m).
+- Transport errors are Connect codes (`invalid_argument`, `unauthenticated`, `permission_denied`, `not_found`, `already_exists`, `resource_exhausted`, `failed_precondition`, `aborted`, `unavailable`, `deadline_exceeded`, `internal`, `unimplemented`).
+- App-level detail: protobuf `ErrorInfo` (chat.v1, attached via Connect error details) `{reason, field, retryable, retry_after_ms, limit, current_revision, step_up_max_age_s, provider_id, action}`. Clients switch on `reason`; logs carry code+reason. Auth reasons and mapping: docs/12 §8, docs/10 §4.
+- Deadlines: auth credential RPCs (Argon2) 5s default, other auth RPCs 3s, commands 2s default (tight), GetHistory 5s, upload init/complete 5s, session RPCs 1s. `Subscribe` has no total deadline (long-lived; bounded by heartbeat 20s / client dead 45s); clients always set deadlines on unary calls.
+- Retries: only idempotent operations automatically retried: `SendMessage` (idempotency via `client_message_id`), `CreateForumPost`/`CreateForumComment` (via `client_post_id`/`client_comment_id`), `SetForumVote` (declarative absolute value), `DeleteForumPost`/`DeleteForumComment` (already-deleted returns tombstone), `UpdateDocument` (optimistic concurrency; same-payload replay after timeout returns current document, stale base is conflict), `MarkRead`, `JoinRoom` (idempotent), reads, `ResendVerificationEmail`/`RequestPasswordReset`/`RegisterEmail` (always-empty, rate-limited, retry once with backoff), `Logout`/`LogoutAll`; with exponential backoff+jitter on `unavailable`/`deadline_exceeded` until UI timeout. Not auto-retried: `LoginEmail`, `CompleteMfa`, `ExchangeAuthCode` (single-use; if response lost, restart flow), `Begin*` ceremonies (start a fresh ceremony on retry), `Finish*` (single-use; re-begin), `RefreshSession` (client refreshes only on `unauthenticated/session_expired` or schedule; old token grace 60 s). Other mutating RPCs require explicit user retry or server idempotency key (`client_request_id`; per-session dedupe 10 m).
 - Errors never carry stack traces or secrets.
 
 ## 6. Limits (initial defaults, configurable)
 
 - Text message: ≤ 16 KiB UTF-8 (text body only). Attachments: max 25 MiB per file, max 10 attachments per message, declared size ≤ limit; MIME allowlist; server verifies object HEAD size/type.
-- Writes per session: token bucket 10 msg/s burst 20, 60 room ops/min, typing 1 per 2s per room. Per-IP connection/login throttles at edge.
+- Writes per session: token bucket 10 msg/s burst 20, 60 room ops/min, typing 1 per 2 s per room. Auth limits: docs/10 §3.7 (IP/account/email/reset/ceremony).
 - History limit: default 50, max 200 per page. Membership cap per room (v1 default 500, configurable) and max rooms per user (default 200).
 - Forum: title ≤ 160 Unicode code points; post body ≤ 10,000 bytes UTF-8; comment body ≤ 4,000 bytes UTF-8; 0–5 tags; max depth 8 (`failed_precondition/max_depth_exceeded`; visual indent cap 4); max 2,000 non-deleted comments per post; pages ≤ 50 posts / ≤ 100 comments; one vote per user per target (`UP`/`DOWN`/`NONE`, score = upvotes − downvotes). Full table: docs/10 §3.5.
-- Document: title ≤ 160 Unicode code points; `body_markdown` ≤ 100,000 bytes UTF-8; revision int64 monotonic starting 1; no embedded binary attachments v1 (images/links via URL only); render through §1.7 safe Markdown pipeline. Full table: docs/10 §3.9.
-- Custom emoji & stickers (proposed): shortcode `[a-z0-9_]{2,32}` unique per workspace (emoji) or pack (sticker); custom emoji PNG/WebP/GIF, square ≤128×128, ≤256 KiB, ≤500 per workspace; sticker PNG/WebP/GIF/APNG, ≤512×512, ≤2 MiB, animated ≤3 s, ≤200 stickers per pack, ≤100 workspace packs / ≤20 personal packs; GIF conversion trims ≤3 s. Full table: docs/10 §3.10.
-- Centrifugo `client.rate_limit` configured tight for its command endpoints; clients never send publish commands (disabled).
+- Document: title ≤ 160 Unicode code points; `body_markdown` ≤ 100,000 bytes UTF-8; revision int64 monotonic starting 1; no embedded binary attachments v1 (images/links via URL only); render through docs/04 §1.7 safe Markdown pipeline. Full table: docs/10 §3.9.
+- Custom emoji & stickers: shortcode `[a-z0-9_]{2,32}` unique per workspace (emoji) or pack (sticker); custom emoji PNG/WebP/GIF, square ≤128×128, ≤256 KiB, ≤500 per workspace; sticker PNG/WebP/GIF/APNG, ≤512×512, ≤2 MiB, animated ≤3 s, ≤200 stickers per pack, ≤100 workspace packs / ≤20 personal packs; GIF conversion trims ≤3 s. Full table: docs/10 §3.10.
+- Auth/session/realtime limits: docs/10 §3.1, §3.6, §3.7 (password 12–128 bytes, TOTP ±1 step/30 s, 5 attempts, 10 recovery codes, 10 passkeys, ceremonies 5–10 min, sessions 30 d sliding/90 d absolute/10 per user, streams 4 per session, queue 256).
 
-## 7. Centrifugo configuration (v6.10.x)
+## 7. Realtime transport & subscription
 
-Reference config (values configurable; exact key layout follows the pinned Centrifugo version):
+- `RealtimeService.Subscribe` is a Connect/gRPC server-streaming RPC over the client's single HTTP/2 channel (multiplexed with unary RPCs; no separate WebSocket).
+- Auth: `authorization: Bearer ct1_...` metadata validated at stream open; `UNAUTHENTICATED` rejects before stream starts. Origin check for browser clients (CORS allowlist). Each session max 4 concurrent streams.
+- Open sequence: validate request rooms (1–200, distinct, member of every one else whole request `not_found/room_not_found`); register in hub; Kvrocks presence write; send `StreamReady` first; hub starts forwarding subscribed `RoomEvent` + `TypingEvent` for those rooms + `UserEvent` for the session's user + coalesced `PresenceEvent` (throttled ≤1/s).
+- Fan-out: in-process hub reads committed events from shard publisher queue and enqueues into each matching subscriber's bounded queue (256). Hub never blocks shard commit; slow consumer overflow closes that stream with `resource_exhausted/slow_consumer` (client reconnects + catch-up). Per-event payload ≤ 1 MiB.
+- Heartbeat: `Heartbeat{server_timestamp_ms}` every 20 s idle; client reconnects if 45 s silence. No client ping message needed (HTTP/2 keepalive/TCP handles liveness; unary RPCs reuse channel).
+- Membership changes: `UserEvent{ROOM_MEMBERSHIP_CHANGED}` sent to user's streams; client updates subscriptions (close + reopen `Subscribe` with new room set, or reconnect) and runs catch-up on new rooms. Hub re-checks membership on event delivery when membership cache version changes.
+- Revocation: `Logout`/`LogoutAll`/`RevokeSession`/password reset revoke sessions in Postgres+Kvrocks and hub sends final `UserEvent{SESSION_REVOKED}` then ends stream with `aborted/session_revoked` (best-effort; periodic revalidation catches missed revocations within 60 s).
+- Client reconnect: exponential backoff + jitter; on reopen wait for `StreamReady`, then run catch-up for all visible/cached rooms; never assume events were delivered while disconnected.
 
-- Transports: WebSocket bidirectional (protobuf preferred; JSON permitted for debugging only), optional later HTTP/2 extended connect/SSE fallback; `allowed_origins` = app domains only.
-- Client auth: **JWT auth disabled**; `client.proxy.connect` enabled endpoint `grpc://core:9000` (timeout 1s); `client.proxy.refresh` enabled endpoint `grpc://core:9000`.
-- Core implements `centrifugal.centrifugo.proxy.CentrifugoProxy` service from the pinned Centrifugo `proxy.proto` (see Centrifugo repo internal/proxyproto/proxy.proto):
-  - `Connect(ConnectRequest) → ConnectResponse`: read opaque token from request `data` (JSON or binary-encoded form), validate via session cache, reject invalid with permission denied. Populate: user = user_id, expire_at = session expiry (unix ts), info/meta (display name), server-side subscriptions per user's joined rooms: `room.{room_id}`, `room.{room_id}.typing`, plus `user.{user_id}`. Must validate Origin header when present.
-  - `Refresh(RefreshRequest) → RefreshResponse`: re-validate session; return updated expire_at = session expiry (or reject if revoked/expired). Client SDK stays connected; API token is refreshed separately by client on schedule.
-- Client publish disabled (`publish: false`, no publish proxy); RPC proxy unused; subscribe proxy unused in v1 (server-side subscriptions only). Server API enabled for core publish.
-- Namespaces/channels:
-  - `room`: `room.{room_id}` (ULID/UUID room id). History: `history_size=200`, `history_ttl=5m`, `force_recovery=false` (optional optimization), presence enabled, join/leave disabled (presence API usable), publication payload = protobuf `RoomEvent`.
-  - `room_typing`: channel pattern `room.{room_id}.typing`, no history, no presence, payload = protobuf `TypingEvent`.
-  - `user`: `user.{user_id}` personal channel for cross-device/session events (e.g., `read.updated` from another device, logout notice), no history required, payload = protobuf `UserEvent`.
-- Engine: `memory` v1 single node (history/presence lost on Centrifugo restart — clients tolerate via core GetHistory). Multi-node later: Redis engine.
-- Publishing from core: Centrifugo server HTTP/gRPC API `publish` with `channel`, protobuf `data`; optionally `history_size/ttl` left to namespace defaults. Core batches publishes when multiple events commit together (send batch API if available in pinned server; otherwise serialized local calls).
+## 8. Events and stream frames contract
 
-## 8. Channels and event contract
-
-- `room.{room_id}` carries ordered durable room events. Every publication is a protobuf `RoomEvent`:
-  ```
-  message EventEnvelope? (see events.proto: RoomEvent)
-  RoomEvent {
-    uint32 version = 1;             // schema version, 1
-    string room_id = 2;
-    int64 room_seq = 3;             // monotonic per room, starts at 1; every durable room event consumes a seq
-    EventType type = 4;             // MESSAGE_*, ROOM_UPDATED, FORUM_POST_*, FORUM_COMMENT_*, FORUM_VOTE_UPDATED, DOCUMENT_UPDATED
-    oneof payload {
-      Message message = 10;         // MESSAGE_CREATED / MESSAGE_UPDATED
-      DeletedMessage deleted = 11;  // MESSAGE_DELETED
-      Room room = 12;               // ROOM_UPDATED
-      ForumPost forum_post = 13;    // FORUM_POST_CREATED / _UPDATED / _DELETED (deleted sets deleted_at)
-      ForumComment forum_comment = 14; // FORUM_COMMENT_CREATED / _UPDATED / _DELETED (deleted sets deleted_at)
-      ForumVoteUpdated forum_vote_updated = 15; // FORUM_VOTE_UPDATED
-      Document document = 16;       // DOCUMENT_UPDATED (full snapshot; revision monotonic)
-    }
-    int64 committed_at_ms = 5;
-  }
-  ```
-  - All durable mutations are ordered per room via `room_seq`: new message, edit, delete, room metadata update, and forum post/comment/vote mutations. Reads are not in room channel (sent to `user.{id}` or via GetHistory/ListRooms); v1 broadcasts read updates only to user's personal channel for multi-device sync, not to other members (read receipts UI later).
-  - Forum rooms emit only `FORUM_*` events on `room.{room_id}` (no `MESSAGE_*`): post/comment create/delete and changed votes each consume one `room_seq`; deleted records carry the tombstone proto with `deleted_at` set; a no-op vote (same value) emits nothing. `ForumVoteUpdated {target_type, target_id, post_id, actor_id, value, score, upvotes, downvotes}` carries absolute counters + actor's resulting vote, so clients apply it idempotently in `room_seq` order (stale/duplicate ignored; latest seq wins, no server-side coalescing needed). `my_vote` inside `ForumPost`/`ForumComment` events is `NONE` (not viewer-specific); clients overlay their own vote state. On gap/catch-up in a forum room, refetch visible post pages and loaded comment pages (`ListForumPosts`/`ListForumComments`) and replay buffered events (`GetHistory` is not used for forum rooms).
-  - Forum RPCs (`ListForumPosts`/`ListForumComments` et al.) deliberately omit `after_seq`; catch-up is full-page refresh of the visible slice + per-room `room_seq` buffering. `client_post_id`/`client_comment_id` dedupe returns the original post/comment with its original `room_seq` and emits no second event.
-  - Document rooms emit only `DOCUMENT_UPDATED` events on `room.{room_id}` (no `MESSAGE_*`/`FORUM_*`, no message.created): each successful `UpdateDocument` consumes one `room_seq` and carries the full `Document` snapshot (including new `revision` and `updated_by`), so applying in `room_seq` order is idempotent; stale/duplicate events are ignored by `room_seq`/`revision`. On gap/catch-up in a document room, refetch via `GetDocument(room_id)` and replay buffered events (`GetHistory` is not used).
-  - Spec note (custom emoji/sticker packs; not yet in `events.proto`): pack/emoji/sticker mutations are workspace metadata writes, never room events and never consume `room_seq`; proposed workspace-scoped invalidation events (`CUSTOM_EMOJI_CREATED/UPDATED/DELETED`, `STICKER_PACK_CREATED/UPDATED/DELETED`, `STICKER_CREATED/UPDATED/DELETED`) publish on a workspace channel (or coalesce into a generic refetch hint); clients also refetch packs/emoji on focus/connect. Sticker messages themselves are ordinary `MESSAGE_CREATED`/`MESSAGE_UPDATED`/`MESSAGE_DELETED` room events carrying `Message.kind = STICKER` + sticker snapshot; replies/reactions/threads reuse normal message semantics.
-- `room.{room_id}.typing` carries `TypingEvent {room_id, user_id, typing, sent_at_ms}` — ephemeral, no seq.
-- `user.{user_id}` carries `UserEvent {type: READ_UPDATED | SESSION_REVOKED | ...}` for own-device sync.
-- Payload encoding: protobuf binary; schema versioned; unknown fields ignored (proto3 evolution rules). Centrifugo publication offset/epoch used only by SDK recovery; app ordering uses `room_seq`.
+- `RoomEvent` (`room.{room_id}` semantics replaced by per-room subscription; no channel strings on wire): every durable room mutation is ordered per room by `room_seq` (starts 1, contiguous): new message, edit, delete, room metadata update, forum post/comment/vote mutations, document save. Carries `version`, `room_id`, `room_seq`, `type`, `committed_at_ms`, `oneof payload {Message, DeletedMessage, Room, ForumPost, ForumComment, ForumVoteUpdated, Document}` — exact schema `events.proto`.
+  - Reads are not room events: read updates go to the user's own streams as `UserEvent{READ_STATE_UPDATED}` (multi-device sync, not broadcast to other members; read receipts UI later).
+  - Forum rooms emit only `FORUM_*` events (no `MESSAGE_*`): post/comment create/delete and changed votes each consume one `room_seq`; deleted records carry tombstone proto with `deleted_at` set and content cleared; no-op vote emits nothing. `ForumVoteUpdated` carries absolute counters + actor's resulting vote so events apply idempotently in `room_seq` order; `ForumPost.my_vote`/`ForumComment.my_vote` in events are NONE.
+  - Document rooms emit only `DOCUMENT_UPDATED` (never `MESSAGE_*`/`FORUM_*`): full `Document` snapshot, monotonic `revision`, consumes one `room_seq`; `GetDocument`/`UpdateDocument` are server RPCs, not events.
+  - Room metadata changes (`ROOM_UPDATED`) consume one `room_seq` and update clients' room list.
+- `TypingEvent {room_id, user_id, typing, sent_at_ms}` — ephemeral, no seq, no replay; emitted from `SendTyping` unary (debounced 1/2 s per session+room; never persisted). Client expires typers after 5 s.
+- `UserEvent {version, type, sent_at_ms, oneof payload {ReadState read_state, SessionRevoked session_revoked, RoomMembershipChanged membership_changed}}` — delivered on every stream of the user; `SESSION_REVOKED` also ends streams as above.
+- `PresenceEvent {room_id, user_ids[], updated_at_ms}` — coalesced snapshot of distinct online users for a subscribed room (derived from Kvrocks TTL presence; no seq; no replay). Ephemeral; not a delivery guarantee; `GetPresence` for on-demand snapshot.
+- `StreamReady`, `Heartbeat` — stream control frames (see §7).
+- Payload encoding: protobuf binary; schema versioned (`version=1`); unknown fields ignored (proto3 evolution rules). App ordering uses `room_seq` only; no server offsets/epochs.
 - Client application rules (per room):
   - Maintain `last_seq`.
   - If event.room_seq == last_seq+1 → apply; store.
   - If > last_seq+1 → gap: buffer event, call GetHistory(after_seq=last_seq, limit up to 200) until contiguous; if still gap (too large) fetch pages; then apply buffered. (FORUM rooms: refresh visible forum pages via `ListForumPosts`/`ListForumComments` instead of `GetHistory`, then apply buffered events in `room_seq` order. DOCUMENT rooms: refresh via `GetDocument`, then apply buffered events in `room_seq` order.)
   - If ≤ last_seq → duplicate/stale: ignore, except optimistic reconciliation by client_message_id.
-  - On subscribe success / foreground / reconnect: always schedule catch-up GetHistory(after_seq=last_seq) for visible/cached rooms; if server returns has_more loop pages (bounded) or fetch latest page. (FORUM rooms: refresh visible post/comment pages instead; DOCUMENT rooms: `GetDocument` instead; `GetHistory` is not used for either.)
+  - On `StreamReady`/foreground/reconnect: always schedule catch-up `GetHistory(after_seq=last_seq)` for visible/cached rooms; if `has_more` loop pages (bounded) or fetch latest page. (FORUM rooms: refresh visible post/comment pages instead; DOCUMENT rooms: `GetDocument` instead; `GetHistory` is not used for either.)
   - Persistence of last_seq + messages in local cache; draft/optimistic entries separate table.
-- Centrifugo recovery (`since epoch/offset`) is optional; core history is authoritative and survives Centrifugo restart. Do not rely on Centrifugo history for cross-restart recovery.
+- No server replay buffer/epoch in v1; the core log is authoritative and survives restarts. Events published while disconnected are recovered by catch-up; periodic visible-room sync (60 s) is the safety net when no further events arrive.
 
-## 9. Publish reliability
+## 9. Publish reliability (in-process fan-out)
 
-- Commit first, publish after: WAL commit → ack to writer → enqueue publish. Publish failure (Centrifugo down) is retried with backoff from an in-memory publisher queue (bounded); failures cannot block commits or acks.
-- Publisher queue is not persisted in v1; if the process crashes between commit and publish, subscribers miss the WS event. They still converge: next event creates a seq gap → GetHistory; clients returning to foreground/reconnecting always run catch-up. A subsequent "no further events" case is covered because all clients run catch-up on subscribe/resume, and a periodic sync every N minutes while foregrounded (e.g., 60s for visible room) is a cheap safety net. Document this as at-least-once delivery via history reconciliation, at-most-once publish attempt tolerance.
-- If a durable outbox is needed later, persist publish cursor per shard on commit (outbox column) and a worker publishes committed records from WAL before moving cursor; interface-ready but not required for v1 correctness due to reconciliation.
+- Commit first, publish after: WAL commit → ack to writer → hand event to hub (in-process, bounded channel per subscriber). Fan-out never blocks commits or acks; slow consumers are disconnected, not tolerated unboundedly.
+- Hub publish is best-effort in-memory: if the process crashes between commit and hub enqueue, subscribed clients miss the live event; they still converge via seq gap detection on the next event, catch-up on reconnect/foreground, and periodic 60 s visible-room sync. Document as at-least-once convergence via history reconciliation, at-most-once live publish attempt.
+- If a durable outbox is needed later, persist a publish cursor per shard and have the hub replay committed records from WAL before moving the cursor; not required for v1 correctness.
+- Presence/typing are ephemeral and never guaranteed.
 
 ## 10. Security checklist
 
-- TLS everywhere; HSTS at edge; WSS only.
-- Opaque tokens: ≥256-bit random, hashed at rest, redacted logs; rotation grace 60s; revocation immediate; device/session listing + revoke-all via SessionService (v1 minimal: Logout/LogoutAll).
-- AuthZ per RPC: membership checked server-side (never trust client room/user ids); sender-only edit/delete (or room admin); forum post/comment delete by author or room owner/admin, forum RPCs require FORUM room kind; document RPCs require DOCUMENT room kind, read requires membership, update requires write role (owner/admin/member; viewer read-only), no anonymous edits; attachment ownership/room binding checked on SendMessage.
-- Centrifugo: JWT auth off; connect/refresh proxy only; client publish disallowed; `allowed_origins` enforced; proxy verifies Origin; publish API bound to loopback; server API key/cookie file restricted permissions.
-- Rate limits: edge IP limits, core per-session limits, Centrifugo per-connection limits; message/attachment size caps; body limit at proxy.
-- SQL via parameterized queries only; protobuf decode with size limits; no reflection-based debug endpoints exposed.
-- PII: minimal data (id, handle, display name, avatar URL, optional team label, OAuth subject); deletion flow (account delete) documented later.
+- TLS everywhere; HSTS at edge; HTTP/2 only for API (h1 allowed at proxy for static/web). No session cookies; OIDC state cookie only (HttpOnly, Secure, SameSite=Lax, 10 min).
+- Opaque tokens: ≥256-bit random, hashed at rest (Postgres + Kvrocks keys are SHA-256 hex), redacted logs; refresh rotation grace 60 s; revocation immediate (Postgres + Kvrocks + hub stream termination); session listing/revoke via SessionService.
+- Auth: docs/12 (Argon2id; generic errors/no enumeration; uniform timing; passkey RP/origin/UV/counter checks; OIDC PKCE/state/nonce/iss/aud/exp/JWKS + verified-email linking; TOTP replay prevention/encrypted secret/hashed single-use recovery codes; step-up on sensitive ops; rate limits).
+- AuthZ per RPC: membership checked server-side (never trust client room/user ids); sender-only edit/delete (or room admin); forum post/comment delete by author or room owner/admin, forum RPCs require FORUM room kind; document RPCs require DOCUMENT room kind, read requires membership, update requires write role (owner/admin/member; viewer read-only), no anonymous edits; attachment ownership/room binding checked on SendMessage; `Subscribe` validates every room, `GetPresence`/`SendTyping` require membership.
+- Realtime: no client publish; server-originated frames only; stream queue caps; heartbeat/revalidation; Origin allowlist + CORS for browser Connect calls; auth HTTP endpoints validate state cookie and exact redirect allowlist.
+- Rate limits: edge IP limits (connections/auth HTTP), core per-session buckets in Kvrocks (+ in-process fallback), auth per-IP/per-account/per-email buckets; message/attachment size caps; body limit at proxy; Argon2 concurrency cap.
+- SQL via parameterized queries only; protobuf decode with size limits (1 MiB inline); stream request ≤ 200 rooms; no reflection-based debug endpoints exposed. Secrets only via env/secret manager; dev compose defaults marked dev-only.
+- PII: minimal data (id, handle, display name, avatar URL, optional team label, email, OIDC subject, passkey public keys, encrypted TOTP secret); no message content in logs; auth audit minimal (docs/12 §9); account deletion flow documented later (docs/03 §6, docs/08 §6).

@@ -24,23 +24,41 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 
 ## 3. Limits table (v1 defaults; single `limits` package/config)
 
-### 3.1 Identity / sessions
+### 3.1 Identity, auth, sessions
 | Item | Rule | Boundary | Error on violation |
 |---|---|---|---|
-| handle | 3–32 chars, `[a-z0-9_]+`, reserved list | inclusive | `invalid_argument/invalid_handle` |
+| handle | 3–32 chars, `[a-z0-9_]+`, reserved list; unique | inclusive | `invalid_argument/invalid_handle`; taken → generic register success (no enumeration) |
 | display_name | 1–64 Unicode code points; trimmed; NFC; no C0 controls | inclusive | `invalid_argument/invalid_display_name` |
 | avatar_url | ≤ 2048 bytes; https scheme; valid URL | inclusive | `invalid_argument/invalid_avatar_url` |
 | team | optional display label; ≤ 64 bytes UTF-8; synced from identity/workspace directory (no client write RPC v1) | inclusive | `invalid_argument/invalid_team` (sync boundary only; never rejects auth) |
-| OAuth provider | enum allowlist | — | HTTP 400 `unsupported_provider` |
-| OAuth code | 1–4096 bytes | inclusive | HTTP 400 `invalid_grant` |
-| redirect_uri | must match configured allowlist exactly | exact | HTTP 400 `redirect_uri_mismatch` |
-| auth HTTP body | ≤ 32 KiB | inclusive | HTTP 413 `body_too_large` |
+| email | valid UTF-8; trimmed; lowercased; 3–254 bytes; single `@`, non-empty local/domain, dot in domain; no C0/whitespace; unique case-insensitive | inclusive | `invalid_argument/invalid_email` |
+| password | 12–128 bytes UTF-8; no composition rules; no truncation; NFC; validated before Argon2id; breached-password check post-v1 (open question) | inclusive | `invalid_argument/invalid_password` (limit=128) |
+| password hashing | Argon2id `t=3, m=64 MiB, p=2, keyLen=32`, salt 16 random bytes; PHC string stored; rehash on login if params lower | strict | internal; concurrency semaphore excess → `resource_exhausted/overloaded` retryable |
+| register/resend/reset request | always empty success for syntax-valid input (no enumeration); uniform timing | — | syntax errors only |
+| verify email token | 32 random bytes base64url; SHA-256 hash stored; TTL 24 h; single-use; purpose `verify_email` | strict | `invalid_argument/invalid_token` (generic for unknown/expired/used) |
+| password reset token | 32 random bytes; SHA-256 hash stored; TTL 30 min; single-use; one active per user; purpose `reset_password`; reset revokes all sessions, does not bypass TOTP | strict | `invalid_argument/invalid_token` (generic) |
+| login failure backoff | 5 failures / 15 min per account (email hash bucket) → exponential delay 1,2,4,8,16,30 s cap (`retry_after_ms`); IP bucket below | inclusive | `unauthenticated/invalid_credentials` or `resource_exhausted/rate_limited` |
+| unverified email login | valid password + unverified → blocked; also unverified account cannot use password login | — | `failed_precondition/email_not_verified` (`action=verify_email`) |
+| TOTP code | 6 digits; 30 s step; window ±1 (T-1,T,T+1); HMAC-SHA1 RFC 6238/4226; `step > last_used_step` enforced | strict | `invalid_argument/invalid_code` (generic; no step leak) |
+| TOTP enrollment ceremony | 10 min TTL; bound to user+session; ≤5 confirm attempts then destroyed; 160-bit secret encrypted AES-256-GCM | inclusive | `invalid_argument/invalid_code`; expired → `failed_precondition/ceremony_expired` |
+| TOTP challenge / step-up attempts | challenge 5 min TTL, ≤5 failures then invalidated; per-user TOTP attempts 5/5 min; recovery code attempts share bucket | inclusive | `failed_precondition/mfa_challenge_expired`; `resource_exhausted/rate_limited` |
+| recovery codes | 10 per set; 16 base32 chars (10 random bytes, ~80 bits) formatted `XXXX-XXXX-XXXX-XXXX`; stored SHA-256 hashed; single-use atomic; regenerate replaces all; remaining count surfaced in `GetMfaStatus` | count 10 | `invalid_argument/invalid_code`; disabled TOTP → `failed_precondition/mfa_not_enabled` |
+| passkeys/user | max 10; credential_id 1–1024 bytes stored binary; UV required; attestation none; RP ID exact host + origin allowlist (HTTPS; `localhost` dev only) | count 10 | `resource_exhausted/passkey_limit_reached`; duplicate → `already_exists/passkey_exists` |
+| passkey ceremony | 5 min TTL; single-use; ≤5 finish attempts; login discoverable credentials; sign counter regression → cloned warning + reject | strict | `invalid_argument/invalid_token` / `unauthenticated/passkey_counter_invalid` |
+| OIDC ceremony | state/nonce/verifier TTL 10 min; single-use; state cookie HttpOnly `SameSite=Lax` Path=/auth/oidc; redirect_uri exact allowlist; clock skew ±60 s | strict | generic redirect `#error=oidc_failed`; RPC `unauthenticated/invalid_grant` |
+| OIDC auth code (`cta_`) | 32 random bytes; SHA-256 hash in Kvrocks; TTL 60 s; single-use; bound to provider/user | strict | `unauthenticated/invalid_grant` |
 | session token | format `ct1_` + 43 base64url chars (47 total) | strict | `unauthenticated/invalid_token` |
 | device_id | 1–64 bytes `[A-Za-z0-9_-]` | inclusive | `invalid_argument/invalid_device_id` |
+| device_name | optional 0–64 Unicode code points, trimmed, no controls | inclusive | `invalid_argument/invalid_device_name` |
 | token_hash | SHA-256 raw (32 bytes) | strict | internal |
 | active sessions/user | max 10; creating 11th revokes oldest by last_used | — | not an error (rotation) |
-| session TTL | 30 days sliding; refresh grace 60 s for old token | — | expired → `unauthenticated/session_expired` |
+| session TTL | 30 days sliding; absolute cap 90 days; refresh grace 60 s for old token | — | expired → `unauthenticated/session_expired` |
 | refresh when revoked | always rejected | — | `unauthenticated/session_revoked` |
+| step-up window | 5 min (`step_up_max_age_s=300`); required for sensitive RPCs; passkey UV/TOTP/recovery proof; password proof rejected when TOTP enabled | inclusive | `failed_precondition/step_up_required` (`ErrorInfo{step_up_max_age_s:300, action:"reauth"}`) |
+| last auth method | removing/unlinking the only login factor rejected | — | `failed_precondition/last_auth_method` |
+| auth HTTP body | ≤ 32 KiB | inclusive | HTTP 413 `body_too_large` |
+| OIDC provider | id from server config allowlist (enabled only, no enum) | — | HTTP 404/generic error; `ListOidcProviders` hides disabled |
+| OIDC callback code | 1–4096 bytes | inclusive | generic `#error=oidc_failed`; `unauthenticated/invalid_grant` |
 
 ### 3.2 Rooms
 | Item | Rule | Boundary | Error |
@@ -114,14 +132,16 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 ### 3.6 Realtime / streams
 | Item | Rule | Boundary | Error |
 |---|---|---|---|
-| Subscribe room_ids | 1–200 distinct room ids per stream | inclusive | `invalid_argument/invalid_members` / `resource_exhausted/too_many_subscriptions` |
-| Subscribed rooms | user must be member of every requested room at subscribe time; non-member entries skipped? NO: reject whole request with `not_found/room_not_found` (no partial) | — | `not_found/room_not_found` |
+| Subscribe rooms | 1–200 distinct room ids per stream (`rooms[].room_id`) | inclusive | `invalid_argument/invalid_members` / `resource_exhausted/too_many_subscriptions` |
+| Subscribed rooms | user must be member of every requested room at subscribe time; reject whole request with `not_found/room_not_found` (no partial) | — | `not_found/room_not_found` |
 | streams per session | max 4 concurrent Subscribe streams; 5th rejected | inclusive | `resource_exhausted/too_many_streams` |
 | per-stream queue | 256 events; overflow = slow consumer | inclusive | stream closed `resource_exhausted/slow_consumer`; client reconnects + GetHistory |
 | event payload | ≤ 1 MiB; messages sent via stream reference full Message proto (text ≤ 16 KiB + attachment meta) | — | internal if exceeded (bug) |
 | SendTyping | debounce 1 per 2 s per (session, room): within debounce → success no publish; flood beyond session rate limit → | — | `resource_exhausted/rate_limited` |
+| GetPresence | room members only; result derived from Kvrocks presence TTL (expired members removed); unknown/non-member room → `not_found/room_not_found` | — | `not_found/room_not_found` |
+| PresenceEvent | coalesced ≤1/s per room per stream; no seq/replay; dropped under queue pressure like other events | — | — |
 | heartbeat | server event every 20 s idle; client considers stream dead after 45 s silence | — | client reconnects |
-| stream auth | token validated at stream open; session revoked → server ends all its streams (`aborted/session_revoked`) | — | — |
+| stream auth | token validated at stream open; session revoked → server ends all its streams (`aborted/session_revoked`) + `UserEvent{SESSION_REVOKED}`; periodic revalidation ≤60 s; expired refresh → `unauthenticated` | — | `unauthenticated/invalid_token|session_expired|session_revoked` |
 
 ### 3.7 Rate limits
 | Scope | Limit | Error |
@@ -136,8 +156,19 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | Room ops (create/join/leave/read) per session | 60/min burst 20 | same |
 | SendTyping per (session, room) | debounce 2 s; per session 30/min | same |
 | MarkRead per (session, room) | 5/s coalesced client-side; server bucket 10/s burst 20 | same |
-| Centrifugo-free WS/stream connects per IP at edge | 30/min burst 10 (before TLS handshake limit) | HTTP 429 |
-| Login attempts per IP | 10/min burst 5 | HTTP 429 |
+| Subscribe stream opens / auth HTTP requests per IP at edge | 30/min burst 10 (before TLS handshake limit) | HTTP 429 |
+| Login attempts per IP | 10/min burst 5 | `resource_exhausted/rate_limited` / HTTP 429 |
+| Login failures per account (email) | 5 / 15 min → exponential delay 1–30 s (`retry_after_ms`) | `resource_exhausted/rate_limited` (generic; does not reveal account existence) |
+| Register per IP | 5/hour burst 2 | `resource_exhausted/rate_limited` |
+| Verify-email resend per email + per IP | 3/hour per hashed email; 10/hour per IP; 60 s cooldown (bucket keyed by hash(email) so existing/unknown behave identically) | `resource_exhausted/rate_limited` (retry_after_ms; same for existing/unknown) |
+| Password reset request per email + per IP | 3/15 min per hashed email; 10/hour per IP (identical for existing/unknown email) | `resource_exhausted/rate_limited` |
+| Password reset / verify token submissions per IP | 10/15 min burst 5 | `resource_exhausted/rate_limited` |
+| TOTP / recovery code attempts per user + per IP | 5/5 min per user; 20/15 min per IP | `resource_exhausted/rate_limited`; invalid code generic |
+| Passkey ceremonies per session + per IP | 20/min burst 5 per session; 30/min burst 10 per IP | `resource_exhausted/rate_limited` |
+| Step-up attempts per session | 5/5 min | `resource_exhausted/rate_limited` |
+| OIDC start/callback per IP | 30/min burst 10 | HTTP 429 / generic error redirect |
+| Argon2id concurrent hashes | `GOMAXPROCS` (min 2) semaphore; queue wait ≤ 2 s | `resource_exhausted/overloaded` (retryable) |
+| Verification/reset email sends | per-user limits above + global SMTP queue cap 1000 | async retry; alert on failure |
 | Rate limit error contract | `RESOURCE_EXHAUSTED`, `ErrorInfo{reason:"rate_limited", retryable:true, retry_after_ms:N}`; header/limit details not leaked beyond retry | — |
 
 ### 3.8 Platform guardrails
@@ -150,6 +181,11 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | WAL disk free | alerts at 80%; reject writes at < 1 GiB free with `resource_exhausted/storage_full`, non-retryable until operator action | never lose acked data |
 | WAL frame size | 1 MiB read/write cap | corrupt/oversize frame → log, stop replay at last valid frame, alert |
 | snapshot size | no hard cap; chunked streaming to disk; tmp+rename atomic | failure keeps previous snapshot |
+| hub per-stream queue | 256 events | overflow → close stream `resource_exhausted/slow_consumer`; writer unaffected |
+| hub streams per session | 4 | excess → `resource_exhausted/too_many_streams` |
+| hub total streams per node | config (e.g., 50k) | excess → `resource_exhausted/overloaded`, retryable |
+| Kvrocks memory | `maxmemory` 512 MiB default, volatile-lru; TTL on every key | eviction safe (cache/ceremonies fail closed); alert on evictions/errors; down → Postgres fallback + in-process limits |
+| auth ceremony rate | bounded per user/IP (above); ceremonies single-use | expired/over-limit → generic errors |
 
 ### 3.9 Documents
 | Item | Rule | Boundary | Error |
@@ -189,19 +225,19 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 
 ## 4. Error contract
 
-- Every RPC error: Connect code + `ErrorInfo{reason, field, retryable, retry_after_ms, limit}` in details. `reason` is the stable machine contract; message text is human copy (not parsed by clients).
+- Every RPC error: Connect code + `ErrorInfo{reason, field, retryable, retry_after_ms, limit, current_revision, step_up_max_age_s, provider_id, action}` in details. `reason` is the stable machine contract; message text is human copy (not parsed by clients).
 - ErrorInfo `limit` (new field in proto) carries the violated limit when applicable so clients can show exact guidance ("max 16 KB").
 - Never include raw SQL/driver errors, stack traces, tokens, message text, internal paths in errors. Map storage errors: constraint violation (expected) → corresponding app error; unknown → `INTERNAL/storage_error` logged with request id.
 - Client retry matrix:
 
 | Code | Auto retry? | Client action |
 |---|---|---|
-| UNAUTHENTICATED | refresh once, then logout | clear token/local cache only on invalid_token/session_revoked; expired → refresh |
-| INVALID_ARGUMENT | never | show field error (inline for composer limits) |
+| UNAUTHENTICATED | refresh once, then logout | clear token/local cache only on `invalid_token`/`session_revoked`; `session_expired` → refresh; `invalid_credentials` → inline generic error; `invalid_grant` → restart OIDC flow; `passkey_counter_invalid` → prompt another method + security notice |
+| INVALID_ARGUMENT | never | show field error (inline for composer/auth limits; `invalid_credentials`/`invalid_code`/`invalid_token` use calm generic copy, never reveal which part was wrong) |
 | PERMISSION_DENIED / NOT_FOUND | never | calm message; remove stale UI item if resource gone |
-| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (message deleted, sticker deleted/not editable, attachment expired, forum target deleted, max depth exceeded, document conflict → keep draft + offer reload latest using `ErrorInfo.current_revision`, conversion failed/cancelled) |
-| ALREADY_EXISTS | never | most likely idempotency key bug; surface generic failure |
-| RESOURCE_EXHAUSTED | only if `retryable` | honor `retry_after_ms`; rate-limit toasts for typing suppressed |
+| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (step_up_required → open step-up modal and resume action; email_not_verified → resend cooldown; last_auth_method; mfa_challenge_expired → restart login; ceremony_expired → restart ceremony; message deleted, sticker deleted/not editable, attachment expired, forum target deleted, max depth exceeded, document conflict → keep draft + offer reload latest using `ErrorInfo.current_revision`, conversion failed/cancelled) |
+| ALREADY_EXISTS | never | passkey_exists/identity_linked_elsewhere → inline explanation; otherwise likely idempotency key bug → generic failure |
+| RESOURCE_EXHAUSTED | only if `retryable` | honor `retry_after_ms`; rate-limit toasts for typing suppressed; auth `rate_limited` shows countdown without account-existence hints; `overloaded` retries with backoff |
 | DEADLINE_EXCEEDED / UNAVAILABLE | yes, idempotent calls, exp backoff+jitter, deadline caps | pending send stays queued; offline banner |
 | ABORTED / CANCELLED | no auto (unless user-initiated retry) | reconnect stream if session_revoked → logout |
 | INTERNAL | limited retry for idempotent send only (once) | error state with retry button |
@@ -209,16 +245,16 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 
 ## 5. Boundary test discipline
 
-- One limits source (`internal/limits` or config defaults exported in a table); validation tests are table-driven from it: for each rule test `min-1` (reject), `min` (accept), `max` (accept), `max+1` (reject), plus missing/zero/negative where meaningful.
+- One limits source (`internal/limits` or config defaults exported in a table); validation tests are table-driven from it: for each rule test `min-1` (reject), `min` (accept), `max` (accept), `max+1` (reject), plus missing/zero/negative where meaningful. Auth limits are tested at boundaries: password 11/12/128/129 bytes, TOTP window T-2/T-1/T/T+1/T+2, recovery code reuse, 10th/11th passkey, 5th/6th failed login/TOTP attempt, session 10/11, 30 d/90 d expiry, 60 s refresh grace, ceremony TTL/attempt exhaustion, OIDC state/nonce replay, token TTL 24 h/30 min/60 s.
 - Byte limits tested with multi-byte UTF-8 exactly at boundary (e.g., 4-byte emoji filling remaining bytes; cutting mid-codepoint rejected as invalid UTF-8).
 - Proto/wire contract tests assert code + reason + ErrorInfo fields for every rejection row above (generated table keeps code/tests in sync).
 - E2E asserts one representative per family (text too long, upload too large, rate limited, history limit, stream queue overflow/slow consumer, forum max depth exceeded / post full, document title/body oversize / stale revision conflict, custom emoji shortcode collision / emoji over 256 KiB, sticker over 2 MiB / >3 s animation, GIF trim >3 s, sticker message send + literal fallback render) — not every field; unit/integration own the full table (docs/09 §6a).
 - Fuzz: request validators, filename sanitizer, history pagination params, WAL frame parser, image/GIF/APNG decoders and conversion params.
-- Property: never panic on any input; no partial DB/WAL mutation on validation failure (wrap multi-step writes in transaction/validate first).
+- Property: never panic on any input; no partial DB/WAL mutation on validation failure (wrap multi-step writes in transaction/validate first); auth side effects (token consume, session revoke, recovery-code use, TOTP step) are atomic and single-use.
 - Idempotency boundary: replay same key within dedupe window returns identical response; after window may re-execute (client UUID makes collision negligible); different payload with same key → `ALREADY_EXISTS`.
 
 ## 6. Client-side mirror rules
 
-- Clients validate the same hard limits locally for instant feedback (composer byte counter for 16 KiB, attachment count/size, filename; forum title 160 code points, post body 10,000-byte / comment body 4,000-byte counters, tag count, reply depth/tombstone state; document title 160 code points, body_markdown 100,000-byte counter, revision conflict state; custom emoji shortcode + ≤128×128/≤256 KiB; sticker shortcode, ≤512×512/≤2 MiB/≤3 s, pack name/description/order, GIF trim ≤3 s) using generated constants shared from `limits` (a JSON exported to TS/Swift/Rust or generated code); server remains authoritative; client rejection messages match server reasons for consistency.
+- Clients validate the same hard limits locally for instant feedback (auth: email format, password 12–128 bytes, handle, TOTP 6 digits, recovery code format, passkey name; composer byte counter for 16 KiB, attachment count/size, filename; forum title 160 code points, post body 10,000-byte / comment body 4,000-byte counters, tag count, reply depth/tombstone state; document title 160 code points, body_markdown 100,000-byte counter, revision conflict state; custom emoji shortcode + ≤128×128/≤256 KiB; sticker shortcode, ≤512×512/≤2 MiB/≤3 s, pack name/description/order, GIF trim ≤3 s) using generated constants shared from `limits` (a JSON exported to TS/Swift/Rust or generated code); server remains authoritative; client rejection messages match server reasons for consistency. Auth UI must not reveal whether an email/handle exists; copy is uniform for success/unknown.
 - Never rely on client validation for security.
-- Error UI: map code/reason → calm copy + action; unknown reason → generic "Something went wrong. Try again."; never show raw codes to users except in diagnostics copy.
+- Error UI: map code/reason → calm copy + action; unknown reason → generic "Something went wrong. Try again."; never show raw codes to users except in diagnostics copy; auth screens keep the entered email/device state, never clear drafts on retryable errors, and announce errors to screen readers (`aria-live`).

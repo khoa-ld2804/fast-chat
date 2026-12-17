@@ -10,16 +10,13 @@ import {
 import { Icon } from "~/components/Icon";
 import { GradientMark } from "~/components/ui/GradientMark";
 import { cx, focusRing } from "~/components/ui/cx";
-import { DOC_PAGES, searchDocs } from "~/lib/docs";
+import { searchDocs } from "~/lib/docs";
 import { useThemeController } from "~/lib/theme";
-import { DocsSearchHighlight } from "./DocsSearchHighlight";
+import { DocsSearchPanel, kbdClass } from "./DocsSearchPanel";
 
 export interface DocsTopbarProps {
   onOpenDrawer$: QRL<() => void>;
 }
-
-const kbdClass =
-  "inline-flex h-5 items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] px-1.5 font-mono text-[10px] leading-none text-[var(--text-tertiary)]";
 
 export const DocsTopbar = component$<DocsTopbarProps>((props) => {
   const headerRef = useSignal<HTMLElement>();
@@ -30,7 +27,6 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
   const { effectiveMode, setMode } = useThemeController();
 
   const results = useComputed$(() => searchDocs(query.value));
-  const hasQuery = query.value.trim().length > 0;
 
   const focusSearchInput = $(() => {
     const isDesktop = window.matchMedia("(min-width: 768px)").matches;
@@ -41,6 +37,10 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
 
   const openSearch = $(() => {
     searchOpen.value = true;
+  });
+
+  const closeSearch = $(() => {
+    searchOpen.value = false;
   });
 
   useVisibleTask$(({ track }) => {
@@ -95,13 +95,6 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
   const activeToggle = "bg-[var(--surface-0)] text-[var(--text-primary)] shadow-[var(--shadow-1)]";
   const idleToggle = "text-[var(--text-tertiary)] hover:text-[var(--text-primary)]";
 
-  const pageHits = results.value.pages;
-  const headingHits = results.value.headings;
-  const hasResults = pageHits.length > 0 || headingHits.length > 0;
-  const totalMatches = results.value.pageTotal + results.value.headingTotal;
-  const truncated =
-    results.value.pageTotal > pageHits.length || results.value.headingTotal > headingHits.length;
-
   return (
     <header
       ref={headerRef}
@@ -135,11 +128,7 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
 
         <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div class="relative hidden md:block">
-            <label
-              class={cx(
-                "flex h-9 w-[196px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] pr-2 pl-3 transition-colors duration-150 focus-within:border-[var(--accent-border)] lg:w-[250px]",
-              )}
-            >
+            <label class="flex h-9 w-[196px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] pr-2 pl-3 transition-colors duration-150 focus-within:border-[var(--accent-border)] lg:w-[250px]">
               <Icon name="search" size={14} class="shrink-0 text-[var(--text-tertiary)]" />
               <input
                 ref={desktopInputRef}
@@ -245,9 +234,7 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
             <button
               type="button"
               aria-label="Close search"
-              onClick$={() => {
-                searchOpen.value = false;
-              }}
+              onClick$={closeSearch}
               class={cx(
                 "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
                 focusRing,
@@ -257,106 +244,7 @@ export const DocsTopbar = component$<DocsTopbarProps>((props) => {
             </button>
           </div>
 
-          <div class="max-h-[min(62dvh,520px)] overflow-y-auto p-2">
-            {!hasQuery ? (
-              <p class="px-3 py-3 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-                Search titles, headings and source paths across {DOC_PAGES.length} pages. Press{" "}
-                <kbd class={kbdClass}>Esc</kbd> to close.
-              </p>
-            ) : !hasResults ? (
-              <div class="px-3 py-4">
-                <p class="text-[13px] leading-snug font-medium text-[var(--text-primary)]">
-                  No pages or headings match “{query.value.trim()}”.
-                </p>
-                <p class="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
-                  Try a shorter term or browse the groups in the sidebar.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div class="flex items-center justify-between gap-3 px-3 pt-1.5 pb-1">
-                  <span class="text-[11px] font-medium text-[var(--text-tertiary)]">
-                    {totalMatches} {totalMatches === 1 ? "match" : "matches"}
-                  </span>
-                  <span class="font-mono text-[10px] text-[var(--text-tertiary)]">
-                    Find in docs
-                  </span>
-                </div>
-
-                {pageHits.length > 0 ? (
-                  <div class="flex flex-col gap-0.5">
-                    <p class="px-3 pt-1.5 pb-1 text-[11px] font-semibold leading-tight text-[var(--text-tertiary)]">
-                      Pages
-                    </p>
-                    {pageHits.map((hit) => (
-                      <a
-                        key={`page:${hit.href}`}
-                        href={hit.href}
-                        onClick$={() => {
-                          searchOpen.value = false;
-                        }}
-                        class={cx(
-                          "flex flex-col gap-0.5 rounded-[var(--radius-xl)] px-3 py-2 hover:bg-[var(--surface-2)]",
-                          focusRing,
-                        )}
-                      >
-                        <span class="flex items-center justify-between gap-2">
-                          <span class="min-w-0 text-[13px] leading-snug font-medium break-words text-[var(--text-primary)]">
-                            <DocsSearchHighlight text={hit.title} query={query.value} />
-                          </span>
-                          <span class="shrink-0 rounded-full border border-[var(--border-subtle)] px-1.5 py-px font-mono text-[9.5px] leading-tight text-[var(--text-tertiary)]">
-                            Page
-                          </span>
-                        </span>
-                        <span class="truncate text-[11.5px] text-[var(--text-tertiary)]">
-                          <DocsSearchHighlight text={hit.context} query={query.value} />
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
-
-                {headingHits.length > 0 ? (
-                  <div class="mt-1 flex flex-col gap-0.5">
-                    <p class="px-3 pt-1.5 pb-1 text-[11px] font-semibold leading-tight text-[var(--text-tertiary)]">
-                      Headings
-                    </p>
-                    {headingHits.map((hit) => (
-                      <a
-                        key={`heading:${hit.href}`}
-                        href={hit.href}
-                        onClick$={() => {
-                          searchOpen.value = false;
-                        }}
-                        class={cx(
-                          "flex flex-col gap-0.5 rounded-[var(--radius-xl)] px-3 py-2 hover:bg-[var(--surface-2)]",
-                          focusRing,
-                        )}
-                      >
-                        <span class="flex items-center justify-between gap-2">
-                          <span class="min-w-0 text-[13px] leading-snug font-medium break-words text-[var(--text-primary)]">
-                            <DocsSearchHighlight text={hit.title} query={query.value} />
-                          </span>
-                          <span class="shrink-0 rounded-full border border-[var(--border-subtle)] px-1.5 py-px font-mono text-[9.5px] leading-tight text-[var(--text-tertiary)]">
-                            Heading
-                          </span>
-                        </span>
-                        <span class="truncate text-[11.5px] text-[var(--text-tertiary)]">
-                          {hit.context}
-                        </span>
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
-
-                {truncated ? (
-                  <p class="px-3 pt-2 pb-1 text-[11px] text-[var(--text-tertiary)]">
-                    Showing the closest matches. Refine the query to narrow results.
-                  </p>
-                ) : null}
-              </>
-            )}
-          </div>
+          <DocsSearchPanel query={query.value} results={results.value} onSelect$={closeSearch} />
         </div>
       ) : null}
     </header>

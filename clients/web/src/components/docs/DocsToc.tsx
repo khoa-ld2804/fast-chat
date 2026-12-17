@@ -1,12 +1,12 @@
-import { component$ } from "@qwik.dev/core";
 import { cx, focusRing } from "~/components/ui/cx";
-import type { DocHeading } from "~/lib/docs-render";
+import type { DocHeading } from "~/lib/docs";
 
 export interface DocsTocProps {
   headings: readonly DocHeading[];
 }
 
-export const DocsToc = component$<DocsTocProps>((props) => {
+/** Static "On this page" TOC; rendered inline (no Qwik component boundary). */
+export function DocsToc(props: DocsTocProps) {
   if (props.headings.length === 0) return null;
 
   return (
@@ -34,4 +34,4 @@ export const DocsToc = component$<DocsTocProps>((props) => {
       </ul>
     </nav>
   );
-});
+}

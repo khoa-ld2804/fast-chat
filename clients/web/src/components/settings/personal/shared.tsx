@@ -134,16 +134,3 @@ export const Feedback = component$<{
     {props.message}
   </p>
 ));
-
-/** Selected state for segmented square controls (not pill containers). */
-export const segButton = cx(
-  "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors duration-150",
-  controlRing,
-);
-export const segState = (active: boolean) =>
-  active
-    ? "bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[var(--shadow-1)]"
-    : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]";
-
-export const segGroup =
-  "inline-flex w-full items-center gap-0.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5";

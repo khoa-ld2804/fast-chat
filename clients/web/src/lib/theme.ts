@@ -34,19 +34,19 @@ export const PALETTES: readonly PaletteOption[] = [
   {
     id: "discord",
     label: "Discord",
-    blurb: "Deep space navy and electric blurple",
+    blurb: "Lifted navy and electric blurple",
     swatches: {
       dark: {
-        background: "#0B0D12",
-        surface: "#1A1E2A",
-        accent: "#5865F2",
-        text: "#F5F7FF",
+        background: "#141821",
+        surface: "#242A39",
+        accent: "#5662F0",
+        text: "#F4F6FC",
       },
       light: {
-        background: "#FFFFFF",
-        surface: "#F4F6FD",
-        accent: "#4B57E8",
-        text: "#10121A",
+        background: "#F1F3F8",
+        surface: "#FCFDFF",
+        accent: "#4653E0",
+        text: "#0E1017",
       },
     },
   },
@@ -56,16 +56,16 @@ export const PALETTES: readonly PaletteOption[] = [
     blurb: "Aubergine sidebar, Slack blue, green, yellow and red",
     swatches: {
       dark: {
-        background: "#1A1D21",
-        surface: "#3F0E40",
+        background: "#202428",
+        surface: "#31363C",
         accent: "#36C5F0",
-        text: "#F8F8F8",
+        text: "#F7F8F9",
       },
       light: {
-        background: "#FFFFFF",
-        surface: "#F8F8F8",
+        background: "#F3F3F3",
+        surface: "#FCFCFC",
         accent: "#611F69",
-        text: "#1D1C1D",
+        text: "#1A1A1C",
       },
     },
   },
@@ -75,35 +75,35 @@ export const PALETTES: readonly PaletteOption[] = [
     blurb: "Measured ink and electric indigo",
     swatches: {
       dark: {
-        background: "#08090A",
-        surface: "#181A1D",
+        background: "#121317",
+        surface: "#22252B",
         accent: "#6E79FF",
-        text: "#F8F9FB",
+        text: "#F4F6FA",
       },
       light: {
-        background: "#FCFCFD",
-        surface: "#F4F5F8",
-        accent: "#4F5BDC",
-        text: "#111318",
+        background: "#F3F4F7",
+        surface: "#FCFCFE",
+        accent: "#4652D9",
+        text: "#0D0F14",
       },
     },
   },
   {
     id: "mono",
     label: "Mono",
-    blurb: "Pure black, pure white, zero hue",
+    blurb: "Toned paper and lifted grays, zero hue",
     swatches: {
       dark: {
-        background: "#050505",
-        surface: "#161616",
-        accent: "#FFFFFF",
-        text: "#FFFFFF",
+        background: "#151515",
+        surface: "#262626",
+        accent: "#F2F2F2",
+        text: "#F5F5F5",
       },
       light: {
-        background: "#FFFFFF",
-        surface: "#F4F4F4",
-        accent: "#000000",
-        text: "#000000",
+        background: "#F2F2F2",
+        surface: "#FBFBFB",
+        accent: "#1F1F1F",
+        text: "#141414",
       },
     },
   },
@@ -128,14 +128,17 @@ export const PALETTE_IDS: readonly PaletteId[] = PALETTES.map(
   (palette) => palette.id,
 );
 
+const THEME_MODES = new Set<string>(["light", "dark", "system"]);
+const PALETTE_ID_SET = new Set<string>(PALETTE_IDS);
+
 /** @internal Exported so QRLs can reference it. */
 export function isThemeMode(value: string | null): value is ThemeMode {
-  return value === "light" || value === "dark" || value === "system";
+  return value !== null && THEME_MODES.has(value);
 }
 
 /** @internal Exported so QRLs can reference it. */
 export function isPaletteId(value: string | null): value is PaletteId {
-  return PALETTE_IDS.some((palette) => palette === value);
+  return value !== null && PALETTE_ID_SET.has(value);
 }
 
 /** @internal Exported so QRLs can reference it. */

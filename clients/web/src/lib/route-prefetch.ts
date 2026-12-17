@@ -7,11 +7,13 @@
  * slow connections. Speculation Rules cover conservative pointerdown prefetch.
  */
 
+import { DOCS_PREFETCH_PATHS } from "./docs/prefetch";
+
 export const SPECULATION_RULES = JSON.stringify({
   prefetch: [{ where: { href_matches: "/*" }, eagerness: "conservative" }],
 });
 
-export const DEFAULT_PREFETCH_PATHS: readonly string[] = ["/", "/docs/"];
+export const DEFAULT_PREFETCH_PATHS: readonly string[] = DOCS_PREFETCH_PATHS;
 
 interface NetworkInformationLike {
   saveData?: boolean;
