@@ -49,7 +49,7 @@ export default component$(() => {
   );
 
   return (
-    <div class="page-enter min-h-screen overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
+    <div class="min-h-screen overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
       <div class="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10 xl:px-14 2xl:px-16">
         <header class="pb-6 sm:pb-8">
           <div class="flex flex-wrap items-center justify-between gap-4">

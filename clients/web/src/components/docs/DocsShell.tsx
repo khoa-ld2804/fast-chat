@@ -96,7 +96,7 @@ export const DocsShell = component$(() => {
   const next = neighbors.value.next;
 
   return (
-    <div class="page-enter min-h-dvh overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
+    <div class="min-h-dvh overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
       <DocsTopbar
         onOpenDrawer$={() => {
           drawerOpen.value = true;

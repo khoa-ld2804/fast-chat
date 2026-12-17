@@ -145,7 +145,7 @@ export const TemplateGallery = component$(() => {
   );
 
   return (
-    <div class="page-enter min-h-dvh overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
+    <div class="min-h-dvh overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
       {/* Top bar */}
       <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--surface-0)]">
         <div class="flex h-14 w-full items-center gap-3 px-4 sm:h-16 sm:gap-5 sm:px-8 lg:px-10 xl:px-14">

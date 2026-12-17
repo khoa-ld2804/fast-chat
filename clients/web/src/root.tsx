@@ -17,6 +17,22 @@ const DESCRIPTION =
   "A calm, precise preview of the Chat workspace — conversations, threads, and the components that carry them.";
 
 /**
+ * Critical canvas colors painted before external CSS arrives so a dark-theme
+ * hard load never flashes the browser's default white canvas. Values mirror
+ * `--surface-0` in styles/palettes.css for every palette/mode; the boot script
+ * sets `.dark` + `data-palette` before body parse, and full CSS takes over once
+ * loaded. No layout or hydration impact (style only, no DOM attributes).
+ */
+const CRITICAL_CANVAS_CSS = [
+  "html{background-color:#0b0d12;color-scheme:dark}",
+  'html[data-palette="slack"].dark{background-color:#1a1d21}',
+  'html[data-palette="linear"].dark{background-color:#08090a}',
+  'html[data-palette="mono"].dark{background-color:#050505}',
+  "html:not(.dark){background-color:#ffffff;color-scheme:light}",
+  'html[data-palette="linear"]:not(.dark){background-color:#fcfcfd}',
+].join("");
+
+/**
  * Default title/description for pages that don't export their own head.
  * Kept in a child so the root component itself stays non-reactive.
  */
@@ -42,6 +58,7 @@ export default component$(() => {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <style dangerouslySetInnerHTML={CRITICAL_CANVAS_CSS} />
         <script dangerouslySetInnerHTML={PREVIEW_BOOT_SCRIPT} />
         <script type="speculationrules" dangerouslySetInnerHTML={SPECULATION_RULES} />
 

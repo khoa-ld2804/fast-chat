@@ -4,7 +4,7 @@ import { Workspace } from "~/components/chat/Workspace";
 
 export default component$(() => {
   return (
-    <div class="page-enter h-dvh w-full overflow-hidden">
+    <div class="h-dvh w-full overflow-hidden">
       <Workspace />
     </div>
   );
