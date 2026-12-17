@@ -3,12 +3,15 @@ import type { DocumentHead } from "@qwik.dev/router";
 import { Link } from "@qwik.dev/router";
 import SettingsMenu from "~/components/SettingsMenu";
 import { LabControls } from "~/components/ui/LabControls";
+import { LabCursorStates } from "~/components/ui/LabCursorStates";
 import { LabData } from "~/components/ui/LabData";
+import { LabForum } from "~/components/ui/LabForum";
 import { LabFoundations } from "~/components/ui/LabFoundations";
 import { LabInputs } from "~/components/ui/LabInputs";
 import { LabMessaging } from "~/components/ui/LabMessaging";
 import { LabOverlays } from "~/components/ui/LabOverlays";
 import { LabPalettes } from "~/components/ui/LabPalettes";
+import { LabTeams } from "~/components/ui/LabTeams";
 import { focusRing } from "~/components/ui/cx";
 
 const SECTIONS = [
@@ -17,7 +20,15 @@ const SECTIONS = [
   { id: "inputs", index: "03", title: "Inputs", summary: "Fields and composer" },
   { id: "data", index: "04", title: "Data display", summary: "People, badges, lists, loading" },
   { id: "messaging", index: "05", title: "Messaging", summary: "Bubbles, attachments, sends" },
-  { id: "overlays", index: "06", title: "Overlays & feedback", summary: "Dialog, toasts, tooltips" },
+  { id: "forum", index: "06", title: "Forum", summary: "Posts, votes, nested replies" },
+  { id: "teams", index: "07", title: "Teams", summary: "Your team right, others left" },
+  {
+    id: "cursor-states",
+    index: "08",
+    title: "Cursor states",
+    summary: "Rest, hand, pressed, text, disabled",
+  },
+  { id: "overlays", index: "09", title: "Overlays & feedback", summary: "Dialog, toasts, tooltips" },
 ];
 
 export default component$(() => {
@@ -80,9 +91,9 @@ export default component$(() => {
                 For <span class="text-[var(--accent-text)]">conversations</span> that matter.
               </p>
               <p class="mt-4 max-w-[560px] text-[14px] leading-relaxed text-[var(--text-secondary)] sm:mt-5 sm:text-[14.5px]">
-                Specimens for the PC chat client: controls, inputs, data display, messaging and
-                overlays. Everything below is live — switch a tab, open the dialog, type into the
-                composer.
+                Specimens for the PC chat client: controls, inputs, data display, messaging, forum,
+                teams, cursor states and overlays. Everything below is live — switch a tab, open
+                the dialog, type into the composer; Teams and cursor states are design previews.
               </p>
             </div>
 
@@ -206,6 +217,9 @@ export default component$(() => {
             <LabInputs />
             <LabData />
             <LabMessaging />
+            <LabForum />
+            <LabTeams />
+            <LabCursorStates />
             <LabOverlays />
             <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-[var(--border-strong)] pt-6 pb-2">
               <span class="font-display text-[15px] leading-none font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">

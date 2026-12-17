@@ -11,12 +11,28 @@ option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
 
 import "chat/v1/chat.proto";
 
+// FORUM rooms emit only FORUM_* events here (never MESSAGE_*). Each post/comment
+// create/delete and each changed vote consumes one room_seq; a vote set to its
+// current value is a no-op and emits no event. Vote events carry absolute
+// counters, so applying in room_seq order is idempotent (stale/duplicate ignored).
+// DOCUMENT rooms emit only DOCUMENT_UPDATED here (never MESSAGE_*/FORUM_*). Each
+// successful save consumes one room_seq and carries the full Document snapshot
+// with monotonic revision; stale/duplicate events are ignored by room_seq/revision.
+
 enum EventType {
   EVENT_TYPE_UNSPECIFIED = 0;
   EVENT_TYPE_MESSAGE_CREATED = 1;
   EVENT_TYPE_MESSAGE_UPDATED = 2;
   EVENT_TYPE_MESSAGE_DELETED = 3;
   EVENT_TYPE_ROOM_UPDATED = 4;
+  EVENT_TYPE_FORUM_POST_CREATED = 5;
+  EVENT_TYPE_FORUM_POST_UPDATED = 6;
+  EVENT_TYPE_FORUM_POST_DELETED = 7;
+  EVENT_TYPE_FORUM_COMMENT_CREATED = 8;
+  EVENT_TYPE_FORUM_COMMENT_UPDATED = 9;
+  EVENT_TYPE_FORUM_COMMENT_DELETED = 10;
+  EVENT_TYPE_FORUM_VOTE_UPDATED = 11;
+  EVENT_TYPE_DOCUMENT_UPDATED = 12;
 }
 
 message RoomEvent {
@@ -29,6 +45,10 @@ message RoomEvent {
     Message message = 10;                 // MESSAGE_CREATED / MESSAGE_UPDATED (MESSAGE_DELETED sets deleted_at on Message too)
     DeletedMessage deleted = 11;
     Room room = 12;                       // ROOM_UPDATED
+    ForumPost forum_post = 13;            // FORUM_POST_CREATED / _UPDATED (DELETED sets deleted_at on ForumPost too)
+    ForumComment forum_comment = 14;      // FORUM_COMMENT_CREATED / _UPDATED (DELETED sets deleted_at on ForumComment too)
+    ForumVoteUpdated forum_vote_updated = 15; // FORUM_VOTE_UPDATED (absolute counts; idempotent by room_seq)
+    Document document = 16;               // DOCUMENT_UPDATED (full snapshot; revision monotonic)
   }
 }
 
@@ -36,6 +56,19 @@ message DeletedMessage {
   string message_id = 1;
   string deleted_by = 2;
   int64 deleted_at_ms = 3;
+}
+
+// Absolute vote state after a vote mutation; safe to apply idempotently in room_seq order.
+// ForumPost.my_vote / ForumComment.my_vote in events are NONE (not viewer-specific).
+message ForumVoteUpdated {
+  ForumTargetType target_type = 1;
+  string target_id = 2;
+  string post_id = 3;                     // owning post; set for COMMENT targets, empty for POST
+  string actor_id = 4;                    // user whose vote changed (added, changed, or cleared)
+  ForumVoteValue value = 5;               // actor's resulting vote; NONE = vote cleared
+  int64 score = 6;                        // denormalized totals after mutation
+  uint32 upvotes = 7;
+  uint32 downvotes = 8;
 }
 
 message TypingEvent {

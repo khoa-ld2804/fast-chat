@@ -78,7 +78,7 @@ export const SettingsDialog = component$<SettingsDialogProps>((props) => {
         {/* Body */}
         <div class="min-h-0 flex-1 overflow-y-auto px-6 [scrollbar-width:thin]">
           {/* Profile */}
-          <section aria-labelledby="settings-profile-label" class="border-t border-[var(--border-subtle)] py-4">
+          <section aria-labelledby="settings-profile-label" class="py-4">
             <h3 id="settings-profile-label" class={sectionLabel}>
               Profile
             </h3>

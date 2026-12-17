@@ -114,7 +114,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
   return (
     <aside
       aria-label={`${noun} details and settings`}
-      class="flex h-full w-[var(--panel-w)] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-lg:absolute max-lg:inset-0 max-lg:z-40 max-lg:w-full max-lg:border-l-0 max-lg:shadow-none"
+      class="ui-overlay flex h-full w-[var(--panel-w)] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-lg:absolute max-lg:inset-0 max-lg:z-40 max-lg:w-full max-lg:border-l-0 max-lg:shadow-none"
     >
       <header
         class="flex h-[var(--header-h)] shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-5 max-md:gap-2.5 max-md:px-4"

@@ -142,7 +142,7 @@ const QuietReactions = ({ message }: { message: ChatMessage }) => {
 const PanelShell = ({ children, label }: { children: JSXChildren; label: string }) => (
   <aside
     aria-label={label}
-    class="flex h-full w-[var(--panel-w)] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-lg:absolute max-lg:inset-0 max-lg:z-40 max-lg:w-full max-lg:border-l-0 max-lg:shadow-none max-lg:pb-[env(safe-area-inset-bottom)]"
+    class="ui-overlay flex h-full w-[var(--panel-w)] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-lg:absolute max-lg:inset-0 max-lg:z-40 max-lg:w-full max-lg:border-l-0 max-lg:shadow-none max-lg:pb-[env(safe-area-inset-bottom)]"
   >
     {children}
   </aside>

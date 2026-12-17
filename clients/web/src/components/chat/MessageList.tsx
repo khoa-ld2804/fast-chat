@@ -234,7 +234,7 @@ const MessageRow = (props: MessageRowProps) => {
   if (m.deleted) {
     return (
       <div class="mt-2 flex gap-2 px-3 sm:gap-2.5 sm:px-4">
-        <div class="w-8 shrink-0" aria-hidden="true" />
+        <div class="w-[30px] shrink-0" aria-hidden="true" />
         <div class="flex items-center gap-1.5 py-0.5 text-[12px] text-[var(--text-tertiary)]">
           <Icon name="alert-circle" size={12} />
           This message was deleted
@@ -544,7 +544,6 @@ const MessageScroller = component$<MessageScrollerProps>((props) => {
     const header = headerRef.value;
     if (!el || !content || !header) return;
 
-    let raf = 0;
     let scrollRaf = 0;
     let disposed = false;
 
@@ -643,7 +642,6 @@ const MessageScroller = component$<MessageScrollerProps>((props) => {
 
     cleanup(() => {
       disposed = true;
-      if (raf) window.cancelAnimationFrame(raf);
       if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       rowObserver.disconnect();
       rowMutation.disconnect();

@@ -3,7 +3,11 @@
 
 Reads the live semantic tokens from ``src/styles/palettes.css`` and emits:
   * 8 palette token sets (4 themes x light/dark) + Geometry set, as design tokens
-  * Foundations, Design Lab, Workspace, and one library page per component family
+  * Foundations, Design Lab, Workspace, Forum channel (desktop + mobile),
+    Teams layout, Document room (desktop read+edit + mobile), Cursor Studio
+    (5 states × 5 shapes × 8 themes), and one library page per component family
+    (including Forum / Post card, Forum / Comment, Forum / Vote rail,
+    Doc / Toolbar, Markdown / Block set and Doc / Editor toolbar button)
 
 Usage:
     python3 design/penpot/build_penpot.py [--out chat-design-system.penpot]
@@ -1015,20 +1019,20 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
     cur_card = frame("Card · Cursor system", pad + half + 20, y, half, 286, color=P(dp, "surface-1"),
                      border=P(dp, "border-subtle"), radius=16)
     board.add(cur_card)
-    cur_card.add(text("Card title", 20, 18, 400, 20, "Leaf cursors · 5 shapes × 4 states × 3 sizes",
+    cur_card.add(text("Card title", 20, 18, 400, 20, "Leaf cursors · 5 shapes × 5 states × 8 themes",
                       size=14, color=P(dp, "text-primary"), weight="600", family="Bricolage Grotesque"))
     cur_card.add(text("Card sub", 20, 40, half - 40, 18,
-                      "Upright fat folded-V arrowhead, no tail. Tip (3,3) at 32px canvas; palette-aware or custom body/accent.",
+                      "Folded-V arrow at rest; pointing finger on hover; pressed finger; I-beam; disabled slashed arrow.",
                       size=11.5, color=P(dp, "text-secondary")))
-    states = [("Arrow", "rest"), ("Hover", "interactive"), ("Pressed", ":active"), ("Text", "I-beam"), ("Disabled", "not-allowed")]
+    states = [("Rest", "folded-V"), ("Hover", "pointing finger"), ("Pressed", "pressed finger"), ("Text", "I-beam"), ("Disabled", "slashed arrow")]
+    state_glyph = {"Rest": "➤", "Hover": "☝", "Pressed": "☝", "Text": "I", "Disabled": "⃠"}
     for i, (nm, role) in enumerate(states):
         sx = 20 + i * ((half - 40) / 5)
         sw = (half - 40) / 5 - 10
         cur_card.add(frame(f"Cursor state · {nm}", sx, 76, sw, 78, color=P(dp, "surface-0"),
                            border=P(dp, "border-subtle"), radius=10))
-        # Tiny folded-V arrow approximation
-        cur_card.add(centered_text("Arrow glyph", sx, 86, sw, 36, "➤" if nm != "Text" else "I", size=24,
-                                   color=P(dp, "accent-text") if nm in ("Arrow", "Hover") else (P(dp, "text-primary") if nm != "Disabled" else P(dp, "text-tertiary")),
+        cur_card.add(centered_text("Cursor glyph", sx, 86, sw, 36, "I" if nm == "Text" else ("▲" if nm == "Rest" else ("⊘" if nm == "Disabled" else "☝")), size=24,
+                                   color=P(dp, "accent") if nm in ("Hover", "Pressed") else (P(dp, "text-primary") if nm != "Disabled" else P(dp, "text-tertiary")),
                                    weight="500"))
         cur_card.add(centered_text("State name", sx, 120, sw, 14, nm, size=10.5, color=P(dp, "text-secondary"), weight="500"))
         cur_card.add(centered_text("State role", sx, 134, sw, 12, role, size=9.5, color=P(dp, "text-tertiary"),
@@ -1047,9 +1051,9 @@ def build_foundations(tokens_meta: list[tuple[str, str, str, str, str]]) -> Page
         cur_card.add(text("Value", sx + 54, sy, (half - 40) / 2 - 58, 14, v, size=10,
                           color=P(dp, "text-secondary"), family="Geist Mono"))
     cur_card.add(text("Shapes", 20, 238, half - 40, 34,
-                      "Shapes: Folded V (default) · Origami · Pebble · Crystal · Ink chevron. 96 static PNG fallbacks "
-                      "for 4 themes × 2 modes × 4 states × 3 sizes.", size=10.5, color=P(dp, "text-tertiary"),
-                      family="Geist Mono", lh=1.45))
+                      "Shapes: Folded V · Origami · Pebble · Crystal · Ink chevron. Full matrix on “Cursor states — "
+                      "5 states × 5 shapes × 8 themes”; sizes 28/32/36 (arrow) and 32/36/40 (finger).", size=10.5,
+                      color=P(dp, "text-tertiary"), family="Geist Mono", lh=1.45))
     y += 286 + 48
 
     # footer
@@ -2415,6 +2419,1893 @@ def build_workspace() -> Page:
 
 
 # --------------------------------------------------------------------------
+# Forum channel helpers (shared by screen pages and component masters)
+# --------------------------------------------------------------------------
+
+def forum_vote_rail(parent: Node, x: float, y: float, p: dict[str, str], *,
+                    score: str = "42", state: str = "neutral",
+                    width: float = 40.0, height: float = 96.0,
+                    bg: str | None = None, border: str | None = None,
+                    radius: float = 12.0, compact: bool = False) -> None:
+    """Vertical vote rail: upvote chevron, score, downvote chevron."""
+    rail = frame("Vote rail", x, y, width, height, color=bg, border=border, radius=radius)
+    up_on, down_on = state == "upvoted", state == "downvoted"
+    if compact:
+        btn, top, gap, sh, fs = 22.0, 2.0, 0.0, 16.0, 10.5
+    else:
+        btn, top, gap, sh, fs = 28.0, 8.0, 4.0, 22.0, 12.0
+    bx = (width - btn) / 2
+    up = frame("Upvote", bx, top, btn, btn,
+               color=P(p, "accent-soft") if up_on else None,
+               border=P(p, "accent-border") if up_on else None, radius=7)
+    up.add(centered_text("Glyph", 0, 0, btn, btn, "▲", size=9.5 if compact else 11,
+                         color=P(p, "accent-text") if up_on else P(p, "text-tertiary")))
+    rail.add(up)
+    sy = top + btn + gap
+    rail.add(centered_text("Score", 0, sy, width, sh, score, size=fs, weight="600",
+                           family="Geist Mono",
+                           color=P(p, "accent-text") if up_on else (
+                               P(p, "danger") if down_on else P(p, "text-primary"))))
+    dy = sy + sh + gap
+    down = frame("Downvote", bx, dy, btn, btn,
+                 color=P(p, "danger-soft") if down_on else None,
+                 border=P(p, "danger") if down_on else None, radius=7)
+    down.add(centered_text("Glyph", 0, 0, btn, btn, "▼", size=9.5 if compact else 11,
+                           color=P(p, "danger") if down_on else P(p, "text-tertiary")))
+    rail.add(down)
+    parent.add(rail)
+
+
+def forum_tag(parent: Node, x: float, y: float, label: str, p: dict[str, str],
+              tone: str = "neutral") -> float:
+    bg, fg, _border = tone_colors(p, tone)
+    w = 20 + len(label) * 6.5
+    chip = frame(f"Tag · {label}", x, y, w, 20, color=bg, radius=6)
+    chip.add(centered_text("Label", 0, 0, w, 20, label, size=10, color=fg, weight="600"))
+    parent.add(chip)
+    return w
+
+
+def forum_post_card(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                    variant: str = "default", selected: bool = False,
+                    title: str = "", body: str = "", author: str = "Maya Chen",
+                    initials: str = "MC", avatar_color: str = "#c2255c",
+                    time: str = "09:02",
+                    tags: list[tuple[str, str]] | None = None,
+                    comments: str = "18", score: str = "128",
+                    state: str = "neutral") -> float:
+    """Draw a feed post card (Default, Pinned, Deleted, Compact); returns height."""
+    if variant == "compact":
+        h = 64.0
+        parent.add(rect("Post card", x, y, w, h, color=P(p, "surface-1"),
+                        border=P(p, "accent-border") if selected else P(p, "border-subtle"),
+                        border_w=1.5 if selected else 1.0, radius=12))
+        pill = frame("Score pill", x + 12, y + 16, 58, 32, color=P(p, "surface-inset"),
+                     border=P(p, "border-subtle"), radius=9)
+        pill.add(centered_text("Up", 4, 0, 16, 32, "▲", size=9, color=P(p, "text-tertiary")))
+        pill.add(centered_text("Score", 18, 0, 24, 32, score, size=10.5, weight="600",
+                               family="Geist Mono", color=P(p, "text-primary")))
+        pill.add(centered_text("Down", 40, 0, 14, 32, "▼", size=9, color=P(p, "text-tertiary")))
+        parent.add(pill)
+        parent.add(text("Post title", x + 80, y + 12, w - 94, 20, title, size=13.5,
+                        color=P(p, "text-primary"), weight="600",
+                        family="Bricolage Grotesque", lh=1.3))
+        parent.add(text("Post meta", x + 80, y + 36, w - 94, 16,
+                        f"{author}  ·  {time}  ·  ▢ {comments} comments", size=10.5,
+                        color=P(p, "text-tertiary")))
+        return h
+    if variant == "deleted":
+        h = 104.0
+        parent.add(rect("Post card", x, y, w, h, color=P(p, "surface-inset"),
+                        border=P(p, "border-subtle"), radius=14))
+        forum_vote_rail(parent, x + 12, y + 20, p, score="–", width=40, height=64, compact=True)
+        parent.add(text("Post title", x + 64, y + 16, w - 80, 22, "Post deleted",
+                        size=14.5, color=P(p, "text-tertiary"), weight="600",
+                        family="Bricolage Grotesque"))
+        parent.add(text("Post body", x + 64, y + 42, w - 80, 36,
+                        "This post was removed by its author. 6 replies are kept for context.",
+                        size=12, color=P(p, "text-tertiary"), lh=1.5))
+        parent.add(text("Post meta", x + 64, y + 82, w - 80, 14, "Removed  ·  08:40",
+                        size=9.5, color=P(p, "text-tertiary"), family="Geist Mono"))
+        return h
+    pinned = variant == "pinned"
+    h = 168.0 if pinned else 164.0
+    border = P(p, "accent-border") if (pinned or selected) else P(p, "border-subtle")
+    parent.add(rect("Post card", x, y, w, h, color=P(p, "surface-1"), border=border,
+                    border_w=1.5 if (pinned or selected) else 1.0, radius=14))
+    forum_vote_rail(parent, x + 12, y + (27 if pinned else 22), p, score=score, state=state,
+                    width=40, height=96, bg=P(p, "surface-inset"),
+                    border=P(p, "border-subtle"), radius=12)
+    cx, cw = x + 64, w - 64 - 16
+    ty = y + (14 if pinned else 12)
+    parent.add(text("Post title", cx, ty, cw - 84 if pinned else cw, 40, title, size=15,
+                    color=P(p, "text-primary"), weight="600",
+                    family="Bricolage Grotesque", lh=1.3))
+    if pinned:
+        pw = 26 + 14 + len("Pinned") * 6.1
+        add_badge(parent, x + w - 14 - pw, y + 14, "Pinned", p, tone="accent", dot=True)
+    my = y + (58 if pinned else 54)
+    add_avatar(parent, cx, my, 18, initials, avatar_color, p)
+    parent.add(text("Author", cx + 24, my + 1, 120, 16, author, size=11.5,
+                    color=P(p, "text-primary"), weight="500"))
+    parent.add(text("Time", cx + 24 + len(author) * 6.4 + 8, my + 3, 60, 14, time,
+                    size=9.5, color=P(p, "text-tertiary"), family="Geist Mono"))
+    parent.add(text("Body preview", cx, y + (80 if pinned else 76), cw, 54, body, size=12,
+                    color=P(p, "text-secondary"), lh=1.5))
+    fy = y + (138 if pinned else 134)
+    fx = cx
+    for label, tone in (tags or []):
+        fx += forum_tag(parent, fx, fy, label, p, tone) + 6
+    parent.add(text("Comment count", fx + 4, fy + 2, 160, 16, f"▢ {comments} comments",
+                    size=10.5, color=P(p, "text-tertiary")))
+    return h
+
+
+def forum_comment_height(lines: int = 2, collapsed: bool = False) -> float:
+    return 36.0 if collapsed else 52.0 + lines * 19.0
+
+
+def forum_comment(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                  depth: int = 1, author: str = "Sofia Almeida", initials: str = "SA",
+                  avatar_color: str = "#2b8a3e", time: str = "09:31",
+                  body: str = "", score: str = "42", state: str = "neutral",
+                  collapsed: bool = False, deleted: bool = False, best: bool = False,
+                  lines: int = 2, hidden: str = "12 replies hidden") -> float:
+    """Draw a forum comment. Depth is capped at 4 visually (indent + thread line)."""
+    d = min(max(depth, 1), 4)
+    base = x + (d - 1) * 22.0
+    h = forum_comment_height(lines, collapsed)
+    if d >= 2:
+        parent.add(rect("Thread line", base - 12, y, 2, h,
+                        color=P(p, "accent-border") if best else P(p, "border-strong"), radius=1))
+    if collapsed:
+        parent.add(centered_text("Expand chevron", base, y + 7, 16, 22, "›", size=13,
+                                 color=P(p, "text-tertiary")))
+        add_avatar(parent, base + 18, y + 8, 20, initials, avatar_color, p)
+        parent.add(text("Author", base + 44, y + 8, 110, 18, author, size=12.5,
+                        color=P(p, "text-primary"), weight="600"))
+        tx = base + 44 + len(author) * 6.6 + 8
+        parent.add(text("Meta", tx, y + 10, w - (tx - x) - 8, 16,
+                        f"· {hidden} · {score} points", size=10.5,
+                        color=P(p, "text-tertiary"), family="Geist Mono"))
+        return h
+    if best:
+        parent.add(rect("Best answer surface", base - 4, y, x + w - base + 4, h,
+                        color=P(p, "accent-soft"), border=P(p, "accent-border"), radius=10))
+    pad = 6.0 if best else 0.0
+    ix, right = base + pad, x + w - pad
+    forum_vote_rail(parent, ix, y + 2, p, score=score, state=state,
+                    width=24, height=64, compact=True)
+    parent.add(centered_text("Collapse chevron", ix + 26, y + 1, 16, 22, "⌄", size=12,
+                             color=P(p, "text-tertiary")))
+    if deleted:
+        parent.add(circle("Avatar tombstone", ix + 44, y, 22, color=P(p, "surface-2"),
+                          border=P(p, "border-subtle")))
+        parent.add(centered_text("Avatar glyph", ix + 44, y, 22, 22, "–", size=11,
+                                 color=P(p, "text-tertiary")))
+    else:
+        add_avatar(parent, ix + 44, y, 22, initials, avatar_color, p)
+    cx = ix + 74
+    cw = right - cx
+    parent.add(text("Author", cx, y + 1, 140, 18, author, size=12.5,
+                    color=P(p, "text-tertiary") if deleted else P(p, "text-primary"),
+                    weight="600"))
+    parent.add(text("Time", cx + len(author) * 6.5 + 8, y + 4, 110, 14,
+                    f"{time} · removed" if deleted else time, size=9.5,
+                    color=P(p, "text-tertiary"), family="Geist Mono"))
+    if best:
+        bw = 14 + len("BEST ANSWER") * 6.1
+        add_badge(parent, right - 8 - bw, y + 3, "BEST ANSWER", p, tone="accent")
+    parent.add(text("Body", cx, y + 24, cw, lines * 19.0,
+                    "Comment deleted by author." if deleted else body, size=12.5,
+                    color=P(p, "text-tertiary") if deleted else P(p, "text-primary"),
+                    lh=1.5))
+    ay = y + 24 + lines * 19.0 + 4
+    parent.add(text("Action", cx, ay, 120, 18,
+                    "No replies" if deleted else "+ Reply", size=11.5,
+                    color=P(p, "text-tertiary") if deleted else P(p, "accent-text"),
+                    weight="500"))
+    return h
+
+
+def forum_inline_composer(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                          placeholder: str = "Reply to Sofia Almeida…",
+                          height: float = 62.0) -> float:
+    parent.add(frame("Inline reply composer", x, y, w, height, color=P(p, "surface-1"),
+                     border=P(p, "accent-border"), radius=12))
+    parent.add(text("Placeholder", x + 14, y + 11, w - 120, 18, placeholder, size=12,
+                    color=P(p, "text-tertiary")))
+    parent.add(text("Hint", x + 14, y + 34, w - 120, 14, "Esc cancel  ·  ⌘↵ reply",
+                    size=9.5, color=P(p, "text-tertiary"), family="Geist Mono"))
+    add_button(parent, x + w - 12 - 78, y + (height - 32) / 2, "Reply", p,
+               variant="primary", size="sm", width=78)
+    return height
+
+
+def forum_new_post_composer(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                            height: float = 54.0) -> float:
+    parent.add(frame("New post composer", x, y, w, height, color=P(p, "surface-1"),
+                     border=P(p, "border-subtle"), radius=12))
+    add_avatar(parent, x + 12, y + (height - 24) / 2, 24, "AK", "#3b5bdb", p)
+    parent.add(text("Placeholder", x + 46, y + (height - 17) / 2, w - 154, 18,
+                    "Start a discussion…", size=12.5, color=P(p, "text-tertiary")))
+    add_button(parent, x + w - 12 - 88, y + (height - 32) / 2, "New post", p,
+               variant="primary", size="sm", width=88)
+    return height
+
+
+def forum_post_detail(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                      title: str, body: str, author: str = "Maya Chen", initials: str = "MC",
+                      avatar_color: str = "#c2255c", time: str = "09:02",
+                      tags: list[tuple[str, str]] | None = None, comments: str = "18",
+                      last_reply: str = "10:05", score: str = "128",
+                      state: str = "upvoted", height: float = 154.0) -> float:
+    parent.add(rect("Selected post", x, y, w, height, color=P(p, "surface-1"),
+                    border=P(p, "accent-border"), border_w=1.5, radius=14))
+    forum_vote_rail(parent, x + 14, y + (height - 96) / 2, p, score=score, state=state,
+                    width=40, height=96, bg=P(p, "surface-inset"),
+                    border=P(p, "border-subtle"), radius=12)
+    pw = 26 + 14 + len("Pinned") * 6.1
+    add_badge(parent, x + w - 14 - pw, y + 14, "Pinned", p, tone="accent", dot=True)
+    cx, cw = x + 66, w - 66 - 16
+    parent.add(text("Post title", cx, y + 14, cw - 84, 28, title, size=20,
+                    color=P(p, "text-primary"), weight="600",
+                    family="Bricolage Grotesque", lh=1.3, ls=-0.3))
+    add_avatar(parent, cx, y + 46, 22, initials, avatar_color, p)
+    parent.add(text("Author", cx + 30, y + 50, 120, 18, author, size=12,
+                    color=P(p, "text-primary"), weight="600"))
+    parent.add(text("Post meta", cx + 30 + len(author) * 6.6 + 8, y + 52, 220, 14,
+                    f"· {time} · #decisions", size=9.5, color=P(p, "text-tertiary"),
+                    family="Geist Mono"))
+    parent.add(text("Post body", cx, y + 78, cw, 40, body, size=13,
+                    color=P(p, "text-primary"), lh=1.5))
+    fx = cx
+    for label, tone in (tags or []):
+        fx += forum_tag(parent, fx, y + 124, label, p, tone) + 6
+    parent.add(text("Comment count", fx + 4, y + 126, 160, 16, f"▢ {comments} comments",
+                    size=10.5, color=P(p, "text-tertiary")))
+    parent.add(text("Last reply", x + w - 16 - 130, y + 126, 130, 16,
+                    f"last reply {last_reply}", size=9.5, color=P(p, "text-tertiary"),
+                    family="Geist Mono", align="right"))
+    return height
+
+
+def forum_desktop_frame(theme_label: str, p: dict[str, str]) -> Node:
+    """Full 1440x900 compact forum workspace (rail 52 / sidebar 260 / header 50)."""
+    W, H = 1440.0, 900.0
+    RAIL_W, SIDE_W, HEADER_H = 52.0, 260.0, 50.0
+    main_x, main_w = RAIL_W + SIDE_W, W - RAIL_W - SIDE_W
+    screen = frame(f"Forum · #decisions · {theme_label}", 0, 0, W, H,
+                   color=P(p, "surface-0"), radius=18, clip=True)
+
+    # ---------------- Rail ------------------------------------------------
+    rail = frame("Workspace rail", 0, 0, RAIL_W, H, color=P(p, "surface-0"))
+    screen.add(rail)
+    rail.add(rect("Rail divider", RAIL_W - 1, 0, 1, H, color=P(p, "border-subtle")))
+    for i, (initial, color, active, unread) in enumerate(
+            [("C", "#3b5bdb", True, False), ("A", "#0b7285", False, True),
+             ("N", "#6741d9", False, False), ("G", "#2b8a3e", False, True)]):
+        wy = 14 + i * 46
+        if active:
+            rail.add(rect("Active workspace marker", 0, wy + 8, 3, 20, color=P(p, "accent"), radius=2))
+            rail.add(rect("Active workspace halo", 6, wy - 2, 40, 40, border=P(p, "accent-border"), radius=12))
+        wf = frame(f"Workspace · {initial}", 8, wy, 36, 36, color=color, radius=10)
+        wf.add(centered_text("Initial", 0, 0, 36, 36, initial, size=14, color="#FFFFFF",
+                             weight="600", family="Bricolage Grotesque"))
+        rail.add(wf)
+        if unread:
+            rail.add(circle("Unread dot ring", 33, wy + 27, 12, color=P(p, "surface-0")))
+            rail.add(circle("Unread dot", 35, wy + 29, 8, color=P(p, "accent")))
+    add_fab = frame("Add workspace", 8, 14 + 4 * 46 + 6, 36, 36, color=P(p, "surface-1"),
+                    border=P(p, "border-subtle"), radius=10)
+    add_fab.add(centered_text("Plus", 0, 0, 36, 36, "+", size=18, color=P(p, "text-tertiary")))
+    rail.add(add_fab)
+    rail.add(centered_text("Template gallery", 8, H - 86, 36, 32, "▥", size=15, color=P(p, "text-tertiary")))
+    rail.add(circle("Settings well", 8, H - 48, 36, color=P(p, "surface-2")))
+    rail.add(centered_text("Settings", 8, H - 48, 36, 36, "⚙", size=14, color=P(p, "text-secondary")))
+
+    # ---------------- Sidebar --------------------------------------------
+    side = frame("Sidebar · Forum navigation", RAIL_W, 0, SIDE_W, H, color=P(p, "surface-1"))
+    screen.add(side)
+    side.add(rect("Sidebar divider", SIDE_W - 1, 0, 1, H, color=P(p, "border-subtle")))
+    side.add(frame("Workspace badge", 14, 14, 30, 30, color=P(p, "surface-2"), radius=9))
+    side.add(centered_text("Workspace initial", 14, 14, 30, 30, "C", size=12.5,
+                           color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque"))
+    side.add(text("Workspace name", 52, 11, 140, 18, "Chat", size=13.5,
+                  color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque"))
+    side.add(text("Workspace sub", 52, 29, 140, 14, "Design team", size=11, color=P(p, "text-tertiary")))
+    side.add(centered_text("Chevron", 226, 18, 20, 20, "⌄", size=12, color=P(p, "text-tertiary")))
+    side.add(frame("Search button", 14, 58, 232, 30, color=P(p, "surface-inset"),
+                   border=P(p, "border-subtle"), radius=8))
+    side.add(text("Search label", 26, 64, 150, 18, "⌕  Search", size=12, color=P(p, "text-tertiary")))
+    add_kbd(side, 212, 63, "⌘K", p)
+    for i, (glyph, label, count) in enumerate([("▢", "Threads", "3"), ("@", "Mentions", "1")]):
+        bx = 14 + i * 118
+        side.add(centered_text("Glyph", bx + 6, 96, 18, 28, glyph, size=11.5, color=P(p, "text-tertiary")))
+        side.add(centered_text("Label", bx + 26, 96, 60, 28, label, size=12, color=P(p, "text-secondary")))
+        side.add(frame("Count pill", bx + 82, 102, 24, 16, color=P(p, "accent-soft"), radius=8))
+        side.add(centered_text("Count", bx + 82, 102, 24, 16, count, size=9,
+                               color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+    side.add(rect("Masthead rule", 14, 132, 232, 1, color=P(p, "border-subtle")))
+
+    def category(y0: float, label: str) -> float:
+        side.add(centered_text("chevron", 14, y0, 14, 24, "⌄", size=10, color=P(p, "text-tertiary")))
+        side.add(text("Category", 31, y0 + 6, 200, 14, label, size=10,
+                      color=P(p, "text-tertiary"), weight="600", lh=1.2, ls=1.3))
+        return y0 + 26
+
+    def room_row(y0: float, glyph: str, label: str, *, active: bool = False,
+                 unread: bool = False, mention: str | None = None, muted: bool = False) -> float:
+        if active:
+            side.add(rect("Active row", 0, y0, SIDE_W - 1, 28, color=P(p, "surface-2")))
+            side.add(rect("Active bar", 0, y0 + 6, 2, 16, color=P(p, "accent"), radius=1))
+        if ":" in glyph:
+            initials, col = glyph.split(":")
+            add_avatar(side, 18, y0 + 4, 20, initials, col, p, ring=P(p, "surface-1"))
+            side.add(text("DM name", 46, y0 + 7, 170, 16, label, size=12.5,
+                          color=P(p, "text-secondary"), lh=1.2))
+        else:
+            side.add(centered_text("Room icon", 16, y0, 16, 28, glyph, size=12,
+                                   color=P(p, "accent-text") if active else P(p, "text-tertiary")))
+            side.add(text("Room name", 36, y0 + 7, 170, 16, label, size=12.5,
+                          color=P(p, "text-primary") if active or (unread and not muted) else (
+                              P(p, "text-tertiary") if muted else P(p, "text-secondary")),
+                          weight="500" if active or unread else "400", lh=1.2))
+        if mention:
+            side.add(centered_text("Mention count", 226, y0, 22, 28, mention, size=10,
+                                   color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+        elif unread:
+            side.add(circle("Unread dot", 238, y0 + 11, 6, color=P(p, "accent")))
+        elif muted:
+            side.add(centered_text("Muted bell", 230, y0, 18, 28, "⊘", size=10, color=P(p, "text-tertiary")))
+        return y0 + 28
+
+    cy = 140.0
+    for label, rows in [
+        ("INFORMATION", [("#", "announcements", {"unread": True}), ("#", "welcome", {})]),
+        ("DESIGN", [("#", "design", {}), ("#", "critique", {}),
+                    ("▦", "decisions", {"active": True, "mention": "3"}),
+                    ("#", "design-system", {"muted": True})]),
+        ("ENGINEERING", [("#", "general", {"mention": "2"}), ("#", "engineering", {"mention": "1"}),
+                         ("#", "backend", {"muted": True})]),
+        ("DIRECT MESSAGES", [("MC:#c2255c", "Maya Chen", {}), ("JB:#0b7285", "Jonas Berg", {}),
+                             ("PN:#6741d9", "Priya Nair", {"mention": "1"})]),
+    ]:
+        cy = category(cy, label)
+        for glyph, name, opts in rows:
+            cy = room_row(cy, glyph, name, **opts)
+        cy += 8
+    side.add(rect("Footer top border", 0, H - 56, SIDE_W - 1, 1, color=P(p, "border-subtle")))
+    side.add(rect("User footer", 0, H - 55, SIDE_W - 1, 55, color=P(p, "surface-inset")))
+    add_avatar(side, 14, H - 42, 28, "AK", "#3b5bdb", p, presence="online", ring=P(p, "surface-inset"))
+    side.add(text("User name", 50, H - 42, 120, 16, "Alex Kim", size=12.5,
+                  color=P(p, "text-primary"), weight="600"))
+    side.add(text("User status", 50, H - 26, 120, 14, "Online", size=10.5, color=P(p, "success")))
+    for i, glyph in enumerate(["🎙", "🎧", "⚙"]):
+        side.add(centered_text(f"Footer action {i}", 180 + i * 24, H - 42, 24, 28, glyph,
+                               size=12, color=P(p, "text-secondary")))
+
+    # ---------------- Main -----------------------------------------------
+    main = frame("Main · #decisions", main_x, 0, main_w, H, color=P(p, "surface-0"))
+    screen.add(main)
+    hdr = frame("Forum header", 0, 0, main_w, HEADER_H, color=P(p, "surface-0"))
+    main.add(hdr)
+    hdr.add(rect("Header border", 0, HEADER_H - 1, main_w, 1, color=P(p, "border-subtle")))
+    hdr.add(frame("Forum icon box", 20, 11, 28, 28, color=P(p, "accent-soft"),
+                  border=P(p, "accent-border"), radius=8))
+    hdr.add(centered_text("Forum glyph", 20, 11, 28, 28, "▦", size=13, color=P(p, "accent-text"), weight="500"))
+    hdr.add(text("Channel name", 58, 12, 100, 26, "decisions", size=19, color=P(p, "text-primary"),
+                 weight="600", family="Bricolage Grotesque", ls=-0.2))
+    add_badge(hdr, 156, 15, "FORUM", p, tone="accent")
+    hdr.add(rect("Header separator", 216, 18, 1, 14, color=P(p, "border-strong")))
+    hdr.add(text("Channel topic", 230, 16, 380, 18,
+                 "Decisions, RFCs and the reasoning behind them", size=12, color=P(p, "text-secondary")))
+    add_icon_button(hdr, main_w - 20 - 32, 9, "⌕", p, size=32, label="Search posts")
+    add_icon_button(hdr, main_w - 20 - 32 - 38, 9, "⋯", p, size=32, label="Channel options")
+    add_button(hdr, main_w - 20 - 32 - 38 - 14 - 104, 9, "New post", p,
+               variant="primary", size="sm", width=104, glyph="+")
+
+    # Feed column
+    feed_w = 432.0
+    feed = frame("Post feed", 0, HEADER_H, feed_w, H - HEADER_H, color=P(p, "surface-0"))
+    main.add(feed)
+    feed.add(rect("Feed divider", feed_w - 1, 0, 1, H - HEADER_H, color=P(p, "border-subtle")))
+    forum_new_post_composer(feed, 18, 16, feed_w - 36, p, height=54)
+    add_segmented(feed, 18, 84, p, ["Top", "New"], "Top", 132)
+    feed.add(text("Post count", 164, 93, 200, 16, "24 posts · 3 pinned", size=10.5,
+                  color=P(p, "text-tertiary"), family="Geist Mono"))
+    fy = 134.0
+    fy += forum_post_card(
+        feed, 18, fy, feed_w - 36, p, variant="pinned", selected=True,
+        title="Adopt a 16 ms paint and sync budget",
+        body="Keep the frame budget for message paint and rail sync. If we cross it, cut the avatar stagger first — the token system stays untouched.",
+        author="Maya Chen", initials="MC", avatar_color="#c2255c", time="09:02",
+        tags=[("RFC", "accent"), ("Performance", "neutral")], comments="18",
+        score="128", state="upvoted") + 12
+    fy += forum_post_card(
+        feed, 18, fy, feed_w - 36, p, variant="default",
+        title="Tag naming: lowercase, singular, max two words",
+        body="Keep tags predictable across channels: lowercase singular nouns, at most two words. Merge near-duplicates instead of adding aliases.",
+        author="Theo Lindqvist", initials="TL", avatar_color="#d9480f", time="08:40",
+        tags=[("Process", "neutral"), ("Naming", "neutral")], comments="9",
+        score="42") + 12
+    fy += forum_post_card(
+        feed, 18, fy, feed_w - 36, p, variant="compact",
+        title="Weekly design review moves to Thursday 10:00",
+        author="Jonas Berg", initials="JB", avatar_color="#0b7285", time="Yesterday",
+        comments="7", score="21") + 12
+    fy += forum_post_card(feed, 18, fy, feed_w - 36, p, variant="deleted") + 12
+    forum_post_card(
+        feed, 18, fy, feed_w - 36, p, variant="default",
+        title="Empty states: one action, one sentence",
+        body="Every empty state should explain what is missing and offer a single next action. Secondary links belong in the sidebar, not the card.",
+        author="Sofia Almeida", initials="SA", avatar_color="#2b8a3e", time="Yesterday",
+        tags=[("Copy", "neutral")], comments="12", score="36")
+
+    # Thread column
+    thread_w = main_w - feed_w
+    thread = frame("Post thread · Adopt a 16 ms paint and sync budget", feed_w, HEADER_H,
+                   thread_w, H - HEADER_H, color=P(p, "surface-0"))
+    main.add(thread)
+    tw = thread_w - 40
+    forum_post_detail(
+        thread, 20, 14, tw, p, title="Adopt a 16 ms paint and sync budget",
+        body="We keep the 16 ms frame budget for message paint and rail sync. If we cross it, cut the avatar stagger first — the token system stays untouched.",
+        author="Maya Chen", initials="MC", avatar_color="#c2255c", time="09:02",
+        tags=[("RFC", "accent"), ("Performance", "neutral"), ("Sync", "neutral")],
+        comments="18", last_reply="10:05", score="128", state="upvoted")
+    thread.add(text("Comments heading", 20, 180, 200, 14, "18 COMMENTS", size=10,
+                    color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+    thread.add(text("Sort control", thread_w - 20 - 90, 178, 90, 16, "Top  ⌄", size=11.5,
+                    color=P(p, "accent-text"), weight="500", align="right"))
+    thread.add(rect("Comments rule", 20, 200, tw, 1, color=P(p, "border-subtle")))
+    cy = 208.0
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=1, author="Sofia Almeida", initials="SA",
+        avatar_color="#2b8a3e", time="09:31",
+        body="Agreed. Measured paint at 4.1 ms with 20k rooms; the budget leaves headroom for the compact rail.",
+        score="42", state="upvoted", lines=2) + 6
+    cy += forum_inline_composer(thread, 42, cy, tw - 22, p, placeholder="Reply to Sofia Almeida…") + 6
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=2, author="Theo Lindqvist", initials="TL",
+        avatar_color="#d9480f", time="09:34",
+        body="What about the unread badge pulse? That is where we saw the 22 ms spike on low-end laptops.",
+        score="18", lines=2) + 6
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=3, author="Maya Chen", initials="MC",
+        avatar_color="#c2255c", time="09:38",
+        body="Cut the stagger to 0 ms on slow frames; the pulse itself costs under 2 ms. Verified on the M1 Air.",
+        score="27", state="upvoted", best=True, lines=2) + 6
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=4, author="Jonas Berg", initials="JB",
+        avatar_color="#0b7285", time="09:41",
+        body="Works for me — adding a perf test so this stays honest.", score="9", lines=1) + 6
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=5, author="Priya Nair", initials="PN",
+        avatar_color="#6741d9", time="09:44",
+        body="Shipping the guard in the next sync.", score="5", lines=1) + 6
+    cy += forum_comment(
+        thread, 20, cy, tw, p, depth=2, author="Alex Kim", initials="AK",
+        avatar_color="#3b5bdb", time="09:26", collapsed=True, score="3",
+        hidden="12 replies hidden") + 6
+    forum_comment(
+        thread, 20, cy, tw, p, depth=1, author="[deleted]", initials="–", time="08:40",
+        deleted=True, body="Comment deleted by author.", score="–", lines=1)
+    return screen
+
+
+def forum_mobile_frame(theme_label: str, p: dict[str, str]) -> Node:
+    """390x844 mobile forum thread: post, nested comments, inline + bottom reply composers."""
+    W, H = 390.0, 844.0
+    HEADER_H = 50.0
+    screen = frame(f"Forum mobile · #decisions · {theme_label}", 0, 0, W, H,
+                   color=P(p, "surface-0"), radius=22, clip=True)
+    hdr = frame("Mobile header", 0, 0, W, HEADER_H, color=P(p, "surface-0"))
+    screen.add(hdr)
+    hdr.add(rect("Header border", 0, HEADER_H - 1, W, 1, color=P(p, "border-subtle")))
+    add_icon_button(hdr, 8, 9, "←", p, size=32, label="Back to feed")
+    hdr.add(frame("Forum icon box", 44, 13, 24, 24, color=P(p, "accent-soft"),
+                  border=P(p, "accent-border"), radius=7))
+    hdr.add(centered_text("Forum glyph", 44, 13, 24, 24, "▦", size=11, color=P(p, "accent-text")))
+    hdr.add(text("Channel name", 76, 13, 84, 24, "decisions", size=17, color=P(p, "text-primary"),
+                 weight="600", family="Bricolage Grotesque", ls=-0.2))
+    add_badge(hdr, 162, 15, "FORUM", p, tone="accent")
+    add_icon_button(hdr, W - 8 - 32, 9, "⌕", p, size=32, label="Search posts")
+    add_icon_button(hdr, W - 8 - 64, 9, "⋯", p, size=32, label="Post options")
+
+    py = 62.0
+    forum_vote_rail(screen, 12, py + 4, p, score="128", state="upvoted", width=34, height=64,
+                    bg=P(p, "surface-inset"), border=P(p, "border-subtle"), radius=10, compact=True)
+    add_badge(screen, 56, py, "Pinned", p, tone="accent", dot=True)
+    screen.add(text("Post title", 56, py + 26, 322, 48,
+                    "Adopt a 16 ms paint and sync budget for messages", size=19,
+                    color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque",
+                    lh=1.25, ls=-0.3))
+    add_avatar(screen, 56, py + 78, 20, "MC", "#c2255c", p)
+    screen.add(rich("Post meta", 82, py + 81, 260, 16, [
+        ("Maya Chen", {"size": 11.5, "weight": "600", "color": P(p, "text-primary")}),
+        ("  ·  09:02", {"size": 9.5, "family": "Geist Mono", "color": P(p, "text-tertiary")}),
+    ]))
+    screen.add(text("Post body", 56, py + 106, 322, 38,
+                    "Keep the 16 ms frame budget for paint and sync. Cross it? Cut the avatar stagger first.",
+                    size=12.5, color=P(p, "text-primary"), lh=1.5))
+    fx = 56.0
+    for label, tone in [("RFC", "accent"), ("Performance", "neutral"), ("Sync", "neutral")]:
+        fx += forum_tag(screen, fx, py + 152, label, p, tone) + 6
+    screen.add(text("Comment count", 56, py + 180, 180, 16, "▢ 18 comments", size=10.5,
+                    color=P(p, "text-tertiary")))
+    screen.add(text("Sort control", 318, py + 179, 60, 16, "Top  ⌄", size=11.5,
+                    color=P(p, "accent-text"), weight="500", align="right"))
+    screen.add(rect("Post divider", 12, 272, 366, 1, color=P(p, "border-subtle")))
+    screen.add(text("Comments heading", 12, 284, 180, 14, "18 COMMENTS", size=10,
+                    color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=0.9))
+    screen.add(text("Comment sort", 318, 282, 60, 16, "Top  ⌄", size=11, color=P(p, "accent-text"),
+                    weight="500", align="right"))
+    cy = 306.0
+    cy += forum_comment(
+        screen, 12, cy, 366, p, depth=1, author="Sofia Almeida", initials="SA",
+        avatar_color="#2b8a3e", time="09:31",
+        body="Measured paint at 4.1 ms with 20k rooms. The budget leaves headroom.",
+        score="42", state="upvoted", lines=2) + 6
+    cy += forum_inline_composer(screen, 34, cy, 344, p, placeholder="Reply to Sofia Almeida…") + 6
+    cy += forum_comment(
+        screen, 12, cy, 366, p, depth=2, author="Theo Lindqvist", initials="TL",
+        avatar_color="#d9480f", time="09:34",
+        body="What about the badge pulse? That is where we saw the 22 ms spike.",
+        score="18", lines=2) + 6
+    cy += forum_comment(
+        screen, 12, cy, 366, p, depth=3, author="Maya Chen", initials="MC",
+        avatar_color="#c2255c", time="09:38",
+        body="Cut the stagger to 0 ms on slow frames; the pulse itself is cheap.",
+        score="27", state="upvoted", best=True, lines=2) + 6
+    cy += forum_comment(
+        screen, 12, cy, 366, p, depth=4, author="Jonas Berg", initials="JB",
+        avatar_color="#0b7285", time="09:41", body="Works for me — add a perf test.",
+        score="9", lines=1) + 6
+    forum_comment(
+        screen, 12, cy, 366, p, depth=2, author="Alex Kim", initials="AK",
+        avatar_color="#3b5bdb", time="09:26", collapsed=True, score="3",
+        hidden="12 replies hidden")
+
+    bar = frame("Reply composer", 0, H - 56, W, 56, color=P(p, "surface-1"))
+    screen.add(bar)
+    bar.add(rect("Composer border", 0, 0, W, 1, color=P(p, "border-subtle")))
+    add_avatar(bar, 12, 14, 28, "AK", "#3b5bdb", p)
+    bar.add(frame("Reply input", 48, 11, W - 100, 34, color=P(p, "surface-inset"),
+                  border=P(p, "border-subtle"), radius=11))
+    bar.add(text("Reply placeholder", 60, 19, 220, 18, "Reply to #decisions…", size=12,
+                 color=P(p, "text-tertiary")))
+    bar.add(frame("Send", W - 44, 13, 32, 30, color=P(p, "accent"), radius=9))
+    bar.add(centered_text("Send glyph", W - 44, 13, 32, 30, "➤", size=11, color=P(p, "text-on-accent")))
+    return screen
+
+
+def build_forum_channel() -> Page:
+    """03.1 — 1440x900 forum channel screen for all 8 themes (2 columns x 4 rows)."""
+    lp = PALETTES[("discord", "light")]
+    page = Page("03.1 · Forum channel", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 900, 16, "03.1  ·  FORUM CHANNEL  ·  8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1100, 46, "Forum channel — #decisions",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 1300, 22,
+                  "Compact workspace (rail 52 · sidebar 260 · header 50) with post feed, sort Top/New, "
+                  "New post composer, nested comment tree capped at depth 4, vote rails and inline reply composer.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    fw, fh, gap_x, gap_y, top = 1440.0, 900.0, 72.0, 64.0, 150.0
+    for i, (pid, label, mode, *_rest) in enumerate(THEME_META):
+        theme_label = f"{label} {mode.capitalize()}"
+        col, row = i % 2, i // 2
+        fx, fy = col * (fw + gap_x), top + row * (fh + gap_y)
+        page.add(text("Theme label", fx, fy - 24, 500, 16, theme_label.upper(), size=10.5,
+                      color=lp["text-secondary"], weight="600", family="Geist Mono", ls=1.1))
+        fr = forum_desktop_frame(theme_label, PALETTES[(pid, mode)])
+        fr.x, fr.y = fx, fy
+        page.add(fr)
+    return page
+
+
+def build_forum_mobile() -> Page:
+    """03.2 — 390x844 mobile forum thread screen for all 8 themes (4 columns x 2 rows)."""
+    lp = PALETTES[("discord", "light")]
+    page = Page("03.2 · Forum mobile", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 900, 16, "03.2  ·  FORUM MOBILE  ·  8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1100, 46, "Forum mobile — post thread",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 1300, 22,
+                  "390×844 thread view: post detail, nested comments with depth cap, inline reply composer "
+                  "and bottom reply bar, in every palette and mode.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    fw, fh, gap_x, gap_y, top = 390.0, 844.0, 56.0, 64.0, 150.0
+    for i, (pid, label, mode, *_rest) in enumerate(THEME_META):
+        theme_label = f"{label} {mode.capitalize()}"
+        col, row = i % 4, i // 4
+        fx, fy = col * (fw + gap_x), top + row * (fh + gap_y)
+        page.add(text("Theme label", fx, fy - 24, 390, 16, theme_label.upper(), size=10.5,
+                      color=lp["text-secondary"], weight="600", family="Geist Mono", ls=1.1))
+        fr = forum_mobile_frame(theme_label, PALETTES[(pid, mode)])
+        fr.x, fr.y = fx, fy
+        page.add(fr)
+    return page
+
+
+# Markdown block helpers (rendered docs + block-set component masters)
+# --------------------------------------------------------------------------
+
+def md_run(p: dict[str, str], value: str, kind: str = "text", *, size: float = 13.5) -> tuple[str, dict]:
+    if kind == "strong":
+        return (value, {"size": size, "color": P(p, "text-primary"), "weight": "600"})
+    if kind == "italic":
+        return (value, {"size": size, "color": P(p, "text-secondary"), "italic": True})
+    if kind == "code":
+        return (value, {"size": size - 1.5, "color": P(p, "accent-text"), "weight": "500",
+                        "family": "Geist Mono"})
+    if kind == "link":
+        return (value, {"size": size, "color": P(p, "accent-text"), "weight": "500"})
+    if kind == "unsafe":
+        return (value, {"size": size, "color": P(p, "danger"), "weight": "500"})
+    return (value, {"size": size, "color": P(p, "text-secondary")})
+
+
+def _md_lines(chars: int, width: float, size: float, factor: float = 0.55, minimum: int = 14) -> int:
+    cpl = max(minimum, int(width / (size * factor)))
+    return max(1, (chars + cpl - 1) // cpl)
+
+
+def md_heading(parent: Node, x: float, y: float, w: float, p: dict[str, str], level: int,
+               value: str, *, compact: bool = False, gap_after: float = 8.0) -> float:
+    if level == 1:
+        size = 22.0 if compact else 27.5
+        h = size * 1.18 + 6
+        parent.add(text("Markdown H1", x, y, w, h, value, size=size, color=P(p, "text-primary"),
+                        weight="600", family="Bricolage Grotesque", lh=1.18, ls=-0.5))
+        return h + gap_after + 2
+    size = 13.5 if compact else 15.5
+    h = size * 1.3 + 4
+    parent.add(text("Markdown H2", x, y, w, h, value, size=size, color=P(p, "text-primary"),
+                    weight="600", lh=1.3))
+    return h + gap_after
+
+
+def md_paragraph(parent: Node, x: float, y: float, w: float, p: dict[str, str],
+                 parts: list[tuple[str, dict]], *, size: float = 13.5, lh: float = 1.55,
+                 gap_after: float = 10.0) -> float:
+    chars = sum(len(t) for t, _ in parts)
+    h = _md_lines(chars, w, size) * size * lh + 6
+    parent.add(rich("Markdown paragraph", x, y, w, h, parts, align="left"))
+    return h + gap_after
+
+
+def md_list(parent: Node, x: float, y: float, w: float, p: dict[str, str],
+            items: list[list[tuple[str, dict]]], *, ordered: bool = False,
+            size: float = 13.5, lh: float = 1.55, gap_after: float = 8.0) -> float:
+    cy = y
+    mw = 26.0 if ordered else 16.0
+    tw = w - mw
+    for i, parts in enumerate(items):
+        chars = sum(len(t) for t, _ in parts)
+        th = _md_lines(chars, tw, size) * size * lh + 6
+        marker = f"{i + 1}." if ordered else "•"
+        parent.add(text("Markdown list marker", x, y + 1 if cy == y else cy + 1, mw, th, marker,
+                        size=size - (0.5 if ordered else 0.0), color=P(p, "accent-text"),
+                        weight="600", family="Geist Mono" if ordered else "Geist", lh=lh))
+        parent.add(rich("Markdown list item", x + mw, cy, tw, th, parts, align="left"))
+        cy += th + 2
+    return cy - y + gap_after
+
+
+def md_quote(parent: Node, x: float, y: float, w: float, p: dict[str, str], value: str, *,
+             size: float = 13.5, gap_after: float = 10.0) -> float:
+    inner = w - 30
+    th = _md_lines(len(value), inner, size) * size * 1.5 + 4
+    h = th + 20
+    q = frame("Markdown blockquote", x, y, w, h, color=P(p, "surface-inset"),
+              border=P(p, "border-subtle"), radius=8)
+    q.add(rect("Quote accent bar", 0, 4, 3, h - 8, color=P(p, "accent"), radius=2))
+    q.add(text("Quote text", 16, 10, inner, th, value, size=size, color=P(p, "text-secondary"),
+               italic=True, lh=1.5))
+    parent.add(q)
+    return h + gap_after
+
+
+def md_code_block(parent: Node, x: float, y: float, w: float, p: dict[str, str],
+                  lines: list[str], *, compact: bool = False, gap_after: float = 10.0) -> float:
+    fs = 10.3 if compact else 11.0
+    lh = 17.0 if compact else 18.0
+    h = 10 + len(lines) * lh + 10
+    f = frame("Markdown fenced code block", x, y, w, h, color=P(p, "surface-2"),
+              border=P(p, "border-subtle"), radius=10)
+    f.add(text("Fence label", 12, 7, 80, 12, "```md", size=8.5, color=P(p, "text-tertiary"),
+               family="Geist Mono"))
+    for i, line in enumerate(lines):
+        col = P(p, "accent-text") if line.startswith("#") else (
+            P(p, "text-tertiary") if line.strip().startswith("//") else P(p, "text-primary"))
+        f.add(text(f"Code line {i + 1}", 12, 22 + i * lh, w - 24, lh, line, size=fs, color=col,
+                   family="Geist Mono", weight="500" if line.startswith("#") else "400", lh=1.4))
+    parent.add(f)
+    return h + gap_after
+
+
+def md_link(parent: Node, x: float, y: float, w: float, p: dict[str, str], url: str, *,
+            safe: bool = True, compact: bool = False, gap_after: float = 7.0) -> float:
+    fs = 11.0 if compact else 11.5
+    if safe:
+        pill_w = min(w, 34 + len(url) * fs * 0.61)
+        f = frame("Markdown link · https", x, y, pill_w, 32, color=P(p, "accent-soft"),
+                  border=P(p, "accent-border"), radius=8)
+        f.add(rect("Link glyph", 11, 12, 8, 8, border=P(p, "accent-text"), border_w=1.5, radius=2))
+        f.add(centered_text("Link label", 26, 0, pill_w - 36, 32, url, size=fs,
+                            color=P(p, "accent-text"), weight="500", family="Geist Mono"))
+        parent.add(f)
+        return 32 + gap_after
+    h = 38.0
+    f = frame("Markdown link · unsafe http", x, y, w, h, color=P(p, "danger-soft"),
+              border=P(p, "danger"), radius=9)
+    f.add(centered_text("Warning glyph", 8, 0, 20, h, "⚠", size=13, color=P(p, "danger"), weight="600"))
+    f.add(text("Unsafe link label", 32, (h - fs * 1.4) / 2, max(80.0, w - 130), fs * 1.4, url,
+               size=fs, color=P(p, "danger"), weight="600", family="Geist Mono", lh=1.4))
+    badge = frame("Badge · Not secure", w - 96, 9, 86, 20, color=P(p, "danger-solid"), radius=10)
+    badge.add(centered_text("Label", 0, 0, 86, 20, "Not secure", size=10, color=P(p, "danger-fg"),
+                            weight="600"))
+    f.add(badge)
+    parent.add(f)
+    return h + gap_after
+
+
+def md_links_block(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                   compact: bool = False, gap_after: float = 8.0) -> float:
+    cy = y
+    cy += md_link(parent, x, cy, w, p, "https://chat.example/launch-brief", safe=True, compact=compact)
+    cy += md_link(parent, x, cy, w, p, "http://chat.example/launch-brief", safe=False, compact=compact)
+    note = "https opens normally · http is marked Not secure before opening"
+    nh = _md_lines(len(note), w, 10.5, 0.56) * 15 + 2
+    parent.add(text("Links legend", x, cy + 1, w, nh, note, size=10.5 if not compact else 10,
+                    color=P(p, "text-tertiary"), family="Geist Mono", lh=1.45))
+    return cy - y + nh + 2 + gap_after
+
+
+def doc_toolbar_button(parent: Node, x: float, y: float, w: float, h: float,
+                       p: dict[str, str], label: str, glyph: str,
+                       state: str = "default") -> Node:
+    f = frame(f"Toolbar button · {label}" + (f" · {state}" if state != "default" else ""),
+              x, y, w, h, radius=8)
+    _decorate_toolbar_button(f, w, h, p, label, glyph, state)
+    parent.add(f)
+    return f
+
+
+def _decorate_toolbar_button(f: Node, w: float, h: float, p: dict[str, str], label: str,
+                             glyph: str, state: str) -> None:
+    if state == "active":
+        f.fills = [fill(P(p, "accent-soft"))]
+        f.strokes = [stroke(P(p, "accent-border"), 1.0)]
+        fg, gfg = P(p, "accent-text"), P(p, "accent-text")
+    elif state == "disabled":
+        f.fills = [fill(P(p, "surface-2"), 0.55)]
+        fg, gfg = P(p, "text-tertiary"), P(p, "text-tertiary")
+    else:
+        fg, gfg = P(p, "text-secondary"), P(p, "text-tertiary")
+    f.radius = 8
+    f.add(centered_text("Glyph", 3, 0, 17, h, glyph, size=9.2 if len(glyph) >= 2 else 11.5,
+                        color=gfg, weight="600",
+                        family="Geist Mono" if glyph in ("<>", "{}") else "Geist"))
+    f.add(centered_text("Label", 21, 0, max(4.0, w - 23), h, label, size=9.6,
+                        color=fg, weight="600" if state == "active" else "500"))
+
+
+TOOLBAR_ITEMS = [
+    ("Bold", "B"), ("Italic", "I"), ("Inline code", "<>"), ("Code block", "{}"),
+    ("Link", "↗"), ("Quote", "❝"), ("List", "•"),
+]
+
+
+def doc_mode_tabs(parent: Node, x: float, y: float, p: dict[str, str],
+                  active: str = "Write") -> Node:
+    f = frame("Doc mode tabs", x, y, 150, 32)
+    for i, label in enumerate(["Write", "Preview"]):
+        tx = i * 75
+        on = label == active
+        f.add(text(f"Tab · {label}", tx, 7, 75, 18, label, size=12.5,
+                   color=P(p, "text-primary") if on else P(p, "text-secondary"),
+                   weight="600" if on else "400", align="left" if i == 0 else "right"))
+        if on:
+            f.add(rect("Active tab indicator", tx + (0 if i == 0 else 46), 30, 29 if i == 0 else 29, 2.5,
+                       color=P(p, "accent"), radius=1.5))
+    parent.add(f)
+    return f
+
+
+def doc_toolbar_row(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                    active: str = "Bold", height: float = 46.0, gap: float = 4.0) -> float:
+    inner_x = 7.0
+    btn_w = (w - inner_x * 2 - gap * 6) / 7
+    btn_h = height - 10
+    for i, (label, glyph) in enumerate(TOOLBAR_ITEMS):
+        doc_toolbar_button(parent, x + inner_x + i * (btn_w + gap), y + 5, btn_w, btn_h,
+                           p, label, glyph, "active" if label == active else "default")
+    return height
+
+
+def doc_toolbar_mobile(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                       active: str = "Bold", height: float = 84.0) -> float:
+    inner_x, gap, gap_y, btn_h = 6.0, 4.0, 4.0, 32.0
+    btn_w = (w - inner_x * 2 - gap * 3) / 4
+    for i, (label, glyph) in enumerate(TOOLBAR_ITEMS):
+        row, col = divmod(i, 4)
+        doc_toolbar_button(parent, x + inner_x + col * (btn_w + gap), y + 6 + row * (btn_h + gap_y),
+                           btn_w, btn_h, p, label, glyph, "active" if label == active else "default")
+    return height
+
+
+# --------------------------------------------------------------------------
+# Compact workspace shell helpers (rail 52 / sidebar 260 / header 50 / panel 340)
+# --------------------------------------------------------------------------
+
+CW_RAIL, CW_SIDEBAR, CW_HEADER, CW_PANEL = 52.0, 260.0, 50.0, 340.0
+
+
+def compact_rail(screen: Node, p: dict[str, str], H: float) -> Node:
+    rail = frame("Workspace rail", 0, 0, CW_RAIL, H, color=P(p, "surface-0"))
+    screen.add(rail)
+    rail.add(rect("Rail divider", CW_RAIL - 1, 0, 1, H, color=P(p, "border-subtle")))
+    for i, (initial, color, active, unread) in enumerate(
+            [("C", "#3b5bdb", True, False), ("A", "#0b7285", False, True),
+             ("N", "#6741d9", False, False), ("G", "#2b8a3e", False, True)]):
+        wy = 14 + i * 46
+        if active:
+            rail.add(rect("Active workspace marker", 0, wy + 8, 3, 20, color=P(p, "accent"), radius=2))
+            rail.add(rect("Active workspace halo", 6, wy - 2, 40, 40, border=P(p, "accent-border"), radius=12))
+        wf = frame(f"Workspace · {initial}", 8, wy, 36, 36, color=color, radius=10)
+        wf.add(centered_text("Initial", 0, 0, 36, 36, initial, size=14, color="#FFFFFF",
+                             weight="600", family="Bricolage Grotesque"))
+        rail.add(wf)
+        if unread:
+            rail.add(circle("Unread dot ring", 33, wy + 27, 12, color=P(p, "surface-0")))
+            rail.add(circle("Unread dot", 35, wy + 29, 8, color=P(p, "accent")))
+    add_fab = frame("Add workspace", 8, 14 + 4 * 46 + 6, 36, 36, color=P(p, "surface-1"),
+                    border=P(p, "border-subtle"), radius=10)
+    add_fab.add(centered_text("Plus", 0, 0, 36, 36, "+", size=18, color=P(p, "text-tertiary")))
+    rail.add(add_fab)
+    rail.add(centered_text("Template gallery", 8, H - 86, 36, 32, "▥", size=15, color=P(p, "text-tertiary")))
+    rail.add(circle("Settings well", 8, H - 48, 36, color=P(p, "surface-2")))
+    rail.add(centered_text("Settings", 8, H - 48, 36, 36, "⚙", size=14, color=P(p, "text-secondary")))
+    return rail
+
+
+def compact_sidebar(screen: Node, p: dict[str, str], H: float, *, badge: str = "C",
+                    name: str = "Chat", sub: str = "Design team") -> Node:
+    side = frame("Sidebar", CW_RAIL, 0, CW_SIDEBAR, H, color=P(p, "surface-1"))
+    screen.add(side)
+    side.add(rect("Sidebar divider", CW_SIDEBAR - 1, 0, 1, H, color=P(p, "border-subtle")))
+    side.add(frame("Workspace badge", 12, 14, 30, 30, color=P(p, "surface-2"), radius=8))
+    side.add(centered_text("Workspace initial", 12, 14, 30, 30, badge, size=12.5,
+                           color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque"))
+    side.add(text("Workspace name", 52, 12, 170, 20, name, size=13.5, color=P(p, "text-primary"),
+                  weight="600", family="Bricolage Grotesque"))
+    side.add(text("Workspace sub", 52, 30, 170, 16, sub, size=11, color=P(p, "text-tertiary")))
+    side.add(centered_text("Masthead action", 228, 12, 24, 30, "✎", size=12, color=P(p, "text-tertiary")))
+    side.add(frame("Search", 12, 62, CW_SIDEBAR - 24, 32, color=P(p, "surface-inset"),
+                   border=P(p, "border-subtle"), radius=8))
+    side.add(text("Search label", 24, 69, 160, 18, "⌕  Search", size=12, color=P(p, "text-tertiary")))
+    add_kbd(side, CW_SIDEBAR - 24 - 34, 68, "⌘K", p)
+    side.add(rect("Masthead rule", 12, 108, CW_SIDEBAR - 24, 1, color=P(p, "border-subtle")))
+    side.add(rect("Footer top border", 0, H - 60, CW_SIDEBAR - 1, 1, color=P(p, "border-subtle")))
+    side.add(rect("User footer", 0, H - 59, CW_SIDEBAR - 1, 59, color=P(p, "surface-inset")))
+    add_avatar(side, 12, H - 44, 28, "AK", "#3b5bdb", p, presence="online", ring=P(p, "surface-inset"))
+    side.add(text("User name", 48, H - 42, 120, 15, "Alex Kim", size=12, color=P(p, "text-primary"),
+                  weight="600"))
+    side.add(text("User status", 48, H - 26, 120, 13, "Online", size=10.5, color=P(p, "success")))
+    for i, glyph in enumerate(["🎙", "🎧", "⚙"]):
+        side.add(centered_text(f"Footer action {i}", 172 + i * 25, H - 42, 24, 28, glyph,
+                               size=12, color=P(p, "text-secondary")))
+    return side
+
+
+def _side_action(side: Node, y: float, glyph: str, label: str, p: dict[str, str], *,
+                 count: str | None = None, active: bool = False) -> None:
+    if active:
+        side.add(frame("Active action", 8, y, 243, 28, color=P(p, "surface-2"), radius=8))
+    side.add(centered_text("Action glyph", 14, y, 20, 28, glyph, size=12.5,
+                           color=P(p, "text-secondary")))
+    side.add(text("Action label", 38, y + 6, 150, 16, label, size=12.5,
+                  color=P(p, "text-primary") if active else P(p, "text-secondary"),
+                  weight="600" if active else "500"))
+    if count:
+        side.add(text("Action count", 208, y + 6, 32, 16, count, size=10,
+                      color=P(p, "accent-text"), weight="600", family="Geist Mono", align="right"))
+
+
+def _side_team_row(side: Node, y: float, initial: str, label: str, color: str,
+                   p: dict[str, str], *, active: bool = False, you: bool = False) -> None:
+    if active:
+        side.add(rect("Active team row", 8, y, 243, 28, color=P(p, "accent-soft"),
+                      border=P(p, "accent-border"), radius=8))
+    side.add(rect("Team mark", 14, y + 5, 18, 18, color=color, radius=5))
+    side.add(centered_text("Team initial", 14, y + 5, 18, 18, initial, size=9.5, color="#FFFFFF",
+                           weight="600"))
+    side.add(text("Team name", 40, y + 6, 130, 16, label, size=12.5,
+                  color=P(p, "accent-text") if active else P(p, "text-secondary"),
+                  weight="600" if active else "400"))
+    if you:
+        side.add(text("Self badge", 178, y + 6, 60, 16, "SELF", size=8.5, color=P(p, "accent-text"),
+                      weight="600", family="Geist Mono", align="right"))
+
+
+def _side_channel_row(side: Node, y: float, glyph: str, label: str, p: dict[str, str], *,
+                      active: bool = False, unread: str | None = None) -> None:
+    if active:
+        side.add(rect("Active channel row", 8, y, 243, 28, color=P(p, "surface-2"), radius=8))
+    side.add(centered_text("Channel glyph", 14, y, 20, 28, glyph, size=12.5,
+                           color=P(p, "accent-text") if active else P(p, "text-tertiary")))
+    side.add(text("Channel name", 38, y + 6, 145, 16, label, size=12.5,
+                  color=P(p, "text-primary") if active else P(p, "text-secondary"),
+                  weight="600" if active else "500"))
+    if unread:
+        side.add(text("Unread count", 208, y + 6, 32, 16, unread, size=10, color=P(p, "accent-text"),
+                      weight="600", family="Geist Mono", align="right"))
+
+
+def _teams_sidebar_content(side: Node, p: dict[str, str], H: float) -> None:
+    y = 120.0
+    _side_action(side, y, "▢", "Threads", p)
+    _side_action(side, y + 28, "＠", "Mentions", p)
+    y += 66
+    side.add(text("Section · Teams", 14, y, 200, 14, "TEAMS", size=9.5, color=P(p, "text-tertiary"),
+                  weight="600", family="Geist Mono", ls=1.0))
+    y += 22
+    for initial, label, color, active, you in [
+            ("D", "Design", "#3b5bdb", True, True),
+            ("P", "Product", "#6741d9", False, False),
+            ("E", "Engineering", "#0b7285", False, False),
+            ("Q", "Quality", "#2b8a3e", False, False)]:
+        _side_team_row(side, y, initial, label, color, p, active=active, you=you)
+        y += 30
+    y += 8
+    side.add(rect("Teams rule", 12, y, 236, 1, color=P(p, "border-subtle")))
+    y += 12
+    side.add(text("Section · Channels", 14, y, 200, 14, "CHANNELS", size=9.5,
+                  color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+    y += 22
+    for glyph, label, active, unread in [("#", "design", True, None),
+                                         ("▤", "launch-brief", False, None),
+                                         ("▦", "critique", False, "3")]:
+        _side_channel_row(side, y, glyph, label, p, active=active, unread=unread)
+        y += 30
+    card = frame("Layout hint card", 12, 598, 236, 74, color=P(p, "surface-2"),
+                 border=P(p, "border-subtle"), radius=10)
+    side.add(card)
+    card.add(text("Hint label", 12, 10, 200, 12, "MESSAGE LAYOUT", size=8.5, color=P(p, "text-tertiary"),
+                  weight="600", family="Geist Mono", ls=1.0))
+    card.add(text("Hint value", 12, 25, 200, 18, "Teams", size=13.5, color=P(p, "text-primary"),
+                  weight="600", family="Bricolage Grotesque"))
+    card.add(text("Hint body", 12, 44, 212, 26,
+                  "Design teammates right · other teams left", size=10.5,
+                  color=P(p, "text-secondary"), lh=1.35))
+
+
+def _doc_sidebar_content(side: Node, p: dict[str, str], H: float, mode: str) -> None:
+    card = frame("Document room card", 12, 122, 236, 78, color=P(p, "surface-2"),
+                 border=P(p, "border-subtle"), radius=10)
+    side.add(card)
+    card.add(frame("Doc icon box", 12, 13, 30, 30, color=P(p, "accent-soft"),
+                   border=P(p, "accent-border"), radius=8))
+    card.add(centered_text("Doc glyph", 12, 13, 30, 30, "▤", size=13, color=P(p, "accent-text")))
+    card.add(text("Doc room name", 50, 11, 130, 18, "launch-brief", size=12.5,
+                  color=P(p, "text-primary"), weight="600"))
+    card.add(text("Doc room type", 50, 28, 120, 14, "Document room", size=10,
+                  color=P(p, "text-tertiary")))
+    add_badge(card, 50, 46, "DOC", p, tone="accent")
+    card.add(text("Doc mode label", 118, 48, 100, 14, "Read mode" if mode == "read" else "Edit mode",
+                  size=9.5, color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+    y = 220.0
+    side.add(text("Section · Channels", 14, y, 200, 14, "CHANNELS", size=9.5,
+                  color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+    y += 22
+    for glyph, label, active, unread in [("#", "design", False, None),
+                                         ("#", "general", False, None),
+                                         ("▤", "launch-brief", True, None),
+                                         ("▦", "critique", False, None)]:
+        _side_channel_row(side, y, glyph, label, p, active=active, unread=unread)
+        y += 30
+    y += 14
+    side.add(rect("Doc rule", 12, y, 236, 1, color=P(p, "border-subtle")))
+    y += 14
+    note = frame("Markdown note card", 12, y, 236, 96, color=P(p, "surface-0"),
+                 border=P(p, "border-subtle"), radius=10)
+    side.add(note)
+    note.add(text("Note label", 12, 10, 200, 12, "MARKDOWN ROOM", size=8.5,
+                  color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+    note.add(text("Note title", 12, 25, 210, 18, "Read renders. Edit sources.", size=12.5,
+                  color=P(p, "text-primary"), weight="600"))
+    note.add(text("Note body", 12, 46, 212, 42,
+                  "Links stay safe: https keeps accent styling, http shows Not secure before opening.",
+                  size=10.5, color=P(p, "text-secondary"), lh=1.4))
+
+
+# --------------------------------------------------------------------------
+# 03.3 — Teams layout desktop frames (1440×900, compact tokens)
+# --------------------------------------------------------------------------
+
+def _teams_bubble(parent: Node, x: float, y: float, w: float, p: dict[str, str], *,
+                  author: str, initials: str, color: str, time: str, text_value: str,
+                  side: str = "right", own: bool = False, presence: str | None = None,
+                  gap_after: float = 12.0) -> float:
+    """One Teams-display message: own team right, other teams left, solid bubbles."""
+    bubble_w = min(520.0 if side == "right" else 560.0,
+                   max(150.0, 26 + len(text_value) * 6.55))
+    chars = len(text_value)
+    # Bubble width fixed, estimate wrapped lines at 13.5px.
+    cpl = max(20, int((bubble_w - 32) / (13.5 * 0.55)))
+    lines = max(1, (chars + cpl - 1) // cpl)
+    bh = max(40.0, lines * 20.0 + 22.0)
+    if side == "right":
+        bx = x + w - bubble_w
+        cur = y
+        if not own:
+            # Teammate: name + time meta row, avatar at far right, NO "YOU" chip.
+            meta_w = len(author) * 6.6 + 14 + len(time) * 6.0
+            mx = x + w - 38 - meta_w
+            parent.add(rich("Teams meta · teammate", mx, cur, meta_w + 8, 16, [
+                (author, {"size": 12, "color": P(p, "text-primary"), "weight": "600"}),
+                ("   " + time, {"size": 9.5, "color": P(p, "text-tertiary"), "family": "Geist Mono"}),
+            ]))
+            add_avatar(parent, x + w - 32, cur - 2, 28, initials, color, p, presence=presence)
+            cur += 22
+        b = frame("Teams bubble · own team", bx, cur, bubble_w, bh,
+                  color=P(p, "bubble-mine-bg"), border=P(p, "accent-border"), radius=16)
+        b.add(text("Message", 16, 10, bubble_w - 32, bh - 12, text_value, size=13.5,
+                   color=P(p, "bubble-mine-fg"), lh=1.5))
+        parent.add(b)
+        # Squared bottom-right corner overlay, same as Bubbles own bubble.
+        parent.add(rect("Bubble corner", bx + bubble_w - 10, cur + bh - 10, 10, 10,
+                        color=P(p, "bubble-mine-bg")))
+        return cur + bh + gap_after - y
+    bx = x + 38
+    cur = y
+    meta_w = len(author) * 6.6 + 14 + len(time) * 6.0
+    parent.add(rich("Teams meta · other team", bx, cur, meta_w + 8, 16, [
+        (author, {"size": 12, "color": P(p, "text-primary"), "weight": "600"}),
+        ("   " + time, {"size": 9.5, "color": P(p, "text-tertiary"), "family": "Geist Mono"}),
+    ]))
+    add_avatar(parent, x, cur - 2, 28, initials, color, p, presence=presence)
+    cur += 22
+    b = frame("Teams bubble · other team", bx, cur, bubble_w, bh,
+              color=P(p, "bubble-other-bg"), border=P(p, "border-subtle"), radius=14)
+    b.add(text("Message", 16, 10, bubble_w - 32, bh - 12, text_value, size=13.5,
+               color=P(p, "bubble-other-fg"), lh=1.5))
+    parent.add(b)
+    return cur + bh + gap_after - y
+
+
+def teams_desktop_frame(theme_label: str, p: dict[str, str]) -> Node:
+    """1440×900 Teams layout screen (compact rail 52 / sidebar 260 / header 50)."""
+    W, H = 1440.0, 900.0
+    main_x = CW_RAIL + CW_SIDEBAR
+    main_w = W - main_x
+    screen = frame(f"Teams layout · #design · {theme_label}", 0, 0, W, H,
+                   color=P(p, "surface-0"), radius=18, clip=True)
+    compact_rail(screen, p, H)
+    side = compact_sidebar(screen, p, H, badge="C", name="Chat", sub="Design team")
+    _teams_sidebar_content(side, p, H)
+
+    main = frame("Main · #design", main_x, 0, main_w, H, color=P(p, "surface-0"))
+    screen.add(main)
+    hdr = frame("Chat header", 0, 0, main_w, CW_HEADER, color=P(p, "surface-0"))
+    main.add(hdr)
+    hdr.add(rect("Header border", 0, CW_HEADER - 1, main_w, 1, color=P(p, "border-subtle")))
+    hdr.add(text("Channel glyph", 24, 15, 20, 22, "#", size=19, color=P(p, "text-tertiary"), weight="500"))
+    hdr.add(text("Channel name", 44, 12, 110, 26, "design", size=19, color=P(p, "text-primary"),
+                 weight="600", family="Bricolage Grotesque", ls=-0.2))
+    add_badge(hdr, 116, 15, "TEAMS", p, tone="accent")
+    hdr.add(rect("Header separator", 178, 18, 1, 14, color=P(p, "border-strong")))
+    hdr.add(text("Header topic", 192, 16, 520, 18,
+                 "Design teammates on the right · other teams on the left", size=12,
+                 color=P(p, "text-secondary")))
+    add_icon_button(hdr, main_w - 20 - 32 - 38, 9, "⌕", p, size=32, label="Search messages")
+    add_icon_button(hdr, main_w - 20 - 32, 9, "⋯", p, size=32, label="Channel options")
+
+    msgs = frame("Messages · Teams layout", 0, CW_HEADER, main_w, H - CW_HEADER,
+                 color=P(p, "surface-0"), clip=True)
+    main.add(msgs)
+    msgs.add(rect("Day rule left", 24, 28, main_w / 2 - 150, 1, color=P(p, "border-subtle")))
+    msgs.add(rect("Day rule right", main_w / 2 + 150, 28, main_w / 2 - 174, 1, color=P(p, "border-subtle")))
+    msgs.add(centered_text("Day label", main_w / 2 - 146, 18, 292, 22, "TODAY, DECEMBER 17",
+                           size=9.5, color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+
+    mx, mw, my = 24.0, main_w - 48, 46.0
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Priya Nair", initials="PN", color="#6741d9",
+                        time="09:12", side="left",
+                        text_value="Teams layout check: Product reads on the left, and Design stays right. "
+                                   "Does the bubble split feel clear at a glance?")
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Alex Kim", initials="AK", color="#3b5bdb",
+                        time="09:14", text_value="Yes — reading order stays chronological, only alignment changes.",
+                        side="right", own=True)
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Maya Chen", initials="MC", color="#c2255c",
+                        time="09:15", presence="online", side="right",
+                        text_value="Self messages have no meta row at all. Teammates keep name + time, no self chip.")
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Jonas Berg", initials="JB", color="#0b7285",
+                        time="09:16", side="left",
+                        text_value="Engineering stays on the left in the same neutral bubble as Product.")
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Sofia Almeida", initials="SA", color="#2b8a3e",
+                        time="09:17", presence="online", side="right",
+                        text_value="Same solid bubble look as Bubbles — right for teammates, left for everyone else.")
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Lena Hoff", initials="LH", color="#d9480f",
+                        time="09:18", side="left",
+                        text_value="Quality bubble on the left checks the 16 ms budget and the safe link states.")
+    my += _teams_bubble(msgs, mx, my, mw, p, author="Inés Ruiz", initials="IR", color="#0c8599",
+                        time="09:19", side="right",
+                        text_value="Design teammate bubble on the right — mixed order still reads top to bottom.")
+
+    # Teams legend + composer (no Threads button, no side panel)
+    legend_y = 694.0
+    legend = frame("Teams layout legend", mx, legend_y, mw, 44, color=P(p, "surface-1"),
+                   border=P(p, "border-subtle"), radius=10)
+    msgs.add(legend)
+    legend.add(centered_text("Legend label", 14, 0, 120, 44, "TEAMS LAYOUT", size=9.5,
+                             color=P(p, "accent-text"), weight="600", family="Geist Mono", ls=1.0))
+    legend.add(rect("Legend left swatch", 142, 17, 10, 10, color=P(p, "bubble-other-bg"),
+                    border=P(p, "border-strong"), radius=3))
+    legend.add(text("Legend left", 158, 14, 260, 16, "Other teams → left", size=11.5,
+                    color=P(p, "text-secondary")))
+    legend.add(rect("Legend right swatch", 322, 17, 10, 10, color=P(p, "bubble-mine-bg"), radius=3))
+    legend.add(text("Legend right", 338, 14, 300, 16, "Design · your team → right", size=11.5,
+                    color=P(p, "text-secondary")))
+    legend.add(text("Legend fallback", mw - 372, 14, 358, 16,
+                    "Self: no meta row · Teammate: name + time · Unknown team: self only",
+                    size=10, color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
+
+    comp = frame("Composer", mx, 748, mw, 92, color=P(p, "surface-1"),
+                 border=P(p, "border-subtle"), radius=14)
+    msgs.add(comp)
+    comp.add(text("Placeholder", 16, 13, 500, 24, "Message #design", size=13.5,
+                  color=P(p, "text-tertiary")))
+    comp.add(text("Hint", 16, 44, 500, 18, "Enter to send  ·  Shift+Enter for a new line",
+                  size=10, color=P(p, "text-tertiary"), family="Geist Mono"))
+    for i, glyph in enumerate(["+", "☺", "📎"]):
+        comp.add(centered_text(f"Composer tool {i}", 10 + i * 32, 58, 28, 28, glyph, size=14,
+                               color=P(p, "text-tertiary")))
+    comp.add(text("Counter", mw - 154, 64, 70, 16, "0 / 2000", size=9.5,
+                  color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
+    send = frame("Send button", mw - 74, 54, 58, 30, color=P(p, "accent"), radius=10)
+    send.add(centered_text("Send label", 0, 0, 58, 30, "Send ↑", size=11.5,
+                           color=P(p, "text-on-accent"), weight="600"))
+    comp.add(send)
+    return screen
+
+
+def build_teams_layout() -> Page:
+    lp = PALETTES[("discord", "light")]
+    page = Page("03.3 · Teams layout", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 900, 16, "03.3  ·  TEAMS LAYOUT  ·  8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1400, 46, "Teams layout — #design",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 1900, 22,
+                  "Compact workspace (rail 52 · sidebar 260 · header 50). Messages split by sender team: "
+                  "current user Alex's team Design (Alex, Maya, Sofia, Inés) aligns right in solid bubbles; "
+                  "Product, Engineering and Quality stay left. Self has no meta row; teammates show name + time without a self chip.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    fw, fh, gap_x, gap_y, top = 1440.0, 900.0, 72.0, 64.0, 160.0
+    for i, (pid, label, mode, *_rest) in enumerate(THEME_META):
+        theme_label = f"{label} {mode.capitalize()}"
+        col, row = i % 2, i // 2
+        fx, fy = col * (fw + gap_x), top + row * (fh + gap_y)
+        page.add(text("Theme label", fx, fy - 24, 600, 16,
+                      f"{theme_label.upper()}  ·  TEAMS LAYOUT", size=10.5,
+                      color=lp["text-secondary"], weight="600", family="Geist Mono", ls=1.1))
+        fr = teams_desktop_frame(theme_label, PALETTES[(pid, mode)])
+        fr.x, fr.y = fx, fy
+        page.add(fr)
+    return page
+
+
+# --------------------------------------------------------------------------
+# 03.4 / 03.5 — Document room (Read + Edit) desktop and mobile
+# --------------------------------------------------------------------------
+
+def _document_panel(panel: Node, p: dict[str, str], mode: str) -> None:
+    panel.add(rect("Panel divider", 0, 0, 1, panel.height, color=P(p, "border-subtle")))
+    panel.add(text("Panel eyebrow", 20, 20, 300, 14, "DOCUMENT", size=9.5,
+                   color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+    panel.add(text("Panel title", 20, 38, 300, 26, "Outline", size=19, color=P(p, "text-primary"),
+                   weight="600", family="Bricolage Grotesque", ls=-0.3))
+    items = [("Launch brief", 1), ("Goals", 2), ("Rollout", 2), ("Code & links", 2)]
+    oy = 82.0
+    for label, lvl in items:
+        active = lvl == 1
+        if active:
+            panel.add(rect("Active outline marker", 16, oy + 4, 2, 14, color=P(p, "accent"), radius=1))
+        panel.add(text(f"Outline · {label}", 26 + (lvl - 1) * 14, oy, 280, 20, label,
+                       size=12.5, color=P(p, "text-primary") if active else P(p, "text-secondary"),
+                       weight="600" if active else "400"))
+        oy += 28
+    panel.add(rect("Outline rule", 20, oy + 10, 300, 1, color=P(p, "border-subtle")))
+    y = oy + 26
+    panel.add(text("Details label", 20, y, 300, 14, "DETAILS", size=9.5, color=P(p, "text-tertiary"),
+                   weight="600", family="Geist Mono", ls=1.0))
+    y += 22
+    for k, v in [("Format", "Markdown"), ("Room", "#launch-brief"), ("Access", "Workspace"),
+                 ("Updated", "2h ago")]:
+        panel.add(text("Detail key", 20, y, 96, 16, k, size=10.5, color=P(p, "text-tertiary"),
+                       family="Geist Mono"))
+        panel.add(text("Detail value", 118, y, 200, 16, v, size=11.5, color=P(p, "text-primary"),
+                       weight="500", align="right"))
+        y += 26
+    panel.add(rect("Details rule", 20, y + 6, 300, 1, color=P(p, "border-subtle")))
+    y += 22
+    if mode == "read":
+        card = frame("Mode card · Read", 20, y, 300, 92, color=P(p, "surface-0"),
+                     border=P(p, "border-subtle"), radius=12)
+        panel.add(card)
+        card.add(text("Mode card label", 14, 12, 260, 12, "READ MODE", size=9,
+                      color=P(p, "accent-text"), weight="600", family="Geist Mono", ls=1.0))
+        card.add(text("Mode card body", 14, 30, 272, 52,
+                      "Rendered Markdown only. No formatting toolbar, no message list, no thread button, no composer.",
+                      size=11.5, color=P(p, "text-secondary"), lh=1.45))
+        y += 110
+        panel.add(text("Safety label", 20, y, 300, 14, "LINK SAFETY", size=9.5,
+                       color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+        y += 22
+        safe = frame("Legend · https", 20, y, 300, 30, color=P(p, "accent-soft"),
+                     border=P(p, "accent-border"), radius=8)
+        panel.add(safe)
+        safe.add(centered_text("Label", 12, 0, 276, 30, "https://  accent link · opens normally",
+                               size=10.5, color=P(p, "accent-text"), weight="500", family="Geist Mono"))
+        y += 38
+        unsafe = frame("Legend · http", 20, y, 300, 30, color=P(p, "danger-soft"),
+                       border=P(p, "danger"), radius=8)
+        panel.add(unsafe)
+        unsafe.add(centered_text("Label", 12, 0, 276, 30, "http://  warning + Not secure badge",
+                                 size=10.5, color=P(p, "danger"), weight="500", family="Geist Mono"))
+        y += 46
+        panel.add(text("Panel footnote", 20, y, 300, 32,
+                       "Links open only after the unsafe http warning is acknowledged.",
+                       size=10.5, color=P(p, "text-tertiary"), lh=1.45))
+    else:
+        card = frame("Mode card · Edit", 20, y, 300, 104, color=P(p, "surface-0"),
+                     border=P(p, "accent-border"), radius=12)
+        panel.add(card)
+        card.add(text("Mode card label", 14, 12, 260, 12, "EDIT MODE · UNSAVED", size=9,
+                      color=P(p, "accent-text"), weight="600", family="Geist Mono", ls=1.0))
+        card.add(text("Mode card body", 14, 30, 272, 62,
+                      "Title input + Markdown source textarea. Write and Preview tabs toggle rendering; Save / Cancel end the edit.",
+                      size=11.5, color=P(p, "text-secondary"), lh=1.45))
+        y += 122
+        panel.add(text("Shortcuts label", 20, y, 300, 14, "EDITOR TOOLBAR", size=9.5,
+                       color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=1.0))
+        y += 22
+        for keys, label in [("B", "Bold"), ("I", "Italic"), ("<>", "Inline code"),
+                            ("{}", "Code block"), ("↗", "Link"), ("❝", "Quote"), ("•", "List")]:
+            panel.add(frame("Key well", 20, y, 28, 22, color=P(p, "surface-inset"),
+                            border=P(p, "border-subtle"), radius=6))
+            panel.add(centered_text("Key", 20, y, 28, 22, keys, size=9.5, color=P(p, "text-secondary"),
+                                    weight="500", family="Geist Mono"))
+            panel.add(text("Toolbar action", 58, y + 3, 200, 16, label, size=11.5,
+                           color=P(p, "text-secondary")))
+            y += 27
+        y += 10
+        panel.add(text("Panel footnote", 20, y, 300, 34,
+                       "Shortcuts: ⌘/Ctrl+B bold · I italic · E inline code · K link.",
+                       size=10.5, color=P(p, "text-tertiary"), family="Geist Mono", lh=1.45))
+
+
+def document_desktop_frame(theme_label: str, p: dict[str, str], mode: str = "read",
+                           preview_active: bool = False) -> Node:
+    """1440×900 document room in Read or Edit mode (compact tokens + 340px panel)."""
+    W, H = 1440.0, 900.0
+    main_x = CW_RAIL + CW_SIDEBAR
+    main_w = W - main_x
+    screen = frame(f"Document · #launch-brief · {mode.capitalize()} · {theme_label}", 0, 0, W, H,
+                   color=P(p, "surface-0"), radius=18, clip=True)
+    compact_rail(screen, p, H)
+    side = compact_sidebar(screen, p, H, badge="L", name="Launch", sub="Document room")
+    _doc_sidebar_content(side, p, H, mode)
+
+    main = frame("Main · #launch-brief", main_x, 0, main_w, H, color=P(p, "surface-0"))
+    screen.add(main)
+    hdr = frame("Document header", 0, 0, main_w, CW_HEADER, color=P(p, "surface-0"))
+    main.add(hdr)
+    hdr.add(rect("Header border", 0, CW_HEADER - 1, main_w, 1, color=P(p, "border-subtle")))
+    hdr.add(frame("Doc icon box", 20, 11, 28, 28, color=P(p, "accent-soft"),
+                  border=P(p, "accent-border"), radius=8))
+    hdr.add(centered_text("Doc glyph", 20, 11, 28, 28, "▤", size=13, color=P(p, "accent-text")))
+    hdr.add(text("Channel name", 58, 12, 104, 26, "launch-brief", size=19, color=P(p, "text-primary"),
+                 weight="600", family="Bricolage Grotesque", ls=-0.2))
+    add_badge(hdr, 178, 15, "DOC", p, tone="accent")
+    hdr.add(rect("Header separator", 226, 18, 1, 14, color=P(p, "border-strong")))
+    hdr.add(text("Header topic", 240, 16, 520, 18,
+                 "Document room · Markdown brief" if mode == "read" else
+                 ("Document room · Preview active" if preview_active else "Document room · Editing source"),
+                 size=12, color=P(p, "text-secondary")))
+    add_icon_button(hdr, main_w - 20 - 32 - 38, 9, "⌕", p, size=32, label="Search document")
+    add_icon_button(hdr, main_w - 20 - 32, 9, "⋯", p, size=32, label="Document options")
+
+    content = frame("Document content · Read" if mode == "read" else "Document content · Edit",
+                    0, CW_HEADER, main_w - CW_PANEL, H - CW_HEADER,
+                    color=P(p, "surface-0"), clip=True)
+    main.add(content)
+    panel = frame("Document panel", main_w - CW_PANEL, CW_HEADER, CW_PANEL, H - CW_HEADER,
+                  color=P(p, "surface-1"))
+    main.add(panel)
+    _document_panel(panel, p, mode)
+
+    if mode == "read":
+        x, w = 32.0, content.width - 64
+        add_avatar(content, x, 20, 22, "MC", "#c2255c", p)
+        content.add(text("Doc status", x + 32, 20, 460, 16, "Edited by Maya Chen · 2h ago",
+                         size=12, color=P(p, "text-secondary"), weight="500"))
+        content.add(text("Doc meta", x + 32, 37, 460, 14, "launch-brief.md · Markdown · 248 words",
+                         size=10.5, color=P(p, "text-tertiary"), family="Geist Mono"))
+        add_button(content, x + w - 84, 14, "Edit", p, variant="secondary", size="sm",
+                   width=84, glyph="✎")
+        content.add(rect("Doc header rule", x, 62, w, 1, color=P(p, "border-subtle")))
+        y = 80.0
+        y += md_heading(content, x, y, w, p, 1, "Launch brief", gap_after=8)
+        y += md_paragraph(content, x, y, w, p, [
+            md_run(p, "A calm, "), md_run(p, "trustworthy", "strong"),
+            md_run(p, " launch for "), md_run(p, "Maya Chen", "italic"),
+            md_run(p, " and the "), md_run(p, "#design", "code"),
+            md_run(p, " team — clear hierarchy, "), md_run(p, "honest links", "strong"),
+            md_run(p, ", and one quiet release rhythm."),
+        ])
+        y += md_heading(content, x, y, w, p, 2, "Goals", gap_after=6)
+        y += md_paragraph(content, x, y, w, p, [
+            md_run(p, "Keep the "), md_run(p, "16 ms", "strong"),
+            md_run(p, " paint and sync budget, freeze scope before Friday, and keep every rollout step reversible."),
+        ], gap_after=6)
+        y += md_list(content, x, y, w, p, [
+            [md_run(p, "Lock the scope before Friday and keep the rollout "), md_run(p, "reversible", "strong"), md_run(p, ".")],
+            [md_run(p, "Every section answers "), md_run(p, "one", "strong"), md_run(p, " reader question.")],
+            [md_run(p, "No raw HTML, no MDX, no inline scripts.")],
+        ], gap_after=10)
+        y += md_heading(content, x, y, w, p, 2, "Rollout", gap_after=6)
+        y += md_list(content, x, y, w, p, [
+            [md_run(p, "Pin the doc at the top of "), md_run(p, "#design", "code"), md_run(p, ".")],
+            [md_run(p, "Share the "), md_run(p, "https://", "link"), md_run(p, " link in #launch.")],
+            [md_run(p, "Archive the thread after the Friday review.")],
+        ], ordered=True, gap_after=10)
+        y += md_quote(content, x, y, w, p, "Slow is smooth; smooth is fast.")
+        y += md_heading(content, x, y, w, p, 2, "Code & links", gap_after=6)
+        y += md_code_block(content, x, y, w, p, [
+            "const BUDGET_MS = 16;",
+            "render({ markdown: true });",
+            "// never innerHTML: render tokens directly",
+        ], gap_after=10)
+        y += md_link(content, x, y, w, p, "https://chat.example/launch-brief", safe=True)
+        y += md_link(content, x, y, w, p, "http://chat.example/launch-brief", safe=False)
+        note = "https opens normally · http is marked Not secure before opening"
+        content.add(text("Links legend", x, y + 1, w, 16, note, size=10.5, color=P(p, "text-tertiary"),
+                         family="Geist Mono", lh=1.45))
+    else:
+        x, w = 32.0, content.width - 64
+        content.add(text("Title label", x, 24, w, 14, "TITLE", size=9.5, color=P(p, "text-tertiary"),
+                         weight="600", family="Geist Mono", ls=1.0))
+        dot = P(p, "warning")
+        content.add(circle("Unsaved dot", x + w - 152, 25, 7, color=dot))
+        content.add(text("Unsaved indicator", x + w - 140, 22, 140, 16, "Unsaved changes", size=10.5,
+                         color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+        ti = frame("Title input", x, 42, w, 40, color=P(p, "surface-inset"),
+                   border=P(p, "focus-ring"), radius=10)
+        content.add(ti)
+        ti.add(text("Title value", 14, 8, w - 28, 26, "Launch brief", size=16.5,
+                    color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque"))
+        doc_mode_tabs(content, x, 98, p, active="Preview" if preview_active else "Write")
+        content.add(text("Tabs hint", x + w - 300, 105, 300, 16,
+                         "Preview active · rendered blocks" if preview_active
+                         else "Plain Markdown source of truth",
+                         size=10.5, color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
+        tb = frame("Editor toolbar", x, 140, w, 46, color=P(p, "surface-1"),
+                   border=P(p, "border-subtle"), radius=12)
+        content.add(tb)
+        doc_toolbar_row(tb, 0, 0, w, p, active="Bold", height=46)
+        if preview_active:
+            pv = frame("Markdown preview · Preview active", x, 198, w, 540,
+                       color=P(p, "surface-inset"), border=P(p, "accent-border"), radius=12, clip=True)
+            content.add(pv)
+            px, pw = 20.0, w - 40
+            py = 18.0
+            py += md_heading(pv, px, py, pw, p, 1, "Launch brief", compact=True, gap_after=4)
+            py += md_paragraph(pv, px, py, pw, p, [
+                md_run(p, "A calm, ", size=12.5), md_run(p, "trustworthy", "strong", size=12.5),
+                md_run(p, " launch for ", size=12.5), md_run(p, "Maya Chen", "italic", size=12.4),
+                md_run(p, " and the ", size=12.5), md_run(p, "#design", "code", size=12.5),
+                md_run(p, " team.", size=12.5),
+            ], size=12.5, gap_after=6)
+            py += md_heading(pv, px, py, pw, p, 2, "Goals", compact=True, gap_after=4)
+            py += md_list(pv, px, py, pw, p, [
+                [md_run(p, "Keep the 16 ms paint and sync budget.", size=12.5)],
+                [md_run(p, "Ship the checklist link, marked safe.", size=12.5)],
+            ], size=12.5, gap_after=8)
+            py += md_quote(pv, px, py, pw, p, "Slow is smooth; smooth is fast.", size=12.5, gap_after=8)
+            py += md_code_block(pv, px, py, pw, p, [
+                "const BUDGET_MS = 16;", "render({ markdown: true });",
+            ], compact=True, gap_after=8)
+            py += md_heading(pv, px, py, pw, p, 2, "Links & references", compact=True, gap_after=4)
+            py += md_link(pv, px, py, pw, p, "https://chat.example/launch-brief", safe=True,
+                          compact=True, gap_after=6)
+            py += md_link(pv, px, py, pw, p, "http://chat.example/launch-brief", safe=False,
+                          compact=True, gap_after=4)
+            pv.add(text("Preview status", 20, 514, w - 40, 16,
+                        "PREVIEW ACTIVE  ·  rendered Markdown  ·  source edits preserved",
+                        size=9, color=P(p, "accent-text"), weight="600", family="Geist Mono", ls=0.7))
+        else:
+            ed = frame("Markdown source editor", x, 198, w, 540, color=P(p, "surface-inset"),
+                       border=P(p, "border-subtle"), radius=12, clip=True)
+            content.add(ed)
+            source = [
+                "# Launch brief", "",
+                "A calm, **trustworthy** launch for *Maya Chen* and the `#design` team.",
+                "", "## Goals",
+                "- Keep the 16 ms paint and sync budget.",
+                "- Ship the [checklist](https://chat.example/launch-checklist).",
+                "", "## Rollout",
+                "1. Freeze the token set on Friday.",
+                "2. Publish notes in `#launch-brief`.",
+                "", "> Slow is smooth; smooth is fast.",
+                "", "```md",
+                "const budget = 16; // ms per frame",
+                "render({ markdown: true });",
+                "```", "",
+                "[Unsafe link](http://chat.example/launch-brief)",
+            ]
+            ed.add(rect("Active line", 0, 14 + 2 * 21, w, 21, color=P(p, "surface-2"), color_opacity=0.55))
+            for i, line in enumerate(source):
+                ly = 14 + i * 21
+                ed.add(text(f"Source line {i + 1}", 10, ly, 28, 18, str(i + 1), size=10.5,
+                            color=P(p, "text-tertiary"), family="Geist Mono", align="right", lh=1.35))
+                if i == 2:
+                    ed.add(rect("Editor caret", 52, ly + 1, 2, 17, color=P(p, "accent")))
+                col = P(p, "text-primary")
+                weight = "400"
+                if "http://" in line:
+                    col = P(p, "danger")
+                elif line.startswith("#"):
+                    col, weight = P(p, "accent-text"), "500"
+                elif line.startswith("```"):
+                    col = P(p, "text-tertiary")
+                elif line.startswith(">"):
+                    col = P(p, "text-secondary")
+                ed.add(text(f"Source text {i + 1}", 52, ly, w - 78, 19, line, size=11.5, color=col,
+                            weight=weight, family="Geist Mono", lh=1.4))
+            ed.add(rect("Editor scrollbar", w - 8, 8, 4, 120, color=P(p, "surface-3"), radius=2))
+        # Save / Cancel footer
+        add_button(content, x, 754, "Save changes", p, variant="primary", size="sm",
+                   width=116, glyph="✓")
+        add_button(content, x + 124, 754, "Cancel", p, variant="secondary", size="sm", width=80)
+        content.add(circle("Footer unsaved dot", x + 226, 766, 7, color=P(p, "warning")))
+        content.add(text("Footer unsaved", x + 238, 762, 160, 16, "Unsaved changes", size=10.5,
+                         color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+        content.add(text("Footer autosave", x + 360, 762, 260, 16, "· draft autosaved 1m ago",
+                         size=10.5, color=P(p, "text-tertiary"), family="Geist Mono"))
+    return screen
+
+
+def build_document_page() -> Page:
+    """03.4 — 16 desktop 1440×900 frames: Read grid (8) + Edit grid (8), 2×4 each."""
+    lp = PALETTES[("discord", "light")]
+    page = Page("03.4 · Document page", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 900, 16, "03.4  ·  DOCUMENT ROOM  ·  16 FRAMES  ·  8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1400, 46, "Document page — #launch-brief",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 2760, 22,
+                  "Two grids × all 8 themes. READ (first 8): document icon + DOC badge in header and sidebar, "
+                  "title, Edited by Maya Chen · 2h ago, Edit button, rendered Markdown (h1/h2, bold/italic, inline code, "
+                  "fenced code, quote, bullet + numbered lists, normal https link, unsafe http link with warning + Not secure) "
+                  "and 340px outline panel — no message list, thread button, or composer. "
+                  "EDIT (next 8): title input, Write|Preview tabs, 7-button toolbar, plain Markdown source textarea, "
+                  "Save / Cancel and unsaved indicator. Compact tokens: rail 52 · sidebar 260 · header 50 · panel 340.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    fw, fh, gap_x, gap_y, top0 = 1440.0, 900.0, 72.0, 64.0, 190.0
+    block_h = 4 * fh + 3 * gap_y
+    modes = [("read", "READ MODE"), ("edit", "EDIT MODE")]
+    for mi, (mode, mode_label) in enumerate(modes):
+        base = top0 + mi * (block_h + 116)
+        page.add(text("Grid heading", 0, base - 58, 1400, 30,
+                      f"{mode_label}  ·  8 THEMES", size=22, color=lp["text-primary"],
+                      weight="600", family="Bricolage Grotesque", ls=-0.4))
+        for i, (pid, label, m, *_rest) in enumerate(THEME_META):
+            theme_label = f"{label} {m.capitalize()}"
+            preview_active = mode == "edit" and i == 7
+            col, row = i % 2, i // 2
+            fx, fy = col * (fw + gap_x), base + row * (fh + gap_y)
+            page.add(text("Theme label", fx, fy - 24, 800, 16,
+                          f"{theme_label.upper()}  ·  DOCUMENT {mode.upper()}"
+                          + ("  ·  PREVIEW ACTIVE" if preview_active else ""),
+                          size=10.5, color=lp["text-secondary"], weight="600",
+                          family="Geist Mono", ls=1.1))
+            fr = document_desktop_frame(theme_label, PALETTES[(pid, m)], mode,
+                                        preview_active=preview_active)
+            fr.x, fr.y = fx, fy
+            page.add(fr)
+    return page
+
+
+def document_mobile_frame(theme_label: str, p: dict[str, str], mode: str = "read") -> Node:
+    """390×844 mobile document room (Read or Edit) using shared Markdown helpers."""
+    W, H = 390.0, 844.0
+    screen = frame(f"Document mobile · {mode.capitalize()} · {theme_label}", 0, 0, W, H,
+                   color=P(p, "surface-0"), radius=18, clip=True)
+    hdr = frame("Document header", 0, 0, W, CW_HEADER, color=P(p, "surface-0"))
+    screen.add(hdr)
+    hdr.add(rect("Header border", 0, CW_HEADER - 1, W, 1, color=P(p, "border-subtle")))
+    hdr.add(centered_text("Back", 6, 11, 24, 28, "‹", size=22, color=P(p, "text-secondary")))
+    hdr.add(frame("Doc icon box", 32, 11, 28, 28, color=P(p, "accent-soft"),
+                  border=P(p, "accent-border"), radius=8))
+    hdr.add(centered_text("Doc glyph", 32, 11, 28, 28, "▤", size=12.5, color=P(p, "accent-text")))
+    hdr.add(text("Doc name", 68, 13, 102, 24, "launch-brief", size=15.5, color=P(p, "text-primary"),
+                 weight="600", family="Bricolage Grotesque", ls=-0.2))
+    add_badge(hdr, 172, 15, "DOC", p, tone="accent")
+    add_icon_button(hdr, W - 40, 9, "⋯", p, size=32, label="Document options")
+    if mode == "read":
+        x, w = 16.0, 358.0
+        add_avatar(screen, x, 64, 20, "MC", "#c2255c", p)
+        screen.add(text("Doc status", x + 28, 65, 230, 16, "Edited by Maya Chen · 2h ago",
+                        size=10.8, color=P(p, "text-secondary"), weight="500"))
+        add_button(screen, x + w - 66, 60, "Edit", p, variant="secondary", size="sm", width=66, glyph="✎")
+        screen.add(rect("Doc header rule", x, 100, w, 1, color=P(p, "border-subtle")))
+        y = 114.0
+        y += md_heading(screen, x, y, w, p, 1, "Launch brief", compact=True, gap_after=5)
+        y += md_paragraph(screen, x, y, w, p, [
+            md_run(p, "A calm, ", size=12.5), md_run(p, "trustworthy", "strong", size=12.5),
+            md_run(p, " launch for ", size=12.5), md_run(p, "Maya Chen", "italic", size=12.4),
+            md_run(p, " and the ", size=12.5), md_run(p, "#design", "code", size=12.5),
+            md_run(p, " team.", size=12.5),
+        ], size=12.5, gap_after=7)
+        y += md_heading(screen, x, y, w, p, 2, "Goals", compact=True, gap_after=4)
+        y += md_list(screen, x, y, w, p, [
+            [md_run(p, "Keep the 16 ms paint and sync budget.", size=12.5)],
+            [md_run(p, "Ship the checklist link, marked safe.", size=12.5)],
+        ], size=12.5, gap_after=6)
+        y += md_heading(screen, x, y, w, p, 2, "Rollout", compact=True, gap_after=4)
+        y += md_list(screen, x, y, w, p, [
+            [md_run(p, "Freeze the token set on Friday.", size=12.5)],
+            [md_run(p, "Publish notes in #launch-brief.", size=12.5)],
+        ], ordered=True, size=12.5, gap_after=6)
+        y += md_quote(screen, x, y, w, p, "Slow is smooth; smooth is fast.", size=12.5, gap_after=7)
+        y += md_code_block(screen, x, y, w, p, [
+            "const BUDGET_MS = 16;",
+            "render({ markdown: true });",
+            "// never innerHTML",
+        ], compact=True, gap_after=7)
+        y += md_heading(screen, x, y, w, p, 2, "Links & references", compact=True, gap_after=4)
+        y += md_link(screen, x, y, w, p, "https://chat.example/launch-brief", safe=True,
+                     compact=True, gap_after=6)
+        y += md_link(screen, x, y, w, p, "http://chat.example/launch-brief", safe=False,
+                     compact=True, gap_after=6)
+        screen.add(text("Links legend", x, y, w, 16,
+                        "https opens normally · http is marked Not secure",
+                        size=9.8, color=P(p, "text-tertiary"), family="Geist Mono", lh=1.4))
+        screen.add(rect("Read footer rule", x, 800, w, 1, color=P(p, "border-subtle")))
+        screen.add(text("Read footer", x, 814, w, 16,
+                        "READ MODE  ·  rendered Markdown blocks  ·  safe links",
+                        size=9, color=P(p, "text-tertiary"), weight="600",
+                        family="Geist Mono", ls=0.6))
+    else:
+        x, w = 16.0, 358.0
+        screen.add(text("Title label", x, 58, 200, 12, "TITLE", size=9, color=P(p, "text-tertiary"),
+                        weight="600", family="Geist Mono", ls=1.0))
+        dot = P(p, "warning")
+        screen.add(circle("Unsaved dot", x + w - 118, 60, 6, color=dot))
+        screen.add(text("Unsaved indicator", x + w - 107, 57, 107, 14, "Unsaved changes", size=9.2,
+                        color=P(p, "accent-text"), weight="600", family="Geist Mono", align="right"))
+        ti = frame("Title input", x, 74, w, 38, color=P(p, "surface-inset"),
+                   border=P(p, "focus-ring"), radius=10)
+        screen.add(ti)
+        ti.add(text("Title value", 12, 8, w - 24, 24, "Launch brief", size=15.5,
+                    color=P(p, "text-primary"), weight="600", family="Bricolage Grotesque"))
+        doc_mode_tabs(screen, x, 120, p, active="Write")
+        screen.add(text("Mode hint", x + w - 160, 127, 160, 14, "Markdown source", size=9.5,
+                        color=P(p, "text-tertiary"), family="Geist Mono", align="right"))
+        tb = frame("Editor toolbar", x, 162, w, 84, color=P(p, "surface-1"),
+                   border=P(p, "border-subtle"), radius=12)
+        screen.add(tb)
+        doc_toolbar_mobile(tb, 0, 0, w, p, active="Bold", height=84)
+        ed = frame("Markdown source editor", x, 258, w, 448, color=P(p, "surface-inset"),
+                   border=P(p, "border-subtle"), radius=12, clip=True)
+        screen.add(ed)
+        source = [
+            "# Launch brief", "",
+            "A calm, **trustworthy** launch for *Maya Chen* and the `#design` team.",
+            "", "## Goals",
+            "- Keep the 16 ms paint and sync budget.",
+            "- Ship the [checklist](https://chat.example/launch-checklist).",
+            "", "## Rollout",
+            "1. Freeze the token set on Friday.",
+            "2. Publish notes in `#launch-brief`.",
+            "", "> Slow is smooth; smooth is fast.",
+            "", "```md",
+            "const budget = 16; // ms per frame",
+            "render({ markdown: true });",
+            "```", "",
+            "[Unsafe link](http://chat.example/launch-brief)",
+        ]
+        ed.add(rect("Active line", 0, 12 + 2 * 21, w, 21, color=P(p, "surface-2"), color_opacity=0.55))
+        for i, line in enumerate(source):
+            ly = 12 + i * 21
+            ed.add(text(f"Source line {i + 1}", 6, ly, 24, 18, str(i + 1), size=9.5,
+                        color=P(p, "text-tertiary"), family="Geist Mono", align="right", lh=1.35))
+            if i == 2:
+                ed.add(rect("Editor caret", 34, ly + 1, 2, 17, color=P(p, "accent")))
+            col, weight = P(p, "text-primary"), "400"
+            if "http://" in line:
+                col = P(p, "danger")
+            elif line.startswith("#"):
+                col, weight = P(p, "accent-text"), "500"
+            elif line.startswith("```"):
+                col = P(p, "text-tertiary")
+            elif line.startswith(">"):
+                col = P(p, "text-secondary")
+            shown = line if len(line) <= 49 else line[:46] + "…"
+            ed.add(text(f"Source text {i + 1}", 34, ly, w - 52, 19, shown, size=10.2, color=col,
+                        weight=weight, family="Geist Mono", lh=1.4))
+        ed.add(rect("Editor scrollbar", w - 7, 8, 3, 110, color=P(p, "surface-3"), radius=1.5))
+        add_button(screen, x, 730, "Save changes", p, variant="primary", size="sm",
+                   width=112, glyph="✓")
+        add_button(screen, x + 118, 730, "Cancel", p, variant="secondary", size="sm", width=76)
+        screen.add(circle("Footer unsaved dot", x + 208, 741, 6, color=P(p, "warning")))
+        screen.add(text("Footer unsaved", x + 219, 737, 140, 16, "Unsaved changes", size=9.5,
+                        color=P(p, "accent-text"), weight="600", family="Geist Mono"))
+        screen.add(rect("Edit footer rule", x, 800, w, 1, color=P(p, "border-subtle")))
+        screen.add(text("Edit footer", x, 814, w, 16,
+                        "EDIT MODE  ·  Markdown source  ·  Write | Preview",
+                        size=9, color=P(p, "text-tertiary"), weight="600",
+                        family="Geist Mono", ls=0.6))
+    return screen
+
+
+def build_document_mobile() -> Page:
+    lp = PALETTES[("discord", "light")]
+    page = Page("03.5 · Document mobile", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 900, 16, "03.5  ·  DOCUMENT MOBILE  ·  8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1100, 46, "Document mobile — Read & Edit",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 1900, 22,
+                  "390×844 document room, 4×2 grid. Top row reads (Discord + Slack light/dark) with rendered "
+                  "Markdown, https + unsafe http links and no composer; bottom row edits (Linear + Mono light/dark) "
+                  "with title input, 2-row Markdown toolbar, Write/Preview tabs, line-numbered source and Save / Cancel.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    fw, fh, gap_x, gap_y, top = 390.0, 844.0, 56.0, 64.0, 160.0
+    for i, (pid, label, m, *_rest) in enumerate(THEME_META):
+        theme_label = f"{label} {m.capitalize()}"
+        mode = "read" if i < 4 else "edit"
+        col, row = i % 4, i // 4
+        fx, fy = col * (fw + gap_x), top + row * (fh + gap_y)
+        page.add(text("Theme label", fx, fy - 24, 390, 16,
+                      f"{theme_label.upper()}  ·  {mode.upper()}", size=10.5,
+                      color=lp["text-secondary"], weight="600", family="Geist Mono", ls=1.1))
+        fr = document_mobile_frame(theme_label, PALETTES[(pid, m)], mode)
+        fr.x, fr.y = fx, fy
+        page.add(fr)
+    return page
+
+
+# Cursor Studio — 5 states × 5 shapes × 8 themes
+# --------------------------------------------------------------------------
+
+CURSOR_STATE_ROWS = [
+    ("Rest", "Folded-V arrow", "default"),
+    ("Hover", "Pointing finger · accent body + ink facet", "interactive"),
+    ("Pressed", "Pressed finger · deep accent, compressed shadow", ":active"),
+    ("Text", "I-beam · bold accent core", "text input"),
+    ("Disabled", "Muted/slashed arrow", "not-allowed"),
+]
+
+
+def _rgb(hex_value: str) -> tuple[float, float, float]:
+    h = hex_value.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    if len(h) != 6:
+        return (0.0, 0.0, 0.0)
+    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def _luminance(hex_value: str) -> float:
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = _rgb(hex_value)
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    la, lb = _luminance(a), _luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _cursor_ink(p: dict[str, str], surface: str) -> str:
+    """Pick the accent token variant with >= 3:1 contrast against the cell surface."""
+    for key in ("accent-text", "accent", "accent-hover"):
+        val = P(p, key)
+        if val.startswith("#") and contrast_ratio(val, surface) >= 3.0:
+            return val
+    return P(p, "text-primary")
+
+
+def _cursor_draw(parent: Node, cx: float, cy: float, shape_idx: int, state: str,
+                 p: dict[str, str]) -> None:
+    surface = P(p, "surface-1")
+    ink = _cursor_ink(p, surface)
+
+    def _solid(*keys: str) -> str:
+        for key in keys:
+            val = P(p, key)
+            if val.startswith("#") and contrast_ratio(val, surface) >= 3.0:
+                return val
+        return P(p, "text-primary")
+
+    accent = _solid("accent", "accent-hover", "accent-text", "accent-2")
+    deep = _solid("accent-hover", "accent", "accent-text", "accent-2")
+
+    def _facet(body: str, prefer: str) -> str:
+        for cand in (prefer, P(p, "surface-0"), P(p, "text-primary"), P(p, "text-on-accent")):
+            if cand.startswith("#") and contrast_ratio(cand, body) >= 2.5:
+                return cand
+        return prefer
+
+    if state == "rest":
+        body, facet = P(p, "text-primary"), ink
+    elif state == "hover":
+        body, facet = accent, _facet(accent, P(p, "text-primary"))
+    elif state == "pressed":
+        body, facet = deep, _facet(deep, P(p, "text-on-accent"))
+    elif state == "text":
+        c = ink
+        parent.add(rect("Cursor I-beam stem", cx - 2.2, cy - 13, 4.4, 26, color=c, radius=2))
+        parent.add(rect("Cursor I-beam top", cx - 8, cy - 14, 16, 3.2, color=c, radius=1.5))
+        parent.add(rect("Cursor I-beam bottom", cx - 8, cy + 10.8, 16, 3.2, color=c, radius=1.5))
+        parent.add(circle("Cursor I-beam core dot", cx - 1.8, cy - 1.8, 3.6, color=P(p, "surface-1")))
+        return
+    else:  # disabled
+        body, facet = P(p, "text-tertiary"), P(p, "text-secondary")
+
+    if state in ("hover", "pressed"):
+        # Finger silhouette built from index finger, palm and thumb.
+        fw, f_rad, fh, p_rad = [(7.0, 3.5, 20.0, 5.0), (7.0, 1.2, 20.0, 3.0),
+                                (9.0, 4.5, 21.0, 7.0), (7.5, 2.0, 19.0, 4.0),
+                                (6.0, 3.0, 21.0, 4.5)][shape_idx]
+        pw = [16.0, 19.0, 19.0, 16.0, 15.0][shape_idx]
+        lift = 0.0 if state == "hover" else 3.0
+        palm_y = cy + 2 - lift * 0.4
+        parent.add(rect("Cursor palm", cx - pw / 2, palm_y, pw, 12.0, color=body, radius=p_rad))
+        parent.add(rect("Cursor index finger", cx - fw / 2, cy - fh + 2 + lift, fw, fh,
+                        color=body, radius=f_rad))
+        parent.add(rect("Cursor thumb", cx + pw / 2 - 2.0, cy - 2 + lift * 0.4, 5.5,
+                        10.5 if state == "hover" else 8.5, color=body, radius=2.5))
+        # Ink facet / fingertip nail
+        facet_shape = shape_idx in (1, 3)
+        if facet_shape:
+            parent.add(rect("Cursor fingertip facet", cx - 2.2, cy - 13.5 + lift, 4.4, 5.0,
+                            color=facet, radius=0.8))
+        else:
+            parent.add(circle("Cursor fingertip facet", cx - 1.8, cy - 13.2 + lift, 3.6, color=facet))
+        if shape_idx == 2:
+            parent.add(circle("Cursor palm facet", cx - 2.5, cy + 5, 5.0, color=facet))
+        elif shape_idx == 4:
+            parent.add(rect("Cursor palm facet", cx - 3.5, cy + 5, 7.0, 2.4, color=facet, radius=1))
+        if state == "hover":
+            parent.add(circle("Cursor lift shadow", cx - 14, cy + 14, 3.0, color=P(p, "border-strong")))
+            parent.add(circle("Cursor lift shadow 2", cx - 8, cy + 15.5, 2.0, color=P(p, "border-strong")))
+        else:
+            parent.add(rect("Cursor pressed shadow", cx - 13, cy + 14.5, 26, 2.4, color=deep, radius=1.2))
+            parent.add(rect("Cursor pressed facet bar", cx - 9, cy + 17.5, 18, 1.8,
+                            color=P(p, "border-strong"), radius=1))
+        return
+
+    # Arrow shapes: rest + disabled, varied glyphs and facet placement.
+    glyphs = ["▲", "➤", "◆", "❖", "❯"]
+    sizes = [27.0, 27.0, 24.0, 25.0, 30.0]
+    parent.add(centered_text("Cursor arrow glyph", cx - 19, cy - 20, 38, 38, glyphs[shape_idx],
+                             size=sizes[shape_idx], color=body,
+                             weight="700" if shape_idx in (0, 1, 3) else "500"))
+    if shape_idx == 0:
+        parent.add(rect("Cursor folded-V facet", cx - 11, cy + 6, 5, 10, color=facet, radius=2))
+    elif shape_idx == 1:
+        parent.add(circle("Cursor origami facet", cx + 1, cy - 2, 5, color=facet))
+    elif shape_idx == 2:
+        parent.add(circle("Cursor pebble facet", cx - 4, cy + 2, 4.5, color=facet))
+    elif shape_idx == 3:
+        parent.add(rect("Cursor crystal facet", cx - 2, cy - 8, 3.2, 10, color=facet, radius=1.2))
+    else:
+        parent.add(rect("Cursor chevron facet", cx + 2, cy - 4, 4.2, 4.2, color=facet, radius=2))
+    if state == "disabled":
+        slash = P(p, "text-secondary")
+        for j in range(6):
+            parent.add(rect("Cursor disabled slash", cx - 15 + j * 5, cy + 11 - j * 4.6, 5.4, 3.0,
+                            color=slash, radius=1.4))
+
+
+def cursor_studio_board(theme_label: str, p: dict[str, str], x: float, y: float) -> Node:
+    """760×668 matrix board: 5 states × 5 shapes for one theme."""
+    BW, BH = 760.0, 668.0
+    board = frame(f"Cursor Studio · {theme_label}", x, y, BW, BH, color=P(p, "surface-0"),
+                  border=P(p, "border-subtle"), radius=20)
+    board.add(text("Board eyebrow", 24, 18, 500, 14, f"CURSOR STUDIO  ·  {theme_label.upper()}",
+                   size=9.5, color=_cursor_ink(p, P(p, "surface-0")), weight="600",
+                   family="Geist Mono", ls=1.1))
+    board.add(text("Board title", 24, 36, 560, 26, "Cursor states · 5 states × 5 shapes",
+                   size=18, color=P(p, "text-primary"), weight="600",
+                   family="Bricolage Grotesque", ls=-0.3))
+    board.add(text("Board intro", 24, 64, 710, 18,
+                   "Rest folded-V arrow · hover pointing finger (accent body + ink facet) · "
+                   "pressed finger · text I-beam · disabled muted/slashed arrow.",
+                   size=10.5, color=P(p, "text-tertiary"), lh=1.4))
+    label_x, grid_x, top = 24.0, 170.0, 92.0
+    board.add(text("Column label · state", label_x, top, 130, 14, "STATE", size=9,
+                   color=P(p, "text-tertiary"), weight="600", family="Geist Mono", ls=0.9))
+    cell_w, cell_h, gap = 106.8, 82.0, 8.0
+    for ci, (shape_name, _desc) in enumerate(CURSOR_SHAPES):
+        cxm = grid_x + ci * (cell_w + gap)
+        board.add(centered_text(f"Column label · {shape_name}", cxm, top - 1, cell_w, 16,
+                                shape_name, size=10, color=P(p, "text-secondary"), weight="600"))
+    cy0 = 110.0
+    for ri, (state_name, sub, role) in enumerate(CURSOR_STATE_ROWS):
+        ry = cy0 + ri * (cell_h + gap)
+        board.add(text(f"Row title · {state_name}", label_x, ry + 16, 138, 18, state_name,
+                       size=13, color=P(p, "text-primary"), weight="600"))
+        board.add(text(f"Row role · {role}", label_x, ry + 35, 138, 24,
+                       f"{sub} · {role}", size=9.2, color=P(p, "text-tertiary"), lh=1.3))
+        for ci, (shape_name, _desc) in enumerate(CURSOR_SHAPES):
+            cx0 = grid_x + ci * (cell_w + gap)
+            cell = frame(f"Cursor cell · {state_name} · {shape_name}", cx0, ry, cell_w, cell_h,
+                         color=P(p, "surface-1"), border=P(p, "border-subtle"), radius=12)
+            board.add(cell)
+            _cursor_draw(cell, cell_w / 2, cell_h / 2, ci, state_name.lower(), p)
+            if state_name == "Hover":
+                cell.add(circle("Hover badge", cell_w - 16, 9, 6, color=_cursor_ink(p, P(p, "surface-1"))))
+            elif state_name == "Pressed":
+                cell.add(rect("Pressed badge", cell_w - 20, 10, 9, 4,
+                              color=P(p, "accent-hover"), radius=2))
+            elif state_name == "Disabled":
+                cell.add(rect("Disabled slash badge", cell_w - 21, 16, 11, 2.5,
+                              color=P(p, "text-secondary"), radius=1.2))
+    # Hotspot + spec notes
+    board.add(rect("Notes divider", 24, 566, BW - 48, 1, color=P(p, "border-subtle")))
+    notes = [
+        "SIZES  arrow canvas 28 / 32 / 36 px  ·  finger 32 / 36 / 40 px  ·  I-beam 28 / 32 / 36 px",
+        "HOTSPOT  index fingertip ≈ (5, 3) at 32 px  ·  same hotspot per size across all 5 shapes",
+        "CONTRAST  ≥ 3:1 non-text vs surface-0 in all 8 themes  ·  pressed = deep accent, compressed shadow",
+        "MOTION  growth only on fast flicks; settle 180 ms after last move  ·  rest / hover / pressed / text / disabled",
+    ]
+    for i, line in enumerate(notes):
+        board.add(text(f"Spec note {i + 1}", 24, 578 + i * 17, BW - 48, 16, line, size=9.3,
+                       color=P(p, "text-secondary" if i < 2 else P(p, "text-tertiary")),
+                       family="Geist Mono", lh=1.4))
+    return board
+
+
+def build_cursor_studio() -> Page:
+    lp = PALETTES[("discord", "light")]
+    page = Page("Cursor states — 5 states × 5 shapes × 8 themes", PAGE_BG)
+    page.add(text("Page eyebrow", 0, 0, 1000, 16, "CURSOR STUDIO  ·  5 STATES × 5 SHAPES × 8 THEMES",
+                  size=10.5, color=lp["accent-text"], weight="600", family="Geist Mono", ls=1.2))
+    page.add(text("Page title", -2, 22, 1500, 46, "Cursor states — 5 states × 5 shapes × 8 themes",
+                  size=34, color=lp["text-primary"], weight="600", family="Bricolage Grotesque",
+                  lh=1.2, ls=-0.8))
+    page.add(text("Page intro", 0, 72, 1560, 22,
+                  "Four palettes × light/dark. Rest = folded-V arrow; hover = custom pointing finger/hand "
+                  "(accent-solid body + ink facet); pressed = pressed finger (deep accent, compressed shadow); "
+                  "text = bold I-beam; disabled = muted/slashed arrow. Every state renders across all 5 shapes.",
+                  size=13, color=lp["text-secondary"], lh=1.5))
+    bw, bh, gap_x, gap_y, top = 760.0, 668.0, 64.0, 56.0, 150.0
+    for i, (pid, label, mode, *_rest) in enumerate(THEME_META):
+        theme_label = f"{label} {mode.capitalize()}"
+        col, row = i % 2, i // 2
+        bx = col * (bw + gap_x)
+        by = top + row * (bh + gap_y)
+        page.add(cursor_studio_board(theme_label, PALETTES[(pid, mode)], bx, by))
+    return page
+
+
+# --------------------------------------------------------------------------
 # Page 4 — Reusable component masters (Penpot library)
 # --------------------------------------------------------------------------
 
@@ -2974,6 +4865,144 @@ def _build_component_masters(p: dict[str, str], theme_label: str) -> tuple[list[
         card.add(text("Desc", 12, 98, 188, 14, desc, size=10, color=p["text-tertiary"]))
         tg.add(card)
 
+    # ---- 07 Forum -------------------------------------------------------
+    heading(0, 3200, "07", "Forum channel")
+    for i, (name, state, score) in enumerate([("Upvoted", "upvoted", "128"),
+                                              ("Downvoted", "downvoted", "–3"),
+                                              ("Neutral", "neutral", "42")]):
+        f = master(name, "Forum / Vote rail", i * 80, 3244, 46, 100,
+                   color=p["surface-1"], border=p["border-subtle"], radius=14)
+        forum_vote_rail(f, 0, 2, p, score=score, state=state, width=46, height=96)
+    post_specs = [
+        ("Default", 164, dict(variant="default", score="128",
+                              title="Tag naming: lowercase, singular, max two words",
+                              body="Keep tags predictable across channels: lowercase singular nouns, at most two words.",
+                              author="Theo Lindqvist", initials="TL", avatar_color="#d9480f",
+                              time="08:40", tags=[("Process", "neutral"), ("Naming", "neutral")],
+                              comments="9")),
+        ("Pinned", 168, dict(variant="pinned", score="96", state="upvoted",
+                             title="Decision: compact workspace tokens ship as default",
+                             body="Rail 52, sidebar 260, header 50 and panel 340 become the default density.",
+                             author="Sofia Almeida", initials="SA", avatar_color="#2b8a3e",
+                             time="08:15", tags=[("Decision", "accent"), ("Tokens", "neutral")],
+                             comments="24")),
+        ("Deleted", 104, dict(variant="deleted")),
+        ("Compact", 64, dict(variant="compact", score="21",
+                             title="Weekly design review moves to Thursday 10:00",
+                             author="Jonas Berg", initials="JB", avatar_color="#0b7285",
+                             time="Yesterday", comments="7")),
+    ]
+    x = 0.0
+    for name, h, kw in post_specs:
+        f = master(name, "Forum / Post card", x, 3390, 460, h)
+        forum_post_card(f, 0, 0, 460, p, **kw)
+        x += 460 + 104
+    comment_specs = [
+        ("Top-level", dict(depth=1, author="Sofia Almeida", initials="SA", avatar_color="#2b8a3e",
+                           time="09:31", score="42", state="upvoted", lines=2,
+                           body="Agreed. Measured paint at 4.1 ms with 20k rooms; the budget leaves headroom for the compact rail.")),
+        ("Nested", dict(depth=2, author="Theo Lindqvist", initials="TL", avatar_color="#d9480f",
+                        time="09:34", score="18", lines=2,
+                        body="What about the unread badge pulse? That is where we saw the 22 ms spike on low-end laptops.")),
+        ("Nested Depth 4", dict(depth=4, author="Jonas Berg", initials="JB", avatar_color="#0b7285",
+                                time="09:41", score="9", lines=2,
+                                body="Works for me — adding a perf test so the depth cap stays honest across clients.")),
+        ("Best", dict(depth=2, author="Maya Chen", initials="MC", avatar_color="#c2255c",
+                      time="09:38", score="27", state="upvoted", best=True, lines=2,
+                      body="Cut the stagger to 0 ms on slow frames; the pulse itself costs under 2 ms.")),
+        ("Collapsed", dict(depth=2, author="Alex Kim", initials="AK", avatar_color="#3b5bdb",
+                           time="09:26", collapsed=True, score="3", hidden="12 replies hidden")),
+        ("Deleted", dict(depth=2, author="[deleted]", initials="–", time="08:40", deleted=True,
+                         score="–", body="Comment deleted by author.", lines=1)),
+    ]
+    x = 0.0
+    for name, kw in comment_specs:
+        h = forum_comment_height(kw.get("lines", 2), kw.get("collapsed", False))
+        f = master(name, "Forum / Comment", x, 3580, 460, h)
+        forum_comment(f, 0, 0, 460, p, **kw)
+        x += 460 + 104
+
+    # ---- 06 Document / Markdown editor ---------------------------------
+    heading(0, 3740, "06", "Document / Markdown editor")
+    x = 0.0
+    for name, h in [("Read", 104), ("Edit", 116), ("Preview active", 154)]:
+        f = master(name, "Doc / Toolbar", x, 3792, 732, h, color=p["surface-1"],
+                   border=p["border-subtle"], radius=14)
+        if name == "Read":
+            f.add(text("Doc eyebrow", 16, 14, 420, 14, "DOC / TOOLBAR · READ", size=9,
+                       color=p["text-tertiary"], weight="600", family="Geist Mono", ls=0.9))
+            f.add(text("Doc title", 16, 31, 460, 20, "▤  launch-brief", size=14,
+                       color=p["text-primary"], weight="600"))
+            f.add(text("Doc hint", 16, 56, 560, 18,
+                       "Rendered blocks · no formatting toolbar, tabs or composer.", size=12,
+                       color=p["text-secondary"]))
+            f.add(text("Mode label", 500, 16, 216, 16, "READ MODE", size=9.5,
+                       color=p["accent-text"], weight="600", family="Geist Mono",
+                       align="right", ls=1.0))
+        else:
+            active = "Write" if name == "Edit" else "Preview"
+            doc_mode_tabs(f, 16, 12, p, active=active)
+            f.add(text("Variant hint", 392, 19, 324, 14,
+                       "EDIT · TOOLBAR VISIBLE" if name == "Edit" else "PREVIEW TAB ACTIVE",
+                       size=9, color=p["text-tertiary"], weight="600", family="Geist Mono",
+                       align="right", ls=0.8))
+            tb = frame("Editor toolbar", 16, 52, 700, 46, color=p["surface-inset"],
+                       border=p["border-subtle"], radius=10)
+            f.add(tb)
+            doc_toolbar_row(tb, 0, 0, 700, p, active="Bold" if name == "Preview active" else "", height=46)
+            if name == "Preview active":
+                strip = frame("Preview strip", 16, 108, 700, 34, color=p["surface-0"],
+                              border=p["border-subtle"], radius=8)
+                f.add(strip)
+                strip.add(rich("Rendered preview", 12, 10, 680, 18, [
+                    ("Preview   ", {"size": 9, "color": p["accent-text"], "weight": "600", "family": "Geist Mono"}),
+                    ("Launch brief", {"size": 12, "color": p["text-primary"], "weight": "600"}),
+                    ("   ·   https://chat.example/launch-brief opens normally", {"size": 11, "color": p["text-secondary"]}),
+                ]))
+        x += 732 + 104
+
+    block_builders = ["Headings", "Lists", "Quote & code", "Links (https + unsafe http)"]
+    bw = 460.0
+    for name in block_builders:
+        f = master(name, "Markdown / Block set", x, 3792, bw, 160, color=p["surface-1"],
+                   border=p["border-subtle"], radius=14)
+        if name == "Headings":
+            cy = 14.0
+            cy += md_heading(f, 16, cy, bw - 32, p, 1, "Launch brief", gap_after=4)
+            cy += md_heading(f, 16, cy, bw - 32, p, 2, "Goals", gap_after=4)
+            cy += md_heading(f, 16, cy, bw - 32, p, 2, "Rollout", gap_after=0)
+            f.height = n(cy + 14)
+        elif name == "Lists":
+            cy = 14.0
+            cy += md_list(f, 16, cy, bw - 32, p, [
+                [md_run(p, "Keep the 16 ms paint and sync budget.", size=13)],
+                [md_run(p, "Every section answers one reader question.", size=13)],
+            ], size=13, lh=1.5, gap_after=8)
+            cy += md_list(f, 16, cy, bw - 32, p, [
+                [md_run(p, "Freeze the token set on Friday.", size=13)],
+                [md_run(p, "Publish notes in #launch-brief.", size=13)],
+            ], ordered=True, size=13, lh=1.5, gap_after=0)
+            f.height = n(cy + 14)
+        elif name == "Quote & code":
+            cy = 14.0
+            cy += md_quote(f, 16, cy, bw - 32, p, "Slow is smooth; smooth is fast.")
+            cy += md_code_block(f, 16, cy, bw - 32, p, [
+                "const BUDGET_MS = 16;",
+                "render({ markdown: true });",
+                "// never innerHTML",
+            ], gap_after=0)
+            f.height = n(cy + 14)
+        else:
+            h = md_links_block(f, 16, 16, bw - 32, p, gap_after=0)
+            f.height = n(16 + h + 14)
+        x += bw + 104
+
+    btn_x = 0.0
+    for state, name in [("default", "Default"), ("active", "Active"), ("disabled", "Disabled")]:
+        f = master(name, "Doc / Editor toolbar button", btn_x, 4520, 112, 36)
+        _decorate_toolbar_button(f, 112, 36, p, "Bold", "B", state)
+        btn_x += 112 + 64
+
     return master_nodes, comps
 
 
@@ -3158,12 +5187,14 @@ def main() -> None:
 
     # Penpot 2.20 has no collapsible page folders; an empty page named "---"
     # renders as a horizontal separator in the Pages panel. Use separators
-    # between the four main areas.
+    # between the main areas.
     def separator() -> Page:
         return Page("---", PAGE_BG)
 
     pages: list[Page] = [build_foundations(THEME_META), separator(), *build_design_lab(),
-                         separator(), build_workspace(), separator(), *component_pages]
+                         separator(), build_workspace(), build_forum_channel(), build_forum_mobile(),
+                         build_teams_layout(), build_document_page(), build_document_mobile(),
+                         build_cursor_studio(), separator(), *component_pages]
     write_penpot(Path(args.out), pages, comps, tokens, "Chat Design System")
     print(f"wrote {args.out} ({Path(args.out).stat().st_size / 1024:.1f} KB, "
           f"{len(pages)} pages, {len(comps)} components)")

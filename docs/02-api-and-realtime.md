@@ -17,7 +17,7 @@
 - `POST /auth/oauth/exchange`
   - Request JSON: `{ "provider": "github|google|...", "code": "...", "code_verifier": "...", "redirect_uri": "..." }`
   - Validates via `AuthProvider`; upserts user + identity; creates device session.
-  - Response 200 JSON: `{ "token": "ct1_<43 chars>", "expires_at": "<RFC3339>", "user": {id, handle, display_name, avatar_url} }`
+  - Response 200 JSON: `{ "token": "ct1_<43 chars>", "expires_at": "<RFC3339>", "user": {id, handle, display_name, avatar_url, team?} }`
   - Errors: `{ "code": "invalid_grant|provider_unavailable|...", "message": "..." }` with 400/401/503.
 - `GET /healthz`, `GET /readyz` (ready = WAL open, metadata reachable, publisher reachable/deg), `GET /metrics` (Prometheus; internal only).
 - Optional dev only: `POST /auth/dev/login {handle}` disabled unless `CHAT_DEV_MODE=1`.
@@ -43,12 +43,12 @@
 Package `chat.v1`. All services served through ConnectRPC handler on the core (supports Connect, gRPC, gRPC-Web protocols). Browser uses Connect protocol via `connect-web`; Rust `tonic` uses gRPC; Swift `grpc-swift 2` gRPC or `connect-swift` Connect protocol.
 
 `SessionService`
-- `GetMe({}) → User`
+- `GetMe({}) → User` (`User.team` is optional display metadata synced from identity/workspace directory; drives Teams message layout, not a room kind; no new RPCs)
 - `RefreshSession({}) → {token, expires_at}`
 - `Logout({}) → {}`
 
 `RoomService`
-- `CreateRoom({kind, name?, member_ids[]}) → Room` (direct rooms dedupe by member pair)
+- `CreateRoom({kind, name?, member_ids[]}) → Room` (kind GROUP/DIRECT/FORUM/DOCUMENT; direct rooms dedupe by member pair; FORUM requires name; DOCUMENT creates a `documents` row at revision 1, title/body empty, updated_by = creator; idempotent via `client_request_id`)
 - `ListRooms({cursor?, page_size}) → {rooms[], read_states[], cursor?}` (ordered by last activity desc; includes `last_seq`, unread count)
 - `GetRoom({room_id}) → Room`
 - `JoinRoom({room_id}) → RoomMember` (public rooms; private/direct via invite/membership rule)
@@ -60,7 +60,20 @@ Package `chat.v1`. All services served through ConnectRPC handler on the core (s
 - `SendMessage({room_id, client_message_id, kind, text?, attachment_ids[], reply_to_message_id?}) → Message`
 - `EditMessage({message_id, text}) → Message` (sender only; creates new room_seq event)
 - `DeleteMessage({message_id}) → {}` (sender or room admin; tombstone, creates room_seq event)
-- `GetHistory({room_id, after_seq?, before_seq?, limit}) → {messages[], has_more, first_seq?, last_seq?}` (ascending; after_seq exclusive lower bound; before_seq exclusive upper bound; limit default 50 max 200)
+- `GetHistory({room_id, after_seq?, before_seq?, limit}) → {messages[], has_more, first_seq?, last_seq?}` (ascending; after_seq exclusive lower bound; before_seq exclusive upper bound; limit default 50 max 200; GROUP/DIRECT rooms only)
+
+`ForumService` (FORUM rooms only; message RPCs reject FORUM rooms and forum RPCs reject non-FORUM rooms with `failed_precondition/room_kind_mismatch`)
+- `ListForumPosts({room_id, sort: TOP|NEW, cursor?, limit}) → {posts[], next_cursor?}` (sort UNSPECIFIED = TOP = score desc, newest tiebreak; NEW = newest first; limit default/max 50; cursor opaque; `my_vote` computed per caller)
+- `CreateForumPost({room_id, client_post_id, title, body, tags[]}) → ForumPost` (idempotent via `client_post_id`; consumes one room_seq)
+- `DeleteForumPost({post_id, client_request_id?}) → ForumPost` (author or room owner/admin; returns tombstone with `deleted_at`; children preserved; already deleted returns existing tombstone without new event)
+- `ListForumComments({post_id, parent_comment_id?, cursor?, limit}) → {comments[], next_cursor?}` (ascending room_seq / oldest-first; empty parent = roots, set = direct replies; limit default/max 100; `my_vote` per caller)
+- `CreateForumComment({post_id, parent_comment_id?, client_comment_id, body}) → ForumComment` (idempotent via `client_comment_id`; depth = parent.depth + 1, max 8; consumes one room_seq)
+- `DeleteForumComment({comment_id, client_request_id?}) → ForumComment` (author or room owner/admin; returns tombstone; children preserved; already deleted returns existing tombstone without new event)
+- `SetForumVote({target_type: POST|COMMENT, target_id, value: UP|DOWN|NONE}) → ForumVoteResult{score, upvotes, downvotes, my_vote}` (declarative desired final state; same value = success no-op with no room_seq; changed value/NONE consumes one room_seq)
+
+`DocumentService` (DOCUMENT rooms only; message/forum RPCs reject DOCUMENT rooms and document RPCs reject non-DOCUMENT rooms with `failed_precondition/room_kind_mismatch`)
+- `GetDocument({room_id}) → {document}` (room members only; returns `Document{room_id, title, body_markdown, revision, updated_by, updated_at, created_at}`; non-member/nonexistent → `not_found/room_not_found`)
+- `UpdateDocument({room_id, base_revision, title, body_markdown}) → {document}` (explicit save; room owner/admin/member with write permission; validates title/body limits; optimistic concurrency: requires `base_revision == current revision`, increments `revision` by 1, sets `updated_by/updated_at`, consumes one `room_seq` and emits `DOCUMENT_UPDATED`; stale base → `failed_precondition/conflict` with `ErrorInfo{field:"base_revision", current_revision: latest, retryable:false}`, nothing changes and the client keeps its draft; no writes for non-members (`not_found/room_not_found`) or read-only/viewer roles (`permission_denied/not_allowed`); no anonymous edits. Idempotency: a retry of an already-applied save (same caller, `revision == base_revision + 1`, identical title/body) returns the current document without a second event; otherwise repeated base is rejected as conflict.)
 
 `AttachmentService`
 - `CreateUpload({filename, content_type, size}) → {attachment_id, upload_url, method, headers map, expires_at}`
@@ -80,7 +93,7 @@ Every request is single-shot unary; streaming RPCs are not part of v1 (events fl
 - Transport errors are Connect codes (`invalid_argument`, `unauthenticated`, `permission_denied`, `not_found`, `already_exists`, `resource_exhausted`, `failed_precondition`, `aborted`, `unavailable`, `deadline_exceeded`, `internal`).
 - App-level detail: protobuf `ErrorInfo` (own message in `chat.v1`, attached via Connect error details) `{reason enum/string, field?, retryable bool, retry_after_ms?}`. Clients switch on `reason`; logs carry code+reason.
 - Deadlines: commands 2s default (tight), GetHistory 5s, upload init/complete 5s, session 1s. Clients always set a deadline.
-- Retries: only idempotent operations automatically retried: `SendMessage` (idempotency via `client_message_id`), `MarkRead`, `JoinRoom` (idempotent), reads; with exponential backoff+jitter on `unavailable`/`deadline_exceeded` until UI timeout. Mutating non-idempotent RPCs require explicit user retry or server idempotency key (`client_request_id` on CreateRoom/Edit/Delete; server dedupes per session for 10m).
+- Retries: only idempotent operations automatically retried: `SendMessage` (idempotency via `client_message_id`), `CreateForumPost`/`CreateForumComment` (via `client_post_id`/`client_comment_id`), `SetForumVote` (declarative absolute value), `DeleteForumPost`/`DeleteForumComment` (already-deleted returns tombstone), `UpdateDocument` (optimistic concurrency; same-payload replay after timeout returns current document, stale base is conflict), `MarkRead`, `JoinRoom` (idempotent), reads; with exponential backoff+jitter on `unavailable`/`deadline_exceeded` until UI timeout. Mutating non-idempotent RPCs require explicit user retry or server idempotency key (`client_request_id` on CreateRoom/Edit/Delete; server dedupes per session for 10m).
 - Errors never carry stack traces or secrets.
 
 ## 6. Limits (initial defaults, configurable)
@@ -88,6 +101,8 @@ Every request is single-shot unary; streaming RPCs are not part of v1 (events fl
 - Text message: ≤ 16 KiB UTF-8 (text body only). Attachments: max 25 MiB per file, max 10 attachments per message, declared size ≤ limit; MIME allowlist; server verifies object HEAD size/type.
 - Writes per session: token bucket 10 msg/s burst 20, 60 room ops/min, typing 1 per 2s per room. Per-IP connection/login throttles at edge.
 - History limit: default 50, max 200 per page. Membership cap per room (v1 default 500, configurable) and max rooms per user (default 200).
+- Forum: title ≤ 160 Unicode code points; post body ≤ 10,000 bytes UTF-8; comment body ≤ 4,000 bytes UTF-8; 0–5 tags; max depth 8 (`failed_precondition/max_depth_exceeded`; visual indent cap 4); max 2,000 non-deleted comments per post; pages ≤ 50 posts / ≤ 100 comments; one vote per user per target (`UP`/`DOWN`/`NONE`, score = upvotes − downvotes). Full table: docs/10 §3.5.
+- Document: title ≤ 160 Unicode code points; `body_markdown` ≤ 100,000 bytes UTF-8; revision int64 monotonic starting 1; no embedded binary attachments v1 (images/links via URL only); render through §1.7 safe Markdown pipeline. Full table: docs/10 §3.9.
 - Centrifugo `client.rate_limit` configured tight for its command endpoints; clients never send publish commands (disabled).
 
 ## 7. Centrifugo configuration (v6.10.x)
@@ -116,21 +131,32 @@ Reference config (values configurable; exact key layout follows the pinned Centr
     uint32 version = 1;             // schema version, 1
     string room_id = 2;
     int64 room_seq = 3;             // monotonic per room, starts at 1; every durable room event consumes a seq
-    EventType type = 4;             // MESSAGE_CREATED, MESSAGE_UPDATED, MESSAGE_DELETED, REACTION? (later), READ? (not in room channel), ROOM_UPDATED
-    oneof payload { Message message = 10; ReadState read_state = 11; Room room = 12; DeletedMessage deleted = 13; }
-    int64 committed_at_ms = 15;
+    EventType type = 4;             // MESSAGE_*, ROOM_UPDATED, FORUM_POST_*, FORUM_COMMENT_*, FORUM_VOTE_UPDATED, DOCUMENT_UPDATED
+    oneof payload {
+      Message message = 10;         // MESSAGE_CREATED / MESSAGE_UPDATED
+      DeletedMessage deleted = 11;  // MESSAGE_DELETED
+      Room room = 12;               // ROOM_UPDATED
+      ForumPost forum_post = 13;    // FORUM_POST_CREATED / _UPDATED / _DELETED (deleted sets deleted_at)
+      ForumComment forum_comment = 14; // FORUM_COMMENT_CREATED / _UPDATED / _DELETED (deleted sets deleted_at)
+      ForumVoteUpdated forum_vote_updated = 15; // FORUM_VOTE_UPDATED
+      Document document = 16;       // DOCUMENT_UPDATED (full snapshot; revision monotonic)
+    }
+    int64 committed_at_ms = 5;
   }
   ```
-  - All durable mutations are ordered per room via `room_seq`: new message, edit, delete, room metadata update. Reads are not in room channel (sent to `user.{id}` or via GetHistory/ListRooms); v1 broadcasts read updates only to user's personal channel for multi-device sync, not to other members (read receipts UI later).
+  - All durable mutations are ordered per room via `room_seq`: new message, edit, delete, room metadata update, and forum post/comment/vote mutations. Reads are not in room channel (sent to `user.{id}` or via GetHistory/ListRooms); v1 broadcasts read updates only to user's personal channel for multi-device sync, not to other members (read receipts UI later).
+  - Forum rooms emit only `FORUM_*` events on `room.{room_id}` (no `MESSAGE_*`): post/comment create/delete and changed votes each consume one `room_seq`; deleted records carry the tombstone proto with `deleted_at` set; a no-op vote (same value) emits nothing. `ForumVoteUpdated {target_type, target_id, post_id, actor_id, value, score, upvotes, downvotes}` carries absolute counters + actor's resulting vote, so clients apply it idempotently in `room_seq` order (stale/duplicate ignored; latest seq wins, no server-side coalescing needed). `my_vote` inside `ForumPost`/`ForumComment` events is `NONE` (not viewer-specific); clients overlay their own vote state. On gap/catch-up in a forum room, refetch visible post pages and loaded comment pages (`ListForumPosts`/`ListForumComments`) and replay buffered events (`GetHistory` is not used for forum rooms).
+  - Forum RPCs (`ListForumPosts`/`ListForumComments` et al.) deliberately omit `after_seq`; catch-up is full-page refresh of the visible slice + per-room `room_seq` buffering. `client_post_id`/`client_comment_id` dedupe returns the original post/comment with its original `room_seq` and emits no second event.
+  - Document rooms emit only `DOCUMENT_UPDATED` events on `room.{room_id}` (no `MESSAGE_*`/`FORUM_*`, no message.created): each successful `UpdateDocument` consumes one `room_seq` and carries the full `Document` snapshot (including new `revision` and `updated_by`), so applying in `room_seq` order is idempotent; stale/duplicate events are ignored by `room_seq`/`revision`. On gap/catch-up in a document room, refetch via `GetDocument(room_id)` and replay buffered events (`GetHistory` is not used).
 - `room.{room_id}.typing` carries `TypingEvent {room_id, user_id, typing, sent_at_ms}` — ephemeral, no seq.
 - `user.{user_id}` carries `UserEvent {type: READ_UPDATED | SESSION_REVOKED | ...}` for own-device sync.
 - Payload encoding: protobuf binary; schema versioned; unknown fields ignored (proto3 evolution rules). Centrifugo publication offset/epoch used only by SDK recovery; app ordering uses `room_seq`.
 - Client application rules (per room):
   - Maintain `last_seq`.
   - If event.room_seq == last_seq+1 → apply; store.
-  - If > last_seq+1 → gap: buffer event, call GetHistory(after_seq=last_seq, limit up to 200) until contiguous; if still gap (too large) fetch pages; then apply buffered.
+  - If > last_seq+1 → gap: buffer event, call GetHistory(after_seq=last_seq, limit up to 200) until contiguous; if still gap (too large) fetch pages; then apply buffered. (FORUM rooms: refresh visible forum pages via `ListForumPosts`/`ListForumComments` instead of `GetHistory`, then apply buffered events in `room_seq` order. DOCUMENT rooms: refresh via `GetDocument`, then apply buffered events in `room_seq` order.)
   - If ≤ last_seq → duplicate/stale: ignore, except optimistic reconciliation by client_message_id.
-  - On subscribe success / foreground / reconnect: always schedule catch-up GetHistory(after_seq=last_seq) for visible/cached rooms; if server returns has_more loop pages (bounded) or fetch latest page.
+  - On subscribe success / foreground / reconnect: always schedule catch-up GetHistory(after_seq=last_seq) for visible/cached rooms; if server returns has_more loop pages (bounded) or fetch latest page. (FORUM rooms: refresh visible post/comment pages instead; DOCUMENT rooms: `GetDocument` instead; `GetHistory` is not used for either.)
   - Persistence of last_seq + messages in local cache; draft/optimistic entries separate table.
 - Centrifugo recovery (`since epoch/offset`) is optional; core history is authoritative and survives Centrifugo restart. Do not rely on Centrifugo history for cross-restart recovery.
 
@@ -144,8 +170,8 @@ Reference config (values configurable; exact key layout follows the pinned Centr
 
 - TLS everywhere; HSTS at edge; WSS only.
 - Opaque tokens: ≥256-bit random, hashed at rest, redacted logs; rotation grace 60s; revocation immediate; device/session listing + revoke-all via SessionService (v1 minimal: Logout/LogoutAll).
-- AuthZ per RPC: membership checked server-side (never trust client room/user ids); sender-only edit/delete (or room admin); attachment ownership/room binding checked on SendMessage.
+- AuthZ per RPC: membership checked server-side (never trust client room/user ids); sender-only edit/delete (or room admin); forum post/comment delete by author or room owner/admin, forum RPCs require FORUM room kind; document RPCs require DOCUMENT room kind, read requires membership, update requires write role (owner/admin/member; viewer read-only), no anonymous edits; attachment ownership/room binding checked on SendMessage.
 - Centrifugo: JWT auth off; connect/refresh proxy only; client publish disallowed; `allowed_origins` enforced; proxy verifies Origin; publish API bound to loopback; server API key/cookie file restricted permissions.
 - Rate limits: edge IP limits, core per-session limits, Centrifugo per-connection limits; message/attachment size caps; body limit at proxy.
 - SQL via parameterized queries only; protobuf decode with size limits; no reflection-based debug endpoints exposed.
-- PII: minimal data (id, handle, display name, avatar URL, OAuth subject); deletion flow (account delete) documented later.
+- PII: minimal data (id, handle, display name, avatar URL, optional team label, OAuth subject); deletion flow (account delete) documented later.

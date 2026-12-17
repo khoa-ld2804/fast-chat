@@ -50,7 +50,7 @@ export const Toast = component$<ToastProps>((props) => {
     <div
       role={tone === "danger" || tone === "warning" ? "alert" : "status"}
       class={cx(
-        "pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-3 pr-3 pl-4 shadow-[var(--shadow-2)]",
+        "ui-toast pointer-events-auto relative flex w-full items-start gap-3 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] py-3 pr-3 pl-4 shadow-[var(--shadow-2)]",
         props.class,
       )}
     >

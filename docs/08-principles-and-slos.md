@@ -50,6 +50,7 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 - Status page + known-issues; incident postmortems stored in repo docs/incidents.
 
 ### 2.4 Change safety
+- Docs-as-source-of-truth: `docs/` + `proto/` are the single source of truth for requirements, contracts, and design specs; spec changes land there before Penpot, the design lab, or client/server code.
 - Proto contract: buf breaking check in CI; additive-only within v1.
 - DB migrations forward + rollback tested; zero-downtime patterns where possible; single-node v1 uses drain + fast restart documented.
 - Release gates: unit + integration + fault injection + perf budgets + snapshot tests + security checklist.
@@ -91,7 +92,7 @@ Rules: virtualized lists everywhere; no per-message component closures for whole
 - Every screen has designed: loading (skeleton, not spinner where possible), empty, error, offline, slow/retrying, permission-denied, destructive confirmation, success feedback.
 - Copy: plain, calm, no jargon; consistent capitalization; errors say what happened + what to do; no blame.
 - Motion: 100–200ms, purposeful, respects reduced-motion; no decorative animation.
-- Typography/text: plain-text rendering v1 (no raw HTML), linkify safely, timestamps consistent, monospace for code? (platform default), dynamic type / font scaling honored.
+- Typography/text: Markdown subset rendered through safe token pipeline (§1.7 docs/04: parser `html:false`, tokens → native nodes, no `innerHTML`; raw HTML/MDX/JSX never rendered) for messages, forum posts/comments, and document pages alike; linkify safely (`https://` accent link; `http://` visibly marked unsafe — warning icon + "Not secure", never accent; other schemes rejected); timestamps consistent, monospace/code styling, dynamic type / font scaling honored.
 - Accessibility: WCAG AA contrast, labels/roles (VoiceOver/TalkBack), touch targets 44pt/48dp, keyboard navigation + focus rings on desktop/web, screen reader announcements for new messages (configurable).
 - Platform-native chrome differences allowed; content area uses shared spec. No unilateral per-client redesign.
 - Polish is DoD: snapshot tests + golden flows + device QA per release; visual bugs are release blockers, not backlog.

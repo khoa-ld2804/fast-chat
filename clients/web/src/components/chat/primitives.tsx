@@ -423,7 +423,9 @@ export const Toast = ({
     role="status"
     class={cx(
       "ui-toast",
-      contained ? "absolute bottom-6 right-6 z-[70]" : "fixed bottom-6 right-6 z-[70]",
+      contained
+        ? "absolute right-6 bottom-6 z-[70] max-md:right-4 max-md:bottom-[92px]"
+        : "fixed right-6 bottom-6 z-[70] max-md:right-4 max-md:bottom-[92px]",
       "flex items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] py-2.5 pl-3.5 pr-2 text-[12.5px] text-[var(--text-primary)] shadow-[var(--shadow-2)]",
       cls,
     )}

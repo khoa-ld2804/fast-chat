@@ -30,6 +30,7 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | handle | 3–32 chars, `[a-z0-9_]+`, reserved list | inclusive | `invalid_argument/invalid_handle` |
 | display_name | 1–64 Unicode code points; trimmed; NFC; no C0 controls | inclusive | `invalid_argument/invalid_display_name` |
 | avatar_url | ≤ 2048 bytes; https scheme; valid URL | inclusive | `invalid_argument/invalid_avatar_url` |
+| team | optional display label; ≤ 64 bytes UTF-8; synced from identity/workspace directory (no client write RPC v1) | inclusive | `invalid_argument/invalid_team` (sync boundary only; never rejects auth) |
 | OAuth provider | enum allowlist | — | HTTP 400 `unsupported_provider` |
 | OAuth code | 1–4096 bytes | inclusive | HTTP 400 `invalid_grant` |
 | redirect_uri | must match configured allowlist exactly | exact | HTTP 400 `redirect_uri_mismatch` |
@@ -45,10 +46,11 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | Item | Rule | Boundary | Error |
 |---|---|---|---|
 | room_id | UUIDv7 lowercase canonical (36 chars) | format | `invalid_argument/invalid_id` |
-| kind | GROUP or DIRECT only | enum | `invalid_argument/unsupported_value` |
-| name (GROUP) | 1–64 code points; trimmed; controls rejected (newline/tab rejected) | inclusive | `invalid_argument/invalid_room_name` |
+| kind | GROUP, DIRECT, FORUM, or DOCUMENT | enum | `invalid_argument/unsupported_value` |
+| name (GROUP/FORUM) | 1–64 code points; trimmed; controls rejected (newline/tab rejected) | inclusive | `invalid_argument/invalid_room_name` |
 | topic | 0–256 code points (optional) | inclusive | `invalid_argument/invalid_topic` |
-| initial member_ids | 1–100 distinct other users (GROUP); DIRECT exactly 1 other user | inclusive | `invalid_argument/invalid_members` |
+| initial member_ids | 1–100 distinct other users (GROUP/FORUM/DOCUMENT); DIRECT exactly 1 other user | inclusive | `invalid_argument/invalid_members` |
+| room-kind RPC binding | message RPCs (SendMessage/EditMessage/DeleteMessage/GetHistory) require GROUP/DIRECT; forum RPCs require FORUM; document RPCs require DOCUMENT | — | `failed_precondition/room_kind_mismatch` |
 | members per room | ≤ 500 (config; `room_full` when exceeded on join/create) | inclusive | `resource_exhausted/room_full` |
 | rooms per user | ≤ 200 memberships/ownership | inclusive | `resource_exhausted/too_many_rooms` |
 | client_request_id | 1–64 chars `[A-Za-z0-9_-]` optional; dedupe 10 min per session | inclusive | `invalid_argument/invalid_idempotency_key` |
@@ -90,7 +92,25 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | download_url | presigned GET ≤ 1 h TTL or CDN URL | — | — |
 | inline gRPC message size | ≤ 1 MiB (never inline blobs) | inclusive | transport `resource_exhausted/message_too_large` (HTTP 413 at edge) |
 
-### 3.5 Realtime / streams
+### 3.5 Forum
+| Item | Rule | Boundary | Error |
+|---|---|---|---|
+| post title | valid UTF-8; trimmed; 1–160 Unicode code points; no NUL/C0 controls or newlines | inclusive | `invalid_argument/post_title_too_long` (ErrorInfo.limit=160); `invalid_argument/invalid_post_title` |
+| post body | valid UTF-8; 0–10,000 bytes; empty allowed; no NUL/C0 controls except `\n`, `\t`; not mutated (no trim/NFC) | inclusive bytes | `invalid_argument/post_body_too_long` (limit=10000); `invalid_argument/post_body_invalid` |
+| post tags | 0–5 entries; each trimmed 1–24 code points; no whitespace/control; no duplicates | inclusive | `invalid_argument/too_many_tags` (limit=5); `invalid_argument/invalid_tag` |
+| comment body | valid UTF-8; 1–4,000 bytes; not whitespace-only; no NUL/C0 except `\n`, `\t`; not mutated (no trim/NFC) | inclusive bytes | `invalid_argument/comment_body_too_long` (limit=4000); `invalid_argument/comment_body_empty`; `invalid_argument/comment_body_invalid` |
+| parent_comment_id | optional; if set must exist in same post | — | `not_found/comment_not_found`; cross-post parent → `invalid_argument/parent_post_mismatch` |
+| reply target state | parent comment or post must not be deleted | — | `failed_precondition/comment_deleted` / `failed_precondition/post_deleted` |
+| comment depth | roots depth 1; reply depth = parent.depth + 1; max 8 (depth 9 rejected; UI visual indent caps at 4) | inclusive | `failed_precondition/max_depth_exceeded` (limit=8) |
+| comments per post | ≤ 2,000 non-deleted comments per post (tombstones do not count) | inclusive | `resource_exhausted/post_full` (limit=2000) |
+| client_post_id / client_comment_id | canonical UUIDv7 36 chars; idempotent per author+room (post) / author+post (comment); same id + same payload → replay original; different payload → | — | `invalid_argument/invalid_id`; `already_exists/idempotency_key_reused` |
+| post list sort/limit/cursor | sort TOP or NEW (UNSPECIFIED = TOP); limit 1–50 (0 = default 50), >50 rejected not clamped; cursor opaque ≤ 512 chars | inclusive | `invalid_argument/invalid_limit`; `invalid_argument/invalid_cursor`; `invalid_argument/unsupported_value` |
+| comment list limit/cursor | ascending room_seq (oldest-first); parent_comment_id empty = roots, set = direct replies; limit 1–100 (0 = default 100), >100 rejected not clamped; cursor opaque ≤ 512 chars | inclusive | `invalid_argument/invalid_limit`; `invalid_argument/invalid_cursor` |
+| SetForumVote value | UP, DOWN, or NONE (clears vote); UNSPECIFIED rejected; one vote per (user, target); same value → success no-op, no room_seq/event | enum | `invalid_argument/unsupported_value` |
+| SetForumVote target | target exists, is in a visible FORUM room, and not deleted; target_type POST/COMMENT | — | `not_found/post_not_found` / `not_found/comment_not_found`; `failed_precondition/post_deleted` / `failed_precondition/comment_deleted` |
+| delete post/comment | author or room owner/admin; already deleted → success returning existing tombstone (no new event); tombstone keeps children | — | `permission_denied/not_allowed` |
+
+### 3.6 Realtime / streams
 | Item | Rule | Boundary | Error |
 |---|---|---|---|
 | Subscribe room_ids | 1–200 distinct room ids per stream | inclusive | `invalid_argument/invalid_members` / `resource_exhausted/too_many_subscriptions` |
@@ -102,11 +122,13 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | heartbeat | server event every 20 s idle; client considers stream dead after 45 s silence | — | client reconnects |
 | stream auth | token validated at stream open; session revoked → server ends all its streams (`aborted/session_revoked`) | — | — |
 
-### 3.6 Rate limits
+### 3.7 Rate limits
 | Scope | Limit | Error |
 |---|---|---|
 | SendMessage per session | token bucket 10/s, burst 20 | `resource_exhausted/rate_limited` (retry_after_ms) |
 | Edit/Delete per session | 20/s burst 40 | same |
+| Forum writes per session | posts/comments 10/s burst 20; votes 20/s burst 40 | same |
+| Document writes per session | saves 10/s burst 20 | same |
 | Room ops (create/join/leave/read) per session | 60/min burst 20 | same |
 | SendTyping per (session, room) | debounce 2 s; per session 30/min | same |
 | MarkRead per (session, room) | 5/s coalesced client-side; server bucket 10/s burst 20 | same |
@@ -114,7 +136,7 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | Login attempts per IP | 10/min burst 5 | HTTP 429 |
 | Rate limit error contract | `RESOURCE_EXHAUSTED`, `ErrorInfo{reason:"rate_limited", retryable:true, retry_after_ms:N}`; header/limit details not leaked beyond retry | — |
 
-### 3.7 Platform guardrails
+### 3.8 Platform guardrails
 | Item | Limit | Failure behavior |
 |---|---|---|
 | core RPC handler max concurrent requests | bounded worker/semaphore (config; e.g., 4096) | excess → `resource_exhausted/overloaded`, retryable |
@@ -124,6 +146,17 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | WAL disk free | alerts at 80%; reject writes at < 1 GiB free with `resource_exhausted/storage_full`, non-retryable until operator action | never lose acked data |
 | WAL frame size | 1 MiB read/write cap | corrupt/oversize frame → log, stop replay at last valid frame, alert |
 | snapshot size | no hard cap; chunked streaming to disk; tmp+rename atomic | failure keeps previous snapshot |
+
+### 3.9 Documents
+| Item | Rule | Boundary | Error |
+|---|---|---|---|
+| doc title | valid UTF-8; 0–160 Unicode code points; no NUL/C0 controls or newlines; empty allowed (renders "Untitled document"); not mutated | inclusive code points | `invalid_argument/document_title_too_long` (ErrorInfo.limit=160); `invalid_argument/document_title_invalid` |
+| document body_markdown | valid UTF-8; 0–100,000 bytes; empty allowed; no NUL/C0 controls except `\n`, `\t`; not mutated (no trim/NFC) | inclusive bytes | `invalid_argument/document_body_too_long` (limit=100000); `invalid_argument/document_body_invalid` |
+| revision | int64 monotonic; starts at 1; server increments by 1 per saved update; `base_revision` must be ≥1 and equal current revision | strict | `invalid_argument/invalid_revision` (base < 1); `failed_precondition/conflict` with `ErrorInfo{field:"base_revision", current_revision:latest, retryable:false}` |
+| embedded binary attachments | not supported v1; images/links via URL only; upload binding to DOCUMENT room rejected | — | `invalid_argument/unsupported_value` |
+| Document RPC access | GetDocument: room members; UpdateDocument: owner/admin/member with write permission; viewer/read-only role → read-only; non-member/nonexistent → hidden; no anonymous edits | — | `not_found/room_not_found`; `permission_denied/not_allowed` |
+| DOCUMENT room kind | document RPCs reject non-DOCUMENT rooms; message/forum RPCs reject DOCUMENT rooms | — | `failed_precondition/room_kind_mismatch` |
+| duplicate save retry | same caller, `revision == base_revision + 1`, identical title/body → return current document, no new event; otherwise stale base → conflict | — | `failed_precondition/conflict` |
 
 ## 4. Error contract
 
@@ -137,7 +170,7 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | UNAUTHENTICATED | refresh once, then logout | clear token/local cache only on invalid_token/session_revoked; expired → refresh |
 | INVALID_ARGUMENT | never | show field error (inline for composer limits) |
 | PERMISSION_DENIED / NOT_FOUND | never | calm message; remove stale UI item if resource gone |
-| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (message deleted, attachment expired) |
+| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (message deleted, attachment expired, forum target deleted, max depth exceeded, document conflict → keep draft + offer reload latest using `ErrorInfo.current_revision`) |
 | ALREADY_EXISTS | never | most likely idempotency key bug; surface generic failure |
 | RESOURCE_EXHAUSTED | only if `retryable` | honor `retry_after_ms`; rate-limit toasts for typing suppressed |
 | DEADLINE_EXCEEDED / UNAVAILABLE | yes, idempotent calls, exp backoff+jitter, deadline caps | pending send stays queued; offline banner |
@@ -150,13 +183,13 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 - One limits source (`internal/limits` or config defaults exported in a table); validation tests are table-driven from it: for each rule test `min-1` (reject), `min` (accept), `max` (accept), `max+1` (reject), plus missing/zero/negative where meaningful.
 - Byte limits tested with multi-byte UTF-8 exactly at boundary (e.g., 4-byte emoji filling remaining bytes; cutting mid-codepoint rejected as invalid UTF-8).
 - Proto/wire contract tests assert code + reason + ErrorInfo fields for every rejection row above (generated table keeps code/tests in sync).
-- E2E asserts one representative per family (text too long, upload too large, rate limited, history limit, stream queue overflow/slow consumer) — not every field; unit/integration own the full table (docs/09 §6a).
+- E2E asserts one representative per family (text too long, upload too large, rate limited, history limit, stream queue overflow/slow consumer, forum max depth exceeded / post full, document title/body oversize / stale revision conflict) — not every field; unit/integration own the full table (docs/09 §6a).
 - Fuzz: request validators, filename sanitizer, history pagination params, WAL frame parser.
 - Property: never panic on any input; no partial DB/WAL mutation on validation failure (wrap multi-step writes in transaction/validate first).
 - Idempotency boundary: replay same key within dedupe window returns identical response; after window may re-execute (client UUID makes collision negligible); different payload with same key → `ALREADY_EXISTS`.
 
 ## 6. Client-side mirror rules
 
-- Clients validate the same hard limits locally for instant feedback (composer byte counter for 16 KiB, attachment count/size, filename) using generated constants shared from `limits` (a JSON exported to TS/Swift/Rust or generated code); server remains authoritative; client rejection messages match server reasons for consistency.
+- Clients validate the same hard limits locally for instant feedback (composer byte counter for 16 KiB, attachment count/size, filename; forum title 160 code points, post body 10,000-byte / comment body 4,000-byte counters, tag count, reply depth/tombstone state; document title 160 code points, body_markdown 100,000-byte counter, revision conflict state) using generated constants shared from `limits` (a JSON exported to TS/Swift/Rust or generated code); server remains authoritative; client rejection messages match server reasons for consistency.
 - Never rely on client validation for security.
 - Error UI: map code/reason → calm copy + action; unknown reason → generic "Something went wrong. Try again."; never show raw codes to users except in diagnostics copy.

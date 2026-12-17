@@ -345,8 +345,9 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-body {
   align-items: flex-end;
 }
 
+/* Own messages are identified by right alignment + bubble color — hide the whole meta row */
 html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-meta {
-  justify-content: flex-end;
+  display: none;
 }
 
 html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-bubble {
@@ -510,7 +511,8 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 }
 
 [role="dialog"],
-[role="menu"] {
+[role="menu"],
+.ui-pop-in {
   animation: ui-pop-in 150ms ease-out both;
 }
 

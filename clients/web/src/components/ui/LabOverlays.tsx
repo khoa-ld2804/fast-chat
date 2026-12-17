@@ -47,7 +47,7 @@ const TOAST_TEMPLATES: Array<Omit<StackToast, "id">> = [
 const focusableBadge =
   "inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]";
 
-/** 06 — Dialog, toasts and tooltips. */
+/** 09 — Dialog, toasts and tooltips. */
 export const LabOverlays = component$(() => {
   const dialogOpen = useSignal(false);
   const toasts = useSignal<StackToast[]>([]);
@@ -67,7 +67,7 @@ export const LabOverlays = component$(() => {
   return (
     <LabSection
       id="overlays"
-      index="06"
+      index="09"
       title="Overlays & feedback"
       intro="Overlays borrow weight from shadow rather than heavy borders. Dialogs interrupt deliberately and return focus where it started; toasts confirm quietly in the corner; tooltips explain the unlabeled."
     >

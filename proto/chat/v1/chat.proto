@@ -13,6 +13,8 @@ enum RoomKind {
   ROOM_KIND_UNSPECIFIED = 0;
   ROOM_KIND_GROUP = 1;
   ROOM_KIND_DIRECT = 2;
+  ROOM_KIND_FORUM = 3;                    // post feed + nested comments
+  ROOM_KIND_DOCUMENT = 4;                 // single editable long-form Markdown page
 }
 
 enum MemberRole {
@@ -51,6 +53,7 @@ message User {
   string display_name = 3;
   string avatar_url = 4;
   google.protobuf.Timestamp created_at = 5;
+  string team = 6;                         // optional display label synced from identity/workspace directory; no new RPCs
 }
 
 message Room {
@@ -112,6 +115,80 @@ message ErrorInfo {
   bool retryable = 3;
   uint32 retry_after_ms = 4;
   uint64 limit = 5;        // violated limit value when applicable (bytes, count, etc.)
+  int64 current_revision = 6; // set on failed_precondition/conflict with latest Document.revision
+}
+
+// ---------- Forum types ----------
+
+enum ForumTargetType {
+  FORUM_TARGET_TYPE_UNSPECIFIED = 0;
+  FORUM_TARGET_TYPE_POST = 1;
+  FORUM_TARGET_TYPE_COMMENT = 2;
+}
+
+enum ForumVoteValue {
+  FORUM_VOTE_VALUE_UNSPECIFIED = 0;
+  FORUM_VOTE_VALUE_UP = 1;
+  FORUM_VOTE_VALUE_DOWN = 2;
+  FORUM_VOTE_VALUE_NONE = 3;              // no vote (clear)
+}
+
+enum ForumPostSort {
+  FORUM_POST_SORT_UNSPECIFIED = 0;        // defaults to TOP
+  FORUM_POST_SORT_TOP = 1;                // score desc, newest tiebreak
+  FORUM_POST_SORT_NEW = 2;                // newest first
+}
+
+message ForumPost {
+  string id = 1;
+  string room_id = 2;
+  int64 room_seq = 3;
+  string author_id = 4;
+  string client_post_id = 5;
+  string title = 6;
+  string body = 7;
+  int64 score = 8;                        // upvotes - downvotes
+  uint32 upvotes = 9;
+  uint32 downvotes = 10;
+  ForumVoteValue my_vote = 11;            // per-caller in reads; NONE in broadcast events
+  uint32 comment_count = 12;              // non-deleted comments in post
+  bool pinned = 13;
+  repeated string tags = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp edited_at = 16;
+  google.protobuf.Timestamp deleted_at = 17;  // set on tombstone
+}
+
+message ForumComment {
+  string id = 1;
+  string room_id = 2;
+  string post_id = 3;
+  int64 room_seq = 4;
+  string author_id = 5;
+  string client_comment_id = 6;
+  string parent_comment_id = 7;           // empty = root comment (depth 1)
+  uint32 depth = 8;                       // 1..8; UI visual indent cap 4
+  string body = 9;
+  int64 score = 10;                       // upvotes - downvotes
+  uint32 upvotes = 11;
+  uint32 downvotes = 12;
+  ForumVoteValue my_vote = 13;            // per-caller in reads; NONE in broadcast events
+  uint32 reply_count = 14;                // direct non-deleted child comments
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp edited_at = 16;
+  google.protobuf.Timestamp deleted_at = 17;  // set on tombstone
+}
+
+// ---------- Document types ----------
+
+message Document {
+  string room_id = 1;
+  string title = 2;                       // 0..160 Unicode code points; empty renders "Untitled document"
+  string body_markdown = 3;               // Markdown source; <= 100,000 UTF-8 bytes
+  int64 revision = 4;                     // monotonic, starts at 1; optimistic concurrency
+  string updated_by = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  google.protobuf.Timestamp created_at = 7;
 }
 
 // ---------- SessionService ----------
@@ -243,6 +320,106 @@ message GetHistoryResponse {
   bool has_more = 2;
   int64 first_seq = 3;
   int64 last_seq = 4;
+}
+
+// ---------- ForumService (FORUM rooms only) ----------
+
+service ForumService {
+  rpc ListForumPosts(ListForumPostsRequest) returns (ListForumPostsResponse);
+  rpc CreateForumPost(CreateForumPostRequest) returns (ForumPost);
+  rpc DeleteForumPost(DeleteForumPostRequest) returns (ForumPost);
+  rpc ListForumComments(ListForumCommentsRequest) returns (ListForumCommentsResponse);
+  rpc CreateForumComment(CreateForumCommentRequest) returns (ForumComment);
+  rpc DeleteForumComment(DeleteForumCommentRequest) returns (ForumComment);
+  rpc SetForumVote(SetForumVoteRequest) returns (ForumVoteResult);
+}
+
+message ListForumPostsRequest {
+  string room_id = 1;
+  ForumPostSort sort = 2;                 // default TOP
+  string cursor = 3;
+  uint32 limit = 4;                       // default 50, max 50
+}
+
+message ListForumPostsResponse {
+  repeated ForumPost posts = 1;
+  string next_cursor = 2;
+}
+
+message CreateForumPostRequest {
+  string room_id = 1;
+  string client_post_id = 2;              // client-generated UUIDv7; idempotency key
+  string title = 3;
+  string body = 4;
+  repeated string tags = 5;
+}
+
+message DeleteForumPostRequest {
+  string post_id = 1;
+  string client_request_id = 2;           // optional idempotency key
+}
+
+message ListForumCommentsRequest {
+  string post_id = 1;
+  string parent_comment_id = 2;           // empty = roots; set = direct replies
+  string cursor = 3;
+  uint32 limit = 4;                       // default 100, max 100
+}
+
+message ListForumCommentsResponse {
+  repeated ForumComment comments = 1;     // ascending room_seq (oldest first)
+  string next_cursor = 2;
+}
+
+message CreateForumCommentRequest {
+  string post_id = 1;
+  string parent_comment_id = 2;           // optional; empty = root comment (depth 1)
+  string client_comment_id = 3;           // client-generated UUIDv7; idempotency key
+  string body = 4;
+}
+
+message DeleteForumCommentRequest {
+  string comment_id = 1;
+  string client_request_id = 2;           // optional idempotency key
+}
+
+message SetForumVoteRequest {
+  ForumTargetType target_type = 1;
+  string target_id = 2;
+  ForumVoteValue value = 3;               // desired final state; NONE clears vote
+}
+
+message ForumVoteResult {
+  int64 score = 1;
+  uint32 upvotes = 2;
+  uint32 downvotes = 3;
+  ForumVoteValue my_vote = 4;
+}
+
+// ---------- DocumentService (DOCUMENT rooms only) ----------
+
+service DocumentService {
+  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
+  rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
+}
+
+message GetDocumentRequest {
+  string room_id = 1;
+}
+
+message GetDocumentResponse {
+  Document document = 1;
+}
+
+message UpdateDocumentRequest {
+  string room_id = 1;
+  int64 base_revision = 2;                // must equal current revision; stale -> failed_precondition/conflict
+  string title = 3;
+  string body_markdown = 4;
+}
+
+message UpdateDocumentResponse {
+  Document document = 1;
 }
 
 // ---------- AttachmentService ----------
