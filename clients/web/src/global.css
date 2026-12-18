@@ -664,43 +664,19 @@ html[data-timestamps="off"] .msg-group-time {
 }
 
 /* ------------------------------------------------------------------ */
-/* Forum threaded-reply trunk control                                   */
-/* Desktop (fine pointer, >=md): hidden until the trunk is hovered,     */
-/* focus-visible or collapsed. Touch/coarse/<md: a faint always-on     */
-/* toggle at the trunk top; collapsed stays solid and clearly visible.  */
+/* Forum threaded-reply trunk connectors                                */
+/* The connector lines are the clickable toggle: pointer cursor plus    */
+/* accent highlight on the hovered segment and its parent's connectors. */
 /* ------------------------------------------------------------------ */
-.forum-trunk-control {
-  opacity: 1;
+.forum-trunk-line {
+  color: var(--border-strong);
+  transition: color 150ms ease;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .forum-trunk-control {
-    transition: opacity 140ms ease;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .forum-trunk-control {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .forum-trunk-control[data-visible="true"],
-  .forum-trunk-control:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-@media (hover: none), (pointer: coarse), (max-width: 767px) {
-  .forum-trunk-control {
-    opacity: 0.6;
-    pointer-events: auto;
-  }
-
-  .forum-trunk-control[data-collapsed="true"],
-  .forum-trunk-control:focus-visible,
-  .forum-trunk-control:active {
-    opacity: 1;
-  }
+.forum-trunk-stem:hover .forum-trunk-line,
+.forum-trunk-stem:focus-visible .forum-trunk-line,
+.forum-trunk-elbow:hover .forum-trunk-line,
+.forum-comment:has(> .forum-branch > .forum-hidden-count:hover) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line,
+.forum-comment:has(> .forum-branch > .forum-hidden-count:focus-visible) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line {
+  color: var(--accent-border);
 }

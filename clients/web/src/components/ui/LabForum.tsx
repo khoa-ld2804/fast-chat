@@ -8,7 +8,6 @@ import { LabSection, Specimen } from "./LabShell";
 
 type Vote = -1 | 0 | 1;
 type SortMode = "top" | "new";
-type TrunkHover = { raf: number; y: number; active: boolean };
 
 interface ForumReaction {
   emoji: string;
@@ -441,7 +440,7 @@ const PostCard = component$<{
   </article>
 ));
 
-/** Reddit-style recursive comment: avatar header, inline best-answer highlight, vote/reaction action row, curved elbow connectors and a collapse circle on the gutter trunk. */
+/** Reddit-style recursive comment: avatar header, inline best-answer highlight, vote/reaction action row, and clickable curved elbow connectors that collapse/expand the branch. */
 const CommentNode = component$<{
   comment: ForumComment;
   depth: number;
@@ -453,11 +452,6 @@ const CommentNode = component$<{
   const replyText = useSignal("");
   const added = useSignal<ForumComment[]>([]);
   const branchId = useId();
-  const rootRef = useSignal<HTMLDivElement>();
-  const branchRef = useSignal<HTMLDivElement>();
-  const lastReplyRef = useSignal<HTMLDivElement>();
-  const controlRef = useSignal<HTMLButtonElement>();
-  const hovering = useSignal(false);
 
   const submitReply = $(() => {
     const text = replyText.value.trim();
@@ -488,171 +482,63 @@ const CommentNode = component$<{
   const toggleLabel = `${collapsed.value ? "Expand" : "Collapse"} replies to ${props.comment.author}`;
 
   const toggleCollapse = $(() => {
-    const next = !collapsed.value;
-    collapsed.value = next;
-    hovering.value = false;
-    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
-    const state = root?.__forumTrunk;
-    if (state) {
-      state.active = false;
-      if (state.raf) {
-        cancelAnimationFrame(state.raf);
-        state.raf = 0;
-      }
-    }
-    const control = controlRef.value;
-    if (control) control.style.top = next ? "12px" : "0px";
-    props.onEvent$?.(next ? "branch collapsed" : "branch expanded");
-  });
-
-  // Follow the pointer without touching reactive state per move: rAF coalesces
-  // writes straight to the control's `top`, while `hovering` only flips at the
-  // trunk boundary (paint/color sync).
-  const trackTrunkHover = $((event: PointerEvent) => {
-    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
-    if (!root) return;
-    const state = (root.__forumTrunk ??= { raf: 0, y: 0, active: false });
-    const stop = () => {
-      state.active = false;
-      if (state.raf) {
-        cancelAnimationFrame(state.raf);
-        state.raf = 0;
-      }
-      if (hovering.value) hovering.value = false;
-      const control = controlRef.value;
-      if (control && !collapsed.value) control.style.top = "0px";
-    };
-    const branch = branchRef.value;
-    const lastReply = lastReplyRef.value;
-    if (
-      !branch ||
-      !lastReply ||
-      collapsed.value ||
-      typeof window === "undefined" ||
-      !window
-        .matchMedia("(hover: hover) and (pointer: fine) and (min-width: 768px)")
-        .matches
-    ) {
-      stop();
-      return;
-    }
-    const rootRect = root.getBoundingClientRect();
-    const rawX = event.clientX - rootRect.left;
-    if (rawX < -6 || rawX > 28) {
-      stop();
-      return;
-    }
-    const branchRect = branch.getBoundingClientRect();
-    const startY = rootRect.top + 23 - branchRect.top;
-    const endY = lastReply.getBoundingClientRect().top - branchRect.top + 12;
-    const rawY = event.clientY - branchRect.top;
-    if (rawY < startY || rawY > endY) {
-      stop();
-      return;
-    }
-    const minY = startY + 12;
-    state.y = Math.min(Math.max(minY, endY), Math.max(minY, rawY));
-    state.active = true;
-    if (!hovering.value) hovering.value = true;
-    if (!state.raf) {
-      state.raf = requestAnimationFrame(() => {
-        state.raf = 0;
-        const control = controlRef.value;
-        if (control && state.active && !collapsed.value) {
-          control.style.top = `${state.y}px`;
-        }
-      });
-    }
-  });
-
-  const stopTrunkHover = $(() => {
-    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
-    const state = root?.__forumTrunk;
-    if (state) {
-      state.active = false;
-      if (state.raf) {
-        cancelAnimationFrame(state.raf);
-        state.raf = 0;
-      }
-    }
-    if (hovering.value) hovering.value = false;
-    const control = controlRef.value;
-    if (control && !collapsed.value) control.style.top = "0px";
+    collapsed.value = !collapsed.value;
+    props.onEvent$?.(collapsed.value ? "branch collapsed" : "branch expanded");
   });
 
   const branch = hasReplies ? (
     indentsChildren ? (
       <div
         id={branchId}
-        ref={branchRef}
         class={cx(
-          "relative ml-[11px] pl-[15px]",
+          "forum-branch relative ml-[11px] pl-[15px]",
           collapsed.value ? "mt-1.5 h-6" : "mt-1.5 flex flex-col gap-2",
         )}
       >
-        <button
-          ref={controlRef}
-          type="button"
-          data-forum-trunk-control="true"
-          data-visible={hovering.value || collapsed.value ? "true" : "false"}
-          data-collapsed={collapsed.value ? "true" : "false"}
-          aria-expanded={!collapsed.value}
-          aria-controls={branchId}
-          aria-label={toggleLabel}
-          title={collapsed.value ? "Expand replies" : "Collapse replies"}
-          onClick$={toggleCollapse}
-          class={cx(
-            "forum-trunk-control group absolute top-0 left-[0.5px] z-20 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full",
-            focusRing,
-          )}
-        >
-          <span
+        {collapsed.value ? (
+          <button
+            type="button"
+            data-forum-hidden-count="true"
+            aria-expanded={false}
+            aria-controls={branchId}
+            aria-label={toggleLabel}
+            title="Expand replies"
+            onClick$={toggleCollapse}
             class={cx(
-              "grid size-5 place-items-center rounded-full border bg-[var(--surface-1)] shadow-[var(--shadow-1)] transition-colors duration-150 group-hover:border-[var(--accent-border)] group-hover:text-[var(--text-primary)] group-focus-visible:border-[var(--accent-border)] group-focus-visible:text-[var(--text-primary)]",
-              collapsed.value || hovering.value
-                ? "border-[var(--accent-border)] text-[var(--text-primary)]"
-                : "border-[var(--border-strong)] text-[var(--text-secondary)]",
+              "forum-hidden-count absolute left-4 top-0 flex h-6 cursor-pointer items-center rounded-sm text-[11px] font-medium text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)]",
+              focusRing,
             )}
           >
-            <Icon
-              name={collapsed.value ? "plus" : "minus"}
-              size={11}
-              strokeWidth={2.5}
-            />
-          </span>
-        </button>
-        {collapsed.value ? (
-          <span
-            data-forum-hidden-count="true"
-            class="absolute left-4 top-0 flex h-6 items-center text-[11px] font-medium text-[var(--text-tertiary)]"
-          >
             {hiddenCount} {hiddenCount === 1 ? "reply" : "replies"} hidden
-          </span>
+          </button>
         ) : (
           replies.map((reply, index) => {
             const last = index === replies.length - 1;
             return (
-              <div
-                key={reply.id}
-                ref={last ? lastReplyRef : undefined}
-                class="relative min-w-0 max-w-full"
-              >
-                <svg
+              <div key={reply.id} class="forum-reply relative min-w-0 max-w-full">
+                <button
+                  type="button"
+                  tabIndex={-1}
                   aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1"
+                  data-forum-trunk-control="true"
+                  title="Collapse replies"
+                  onClick$={toggleCollapse}
                   class={cx(
-                    "pointer-events-none absolute top-0 -left-[15px] w-4 overflow-visible transition-colors duration-150",
+                    "forum-trunk-elbow absolute -left-[26.5px] top-0 z-10 w-6 cursor-pointer rounded-sm",
                     last ? "h-full" : "h-[calc(100%+8px)]",
-                    hovering.value
-                      ? "text-[var(--accent-border)]"
-                      : "text-[var(--border-strong)]",
                   )}
                 >
-                  <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
-                  <path d="M0.5 4.5 Q0.5 12 8 12 H15" />
-                </svg>
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1"
+                    class="forum-trunk-line pointer-events-none absolute top-0 left-[11.5px] h-full w-px overflow-visible"
+                  >
+                    <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
+                    <path d="M0.5 4.5 Q0.5 12 8 12 H15" />
+                  </svg>
+                </button>
                 <CommentNode
                   comment={reply}
                   depth={props.depth + 1}
@@ -671,22 +557,16 @@ const CommentNode = component$<{
       >
         <button
           type="button"
+          data-forum-hidden-count={collapsed.value ? "true" : undefined}
           aria-expanded={!collapsed.value}
           aria-controls={branchId}
           aria-label={toggleLabel}
           onClick$={toggleCollapse}
           class={cx(
-            "inline-flex h-6 w-fit items-center gap-1.5 rounded-full text-[11px] font-medium text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)]",
+            "inline-flex h-6 w-fit cursor-pointer items-center rounded-sm text-[11px] font-medium text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)]",
             focusRing,
           )}
         >
-          <span class="grid size-5 place-items-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)]">
-            <Icon
-              name={collapsed.value ? "plus" : "minus"}
-              size={11}
-              strokeWidth={2.5}
-            />
-          </span>
           {collapsed.value
             ? `${hiddenCount} ${hiddenCount === 1 ? "reply" : "replies"} hidden`
             : "Hide replies"}
@@ -710,26 +590,37 @@ const CommentNode = component$<{
   if (props.comment.deleted) {
     return (
       <div
-        ref={rootRef}
-        onPointerMove$={trackTrunkHover}
-        onPointerLeave$={stopTrunkHover}
         data-comment-id={props.comment.id}
-        class="relative min-w-0 max-w-full"
+        class="forum-comment relative min-w-0 max-w-full"
       >
-        <div class="relative flex min-w-0 items-start gap-2">
+        <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
           {hasReplies && indentsChildren ? (
-            <svg
-              aria-hidden="true"
+            <button
+              type="button"
+              data-forum-trunk-control="true"
+              aria-expanded={!collapsed.value}
+              aria-controls={branchId}
+              aria-label={toggleLabel}
+              title={collapsed.value ? "Expand replies" : "Collapse replies"}
+              onClick$={toggleCollapse}
               class={cx(
-                "pointer-events-none absolute left-[11px] top-[23px] w-px overflow-visible transition-colors duration-150",
-                collapsed.value ? "h-[calc(100%+18px)]" : "h-[calc(100%-17px)]",
-                hovering.value
-                  ? "text-[var(--accent-border)]"
-                  : "text-[var(--border-strong)]",
+                "forum-trunk-stem absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+                focusRing,
               )}
             >
-              <line x1="0.5" y1="0" x2="0.5" y2="100%" stroke="currentColor" stroke-width="1" />
-            </svg>
+              <svg
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1"
+                class={cx(
+                  "forum-trunk-line pointer-events-none absolute left-1/2 top-0 w-px -translate-x-1/2 overflow-visible",
+                  collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
+                )}
+              >
+                <line x1="0.5" y1="0" x2="0.5" y2="100%" />
+              </svg>
+            </button>
           ) : null}
           <span
             aria-hidden="true"
@@ -758,26 +649,37 @@ const CommentNode = component$<{
 
   return (
     <div
-      ref={rootRef}
-      onPointerMove$={trackTrunkHover}
-      onPointerLeave$={stopTrunkHover}
       data-comment-id={props.comment.id}
-      class="relative min-w-0 max-w-full"
+      class="forum-comment relative min-w-0 max-w-full"
     >
-      <div class="relative flex min-w-0 items-start gap-2">
+      <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
         {hasReplies && indentsChildren ? (
-          <svg
-            aria-hidden="true"
+          <button
+            type="button"
+            data-forum-trunk-control="true"
+            aria-expanded={!collapsed.value}
+            aria-controls={branchId}
+            aria-label={toggleLabel}
+            title={collapsed.value ? "Expand replies" : "Collapse replies"}
+            onClick$={toggleCollapse}
             class={cx(
-              "pointer-events-none absolute left-[11px] top-[23px] w-px overflow-visible transition-colors duration-150",
-              collapsed.value ? "h-[calc(100%+18px)]" : "h-[calc(100%-17px)]",
-              hovering.value
-                ? "text-[var(--accent-border)]"
-                : "text-[var(--border-strong)]",
+              "forum-trunk-stem absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+              focusRing,
             )}
           >
-            <line x1="0.5" y1="0" x2="0.5" y2="100%" stroke="currentColor" stroke-width="1" />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1"
+              class={cx(
+                "forum-trunk-line pointer-events-none absolute left-1/2 top-0 w-px -translate-x-1/2 overflow-visible",
+                collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
+              )}
+            >
+              <line x1="0.5" y1="0" x2="0.5" y2="100%" />
+            </svg>
+          </button>
         ) : null}
         <Avatar name={props.comment.author} size={22} class="mt-px" />
         <div
