@@ -7,12 +7,12 @@ export default component$(() => {
 });
 
 export const head: DocumentHead = {
-  title: "Templates — Chat",
+  title: "Templates — Fast Chat",
   meta: [
     {
       name: "description",
       content:
-        "Live previews of the Chat workspace templates: three-pane chat, threads, command search, voice room, empty state and settings.",
+        "Live previews of the Fast Chat workspace templates: three-pane chat, threads, command search, voice room, empty state and settings.",
     },
   ],
 };

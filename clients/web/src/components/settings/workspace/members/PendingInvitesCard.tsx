@@ -2,7 +2,7 @@ import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Badge } from "~/components/ui/Badge";
 import { cx } from "~/components/ui/cx";
-import type { RoleDefinition, RoleId, WorkspaceInvite } from "~/lib/permissions";
+import type { RoleDefinition, RoleId, WorkspaceInvite } from "~/core/permissions";
 import { PanelCard, RoleBadge, controlRing } from "../shared";
 
 const iconButton = cx(

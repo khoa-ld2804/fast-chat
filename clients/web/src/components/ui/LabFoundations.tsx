@@ -197,7 +197,7 @@ export const LabFoundations = component$(() => (
 
     <Specimen
       label="type"
-      caption="Three families on one scale: Bricolage Grotesque drives display headlines at heavy weights, Geist keeps the interface plain, Geist Mono marks labels and data."
+      caption="Three families on one scale: Bricolage Grotesque drives display headlines at heavy weights, Geist keeps the interface plain, Geist Mono marks labels and data. Notebook swaps in Caveat for display and Patrick Hand for the interface."
     >
       <div class="flex flex-col">
         <div class="grid gap-x-6 gap-y-3 border-b border-[var(--border-subtle)] pb-7 md:grid-cols-[150px_minmax(0,1fr)]">

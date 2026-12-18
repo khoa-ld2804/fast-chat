@@ -1,4 +1,6 @@
-# Chat — Technical Design (v1 draft)
+# Fast Chat — chat, but fast
+
+Working/showcase title for this technical design and preview (demo/portfolio only; not a trademark or business). The public design system remains **Chat Design System**.
 
 Status: design draft + Qwik preview app in `clients/web`. Review open questions in `docs/05-delivery-plan.md` before production implementation.
 
@@ -33,13 +35,13 @@ Status: design draft + Qwik preview app in `clients/web`. Review open questions 
 8. `docs/08-principles-and-slos.md` — quality contract: trust, reliability SLOs, performance budgets, polish rules, lightweight rules.
 9. `docs/09-testing-strategy.md` — test layers, fakes policy, frozen fixture DB template clones, CI cost controls.
 10. `docs/10-limits-and-errors.md` — declared data/auth/realtime limits, validation order, boundary rules, error taxonomy, client retry matrix.
-11. `docs/11-frontend-architecture.md` — frontend module boundaries, docs build-time pipeline, preview compile-out, efficiency rules, budgets.
+11. `docs/11-frontend-architecture.md` — frontend module boundaries (pure core → Qwik adapters → pure views), Rune/native parity contract, docs build-time pipeline, preview compile-out, efficiency rules, verification.
 12. `docs/12-auth-and-security.md` — auth, sessions, MFA, SSO, passkeys, and security/privacy threat model.
 13. `proto/chat/v1/chat.proto`, `proto/chat/v1/events.proto` — draft contract.
 
 ## Preview app
 
-`clients/web` is a network-free Qwik 2 RC + Tailwind CSS 4 preview: `/` live workspace, `/design/` design lab (tokens, components, Forum / Teams / Cursor states specimens), `/templates/` six framed templates, `/cursors/` Cursor Studio. Eight themes (Discord / Slack / Linear / Mono × light/dark), Bricolage Grotesque + Geist + Geist Mono, live settings (radius, density, message layout, bubble style, language, send mode, motion, timestamps), custom cursor and scrollbars. Design artifacts: live Penpot file `Chat Design System` (`design/penpot/chat-design-system.penpot` is a saved copy), all 8 themes with layout/responsive/variant/token pages, edited only through Penpot MCP; `design/penpot/build_penpot.py` is the legacy seed generator and must not be run to regenerate the file. Details: `docs/04-clients-and-design.md` §3–§4.
+`clients/web` is a network-free Qwik 2 RC + Tailwind CSS 4 preview: `/` live workspace, `/design/` design lab (tokens, components, Forum / Teams / Overlays specimens; Cursor states hidden while the native pointer is active), `/templates/` six framed templates; `/cursors/` is a legacy preview route kept on disk unused (unlinked and unprefetched, still resolves 200). Ten web themes = 5 palettes × light/dark: Discord, Slack, Linear, Mono, Notebook (warm paper `#F6F1E7` / graphite `#1C1B19`, sage-green pencil accents `#41634B` light / `#91AD96` dark, subtle paper dots, wobbled radii, dashed borders only on messages + docs blockquotes, hard offset shadows, self-hosted OFL Patrick Hand + Caveat); other 4 palettes use Bricolage Grotesque + Geist + Geist Mono. Live settings (radius, density, message layout, independent own/other bubble styles, message/interface font sizes, language, send mode, motion, timestamps). All UI uses the native default pointer and native slim themed scrollbars (custom cursor runtime/studio and OverlayScrollbars are deferred/inactive legacy files, removing ~1.5 s/390 ms cursor-apply and ~1 s JS/890 ms overlay-scrollbar lag). Architecture: pure `core/{chat,settings,appearance,permissions}` domain + tests, Qwik adapters/ports in `data/`, pure view props + thin containers; Rune/native parity contract in `docs/11`. Design artifacts: live Penpot file `Chat Design System` (`design/penpot/chat-design-system.penpot` is a saved copy) still carries the original 4×2=8 theme boards (Discord/Slack/Linear/Mono × light/dark) with layout/responsive/variant/token pages; Notebook expansion in Penpot is pending/separate while live web/docs expose 10 themes. Edited only through Penpot MCP; `design/penpot/build_penpot.py` is the legacy seed generator and must not be run to regenerate the file. Details: `docs/04-clients-and-design.md` §3–§4.
 
 
 ## Non-goals for v1

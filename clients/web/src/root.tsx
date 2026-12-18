@@ -1,5 +1,4 @@
 import { component$ } from "@qwik.dev/core";
-import { OverlayScrollbars } from "~/components/OverlayScrollbars";
 import {
   DocumentHeadTags,
   RouterOutlet,
@@ -9,12 +8,13 @@ import {
 } from "@qwik.dev/router";
 import { PREVIEW_BOOT_SCRIPT, PREFETCH_PATHS, PreviewRuntime } from "~/preview-runtime";
 import { RoutePrefetch } from "~/components/RoutePrefetch";
+import { SmoothWheel } from "~/components/SmoothWheel";
 import { SPECULATION_RULES } from "~/lib/route-prefetch";
 
 import "./global.css";
 
 const DESCRIPTION =
-  "A calm, precise preview of the Chat workspace — conversations, threads, and the components that carry them.";
+  "Fast Chat — chat, but fast. A calm, precise preview of conversations, threads, and the components that carry them.";
 
 /**
  * Critical canvas colors painted before external CSS arrives so a dark-theme
@@ -28,10 +28,12 @@ const CRITICAL_CANVAS_CSS = [
   'html[data-palette="slack"].dark{background-color:#202428}',
   'html[data-palette="linear"].dark{background-color:#121317}',
   'html[data-palette="mono"].dark{background-color:#151515}',
+  'html[data-palette="notebook"].dark{background-color:#1C1B19}',
   "html:not(.dark){background-color:#F1F3F8;color-scheme:light}",
   'html[data-palette="slack"]:not(.dark){background-color:#F3F3F3}',
   'html[data-palette="linear"]:not(.dark){background-color:#F3F4F7}',
   'html[data-palette="mono"]:not(.dark){background-color:#F2F2F2}',
+  'html[data-palette="notebook"]:not(.dark){background-color:#F6F1E7}',
 ].join("");
 
 /**
@@ -44,7 +46,7 @@ const HeadFallback = component$(() => {
 
   return (
     <>
-      {!head.title && <title>Chat — Design Preview</title>}
+      {!head.title && <title>Fast Chat — Design Preview</title>}
       {!hasDescription && <meta name="description" content={DESCRIPTION} />}
     </>
   );
@@ -71,7 +73,7 @@ export default component$(() => {
       </head>
       <body class="bg-surface-0 text-text-primary font-sans antialiased min-h-dvh">
         <PreviewRuntime />
-        <OverlayScrollbars />
+        <SmoothWheel />
         <RoutePrefetch paths={PREFETCH_PATHS} />
         <RouterOutlet />
       </body>

@@ -65,10 +65,3 @@ export function parseClock(label: string): number | null {
   return h * 60 + min;
 }
 
-export function clockNow(): string {
-  const d = new Date();
-  let h = d.getHours();
-  const suffix = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${suffix}`;
-}

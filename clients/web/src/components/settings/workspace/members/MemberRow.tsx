@@ -9,8 +9,8 @@ import type {
   RoleTone,
   WorkspaceMember,
   WorkspaceRole,
-} from "~/lib/permissions";
-import { ROLE_LABELS, isAssignableRole } from "~/lib/permissions";
+} from "~/core/permissions";
+import { ROLE_LABELS, isAssignableRole } from "~/core/permissions";
 import { RoleBadge, controlRing, selectClass } from "../shared";
 
 const iconButton = cx(

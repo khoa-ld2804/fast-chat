@@ -9,7 +9,6 @@ import type {
   SettingsGearProps,
   SettingsModule,
   SettingsSectionId,
-  SendModeId,
 } from "./contract";
 
 const NullDialog = component$<SettingsDialogProps>(() => null);
@@ -48,13 +47,10 @@ const StaticIdentityChip = component$<ProfileMenuProps>((props) => {
   );
 });
 
-const NO_PREVIEW_SEND_MODE: { readonly value: SendModeId } = { value: "enter" };
-
 export const SettingsDialog: SettingsModule["SettingsDialog"] = NullDialog;
 export const ProfileMenu: SettingsModule["ProfileMenu"] = StaticIdentityChip;
 export const SettingsGear: SettingsModule["SettingsGear"] = NullGear;
 export const RailFooterControls: SettingsModule["RailFooterControls"] = NullRail;
-export const useSendMode: SettingsModule["useSendMode"] = () => NO_PREVIEW_SEND_MODE;
 export const SETTINGS_DEFAULT_SECTION: SettingsModule["SETTINGS_DEFAULT_SECTION"] =
   "account" as SettingsSectionId;
 export const isSettingsSectionId: SettingsModule["isSettingsSectionId"] = (

@@ -1,7 +1,7 @@
 /* Workspace roles, permissions and persisted preview state.
  * Pure data + store helpers; components live in components/settings/workspace.
  */
-export type * from "./types";
+export type * from "../../core/permissions/types";
 export {
   ALL_PERMISSION_IDS,
   ASSIGNABLE_ROLE_IDS,
@@ -11,8 +11,12 @@ export {
   ROLE_LABELS,
   permissionLabel,
   roleLabel,
-} from "./constants";
-export { createDefaultWorkspaceState, normalizeWorkspaceState, parseWorkspaceState } from "./seed";
+} from "../../core/permissions/constants";
+export {
+  createDefaultWorkspaceState,
+  normalizeWorkspaceState,
+  parseWorkspaceState,
+} from "../../core/permissions/seed";
 export {
   DEFAULT_PREVIEW_ROLE,
   PREVIEW_ROLE_EVENT,
@@ -28,7 +32,7 @@ export {
   saveWorkspaceState,
   usePreviewRole,
   useWorkspaceState,
-} from "./store";
+} from "../../data/permissions/qwik";
 export {
   WORKSPACE_ICON_MAX,
   actorForRole,
@@ -50,7 +54,7 @@ export {
   roleEditBlockedReason,
   validateWorkspaceGeneral,
   workspaceInviteLink,
-} from "./checks";
+} from "../../core/permissions/checks";
 export {
   inviteMember,
   removeMember,
@@ -61,5 +65,5 @@ export {
   setRolePermission,
   transferOwnership,
   updateWorkspaceGeneral,
-} from "./mutations";
-export { isAssignableRole, isRoleId } from "./validators";
+} from "../../core/permissions/mutations";
+export { isAssignableRole, isRoleId } from "../../core/permissions/validators";

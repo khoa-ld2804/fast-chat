@@ -1,11 +1,11 @@
 import { $, component$, useSignal } from "@qwik.dev/core";
-import { currentUser, users } from "~/lib/mock";
 import { Attachment } from "./Attachment";
 import { Divider } from "./Divider";
 import { MessageBubble, type BubbleReaction } from "./MessageBubble";
 import { LabSection, Specimen } from "./LabShell";
 
 interface Person {
+  id?: string;
   name: string;
   color?: string;
   presence?: string;
@@ -27,13 +27,18 @@ function presenceOf(value: string | undefined): "online" | "away" | "busy" | "of
 
 const CANVAS = "rounded-[var(--radius-2xl)] bg-[var(--surface-0)] p-3 sm:p-5";
 
-/** 05 — Message bubbles, attachments and send states, composed with mock people. */
-export const LabMessaging = component$(() => {
-  const others = users.filter((user) => user.id !== currentUser.id);
-  const directory: Person[] = others.length > 0 ? others : users;
+export interface LabMessagingProps {
+  currentUser: Person;
+  users: Person[];
+}
+
+/** 05 — Message bubbles, attachments and send states, composed with fixture people. */
+export const LabMessaging = component$<LabMessagingProps>((props) => {
+  const others = props.users.filter((user) => user.id !== props.currentUser.id);
+  const directory: Person[] = others.length > 0 ? others : props.users;
   const people: Person[] = directory.length > 0 ? directory : FALLBACK_PEOPLE;
   const author = (index: number): Person => people[index % people.length]!;
-  const me: Person = currentUser;
+  const me: Person = props.currentUser;
 
   const reactions = useSignal<BubbleReaction[]>([
     { emoji: "👍", count: 3, mine: true },

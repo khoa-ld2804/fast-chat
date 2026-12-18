@@ -14,7 +14,7 @@ export const ComposerPanel = component$<PersonalPanelProps>((props) => {
       />
 
       <section class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4">
-        <SettingsControls groups={["layout", "composer", "bubbles", "timestamps"]} />
+        <SettingsControls groups={["layout", "composer", "bubbles", "typography", "shape", "timestamps"]} />
       </section>
 
       <p class="m-0 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">

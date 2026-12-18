@@ -1,6 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { cx, focusRing } from "~/components/ui/cx";
-import { MESSAGE_LAYOUT_OPTIONS, type MessageLayoutId } from "~/lib/design";
+import { MESSAGE_LAYOUT_OPTIONS, type MessageLayoutId } from "~/core/appearance/design";
 import { sectionLabel } from "./shared";
 
 export interface LayoutSectionProps {

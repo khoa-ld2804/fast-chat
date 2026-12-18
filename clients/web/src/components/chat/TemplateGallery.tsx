@@ -321,7 +321,7 @@ export const TemplateGallery = component$(() => {
                     <span class="size-2 rounded-full bg-[var(--success)]" />
                     <span class="size-2 rounded-full bg-[var(--warning)]" />
                   </span>
-                  Four palettes, light &amp; dark
+                  Five palettes, light &amp; dark
                 </span>
                 <span class="hidden h-3 w-px bg-[var(--border-strong)] sm:block" aria-hidden="true" />
                 <span class={cx(cap, "text-[var(--text-tertiary)]")}>Live Qwik embeds</span>

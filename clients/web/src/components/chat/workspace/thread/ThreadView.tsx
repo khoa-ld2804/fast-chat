@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import type { SendModeId } from "~/lib/send-strategy";
 import { AttachmentCard } from "../messages/AttachmentCard";
 import {
   Avatar,
@@ -18,6 +19,7 @@ export interface ThreadViewProps {
   replies: ChatMessage[];
   roomLabel?: string;
   highlightComposer?: boolean;
+  sendMode?: SendModeId;
   users: Record<string, ChatUser>;
   onClose$: QRL<() => void>;
   onShowList$: QRL<() => void>;
@@ -83,7 +85,7 @@ export const ThreadView = component$<ThreadViewProps>((props) => {
                   </span>
                 )}
               </div>
-              <div class="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-[1.65] text-[var(--text-primary)]">
+              <div class="mt-1.5 whitespace-pre-wrap break-words text-[length:var(--font-size-message,13.5px)] leading-[1.65] text-[var(--text-primary)]">
                 <RichText text={parent.text} />
               </div>
               {parent.attachments && parent.attachments.length > 0 && (
@@ -143,7 +145,7 @@ export const ThreadView = component$<ThreadViewProps>((props) => {
                         This message was deleted
                       </p>
                     ) : (
-                      <div class="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-[1.62] text-[var(--text-primary)]">
+                      <div class="mt-0.5 whitespace-pre-wrap break-words text-[length:calc(var(--font-size-message,13.5px)_-_0.5px)] leading-[1.62] text-[var(--text-primary)]">
                         <RichText text={reply.text} />
                       </div>
                     )}
@@ -166,6 +168,7 @@ export const ThreadView = component$<ThreadViewProps>((props) => {
       <ThreadComposer
         placeholder="Reply in thread"
         highlight={props.highlightComposer}
+        sendMode={props.sendMode}
         onSend$={onSendReply$}
       />
     </PanelShell>

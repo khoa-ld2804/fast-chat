@@ -2,7 +2,7 @@ import { Slot, component$, type JSXChildren } from "@qwik.dev/core";
 import { Icon, type IconName } from "~/components/Icon";
 import { Badge } from "~/components/ui/Badge";
 import { cx } from "~/components/ui/cx";
-import { ROLE_LABELS, type RoleId, type RoleTone } from "~/lib/permissions";
+import { ROLE_LABELS, type RoleId, type RoleTone } from "~/core/permissions";
 
 /** Shared control classes for settings panels (semantic tokens only). */
 export const controlRing =
@@ -15,6 +15,12 @@ export const selectClass = cx(
 
 export interface PanelProps {
   class?: string;
+}
+
+export interface MutationFeedback {
+  ok: boolean;
+  error?: string;
+  changed?: boolean;
 }
 
 export const PanelHeader = component$<{

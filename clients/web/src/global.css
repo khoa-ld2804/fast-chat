@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./styles/palettes.css";
+@import "./styles/notebook.css";
+@import "./styles/appearance.css";
 
 /* Map the semantic tokens onto Tailwind's theme namespaces. */
 @theme inline {
@@ -57,11 +59,17 @@
 /* ------------------------------------------------------------------ */
 
 :root {
-  --rail-w: 52px;
-  --sidebar-w: 260px;
-  --header-h: 50px;
-  --panel-w: 340px;
-  --row-h: 28px;
+  /* --density-scale is set from textDensity (50–200% → 0.5–2, default 1). */
+  --density-scale: 1;
+  --layout-scale: clamp(0.8, var(--density-scale, 1), 1.3);
+  --bubble-pad-y: calc(9px * clamp(0.82, var(--density-scale, 1), 1.38));
+  --bubble-pad-x: calc(14px * clamp(0.82, var(--density-scale, 1), 1.38));
+  --msg-line-height: calc(1.55 * clamp(0.88, var(--density-scale, 1), 1.34));
+  --rail-w: calc(52px * var(--layout-scale));
+  --sidebar-w: calc(260px * var(--layout-scale));
+  --header-h: calc(50px * var(--layout-scale));
+  --panel-w: calc(340px * var(--layout-scale));
+  --row-h: calc(28px * var(--layout-scale));
 }
 
 html[data-radius="sharp"] {
@@ -78,22 +86,6 @@ html[data-radius="round"] {
   --radius-lg: 16px;
   --radius-xl: 22px;
   --radius-2xl: 26px;
-}
-
-html[data-density="compact"] {
-  --rail-w: 48px;
-  --sidebar-w: 236px;
-  --header-h: 46px;
-  --panel-w: 320px;
-  --row-h: 26px;
-}
-
-html[data-density="roomy"] {
-  --rail-w: 60px;
-  --sidebar-w: 280px;
-  --header-h: 56px;
-  --panel-w: 360px;
-  --row-h: 32px;
 }
 
 @layer base {
@@ -121,70 +113,14 @@ html[data-density="roomy"] {
     outline-offset: 2px;
   }
 
-  /* Native scrollbars are hidden: OverlayScrollbars renders slim themed
-     rails that keep the custom cursor on hover. */
+  /* Slim native scrollbars that follow the active theme tokens. Overlay
+     scrollbars are deferred for now (the global pointer/scroll runtime caused
+     layout thrash on every move). */
   html,
   body,
   * {
-    scrollbar-width: none;
-  }
-
-  *::-webkit-scrollbar {
-    width: 0 !important;
-    height: 0 !important;
-    display: none;
-  }
-
-  .osb-track {
-    position: fixed;
-    width: 12px;
-    z-index: 45;
-    border-radius: 999px;
-    background: transparent;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity 140ms ease,
-      background-color 120ms ease;
-    touch-action: none;
-  }
-
-  .osb-track[data-visible="true"] {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .osb-track[data-elevated="true"] {
-    z-index: 60;
-  }
-
-  .osb-track:hover,
-  .osb-track[data-dragging="true"] {
-    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
-  }
-
-  .osb-thumb {
-    position: absolute;
-    top: 0;
-    left: 3px;
-    width: 6px;
-    min-height: 28px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text-tertiary) 72%, transparent);
-    border: 1px solid color-mix(in srgb, var(--border-strong) 80%, transparent);
-    transition:
-      background-color 120ms ease,
-      left 120ms ease,
-      width 120ms ease,
-      border-color 120ms ease;
-  }
-
-  .osb-track:hover .osb-thumb,
-  .osb-track[data-dragging="true"] .osb-thumb {
-    left: 2px;
-    width: 8px;
-    background: var(--accent);
-    border-color: var(--accent-border);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--border-strong) 75%, transparent) transparent;
   }
 }
 
@@ -212,11 +148,11 @@ html[data-density="roomy"] {
 }
 
 .msg-lead {
-  padding-top: 10px;
+  padding-top: calc(10px * clamp(0.72, var(--density-scale, 1), 1.5));
 }
 
 .msg-grouped {
-  padding-top: 2px;
+  padding-top: calc(2px * clamp(0.72, var(--density-scale, 1), 1.5));
 }
 
 .msg-row-inner {
@@ -241,7 +177,7 @@ html[data-density="roomy"] {
 .msg-group-time {
   padding-top: 3px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: max(8px, calc(var(--font-size-message, 13.5px) - 4.5px));
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
@@ -266,7 +202,7 @@ html[data-density="roomy"] {
 }
 
 .msg-author {
-  font-size: 13.5px;
+  font-size: var(--font-size-message, 13.5px);
   font-weight: 600;
   line-height: 1.45;
   color: var(--text-primary);
@@ -274,7 +210,7 @@ html[data-density="roomy"] {
 
 .msg-time {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: max(9px, calc(var(--font-size-message, 13.5px) - 3.5px));
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
@@ -286,7 +222,7 @@ html[data-density="roomy"] {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: max(7px, calc(var(--font-size-message, 13.5px) - 5.5px));
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.08em;
@@ -299,7 +235,7 @@ html[data-density="roomy"] {
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
-  font-size: 11.5px;
+  font-size: max(9.5px, calc(var(--font-size-message, 13.5px) - 2px));
   line-height: 1.4;
   color: var(--text-secondary);
   opacity: 0.82;
@@ -335,8 +271,8 @@ html:not(.dark) .msg-reply-text {
 }
 
 .msg-text {
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: var(--font-size-message, 13.5px);
+  line-height: var(--msg-line-height, 1.55);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--text-primary);
@@ -375,9 +311,18 @@ html[data-messages="bubbles"] .msg-row[data-own="false"] .msg-bubble {
   max-width: 78%;
 }
 
-/* Solid: filled bubbles with accent depth */
-html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-bubble {
-  padding: 6px 12px;
+/* Per-side bubble styles. `data-bubbles-mine` / `data-bubbles-other` are the
+   source of truth; legacy `data-bubbles` + `data-bubble-mine` only act as a
+   pre-hydration fallback when the per-side attrs are absent (old boot scripts).
+   Legacy mapping: other = data-bubbles; mine = data-bubbles unless
+   data-bubble-mine="off" or data-bubbles="none" → none. */
+
+/* Mine: solid */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-own="true"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
   border: 1px solid color-mix(in srgb, var(--accent-border) 65%, transparent);
   border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
   background-image: linear-gradient(
@@ -389,79 +334,105 @@ html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .m
   box-shadow: none;
 }
 
-html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-text,
-html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="true"] .msg-reply {
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-own="true"] .msg-text,
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-own="true"] .msg-reply {
   color: var(--bubble-mine-fg);
 }
 
-html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .msg-bubble {
-  padding: 6px 12px;
+/* Mine: outline */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="outline"],
+  :not([data-bubbles-mine])[data-bubbles="outline"]:not([data-bubble-mine="off"])
+) .msg-row[data-own="true"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+/* Mine: transparent */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="transparent"],
+  :not([data-bubbles-mine])[data-bubbles="transparent"]:not([data-bubble-mine="off"])
+) .msg-row[data-own="true"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* Mine: none (also legacy bubbleMine="off") — right alignment, no bubble chrome */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-mine="none"],
+  :not([data-bubbles-mine])[data-bubbles="none"],
+  :not([data-bubbles-mine])[data-bubble-mine="off"]
+) .msg-row[data-own="true"] .msg-bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  max-width: 86%;
+}
+
+/* Others: solid */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-other="solid"],
+  :not([data-bubbles-other])[data-bubbles="solid"]
+) .msg-row[data-own="false"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
   border: 1px solid var(--border-subtle);
   border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: var(--bubble-other-bg);
   color: var(--bubble-other-fg);
 }
 
-html[data-messages="bubbles"][data-bubbles="solid"] .msg-row[data-own="false"] .msg-text {
+html[data-messages="bubbles"]:is(
+  [data-bubbles-other="solid"],
+  :not([data-bubbles-other])[data-bubbles="solid"]
+) .msg-row[data-own="false"] .msg-text {
   color: var(--bubble-other-fg);
 }
 
-/* Outline: light outlined shells, no heavy fill */
-html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="true"] .msg-bubble {
-  padding: 5px 12px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
-}
-
-html[data-messages="bubbles"][data-bubbles="outline"] .msg-row[data-own="false"] .msg-bubble {
-  padding: 5px 12px;
+/* Others: outline */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-other="outline"],
+  :not([data-bubbles-other])[data-bubbles="outline"]
+) .msg-row[data-own="false"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
   border: 1px solid var(--border-strong);
   border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: transparent;
 }
 
-/* Transparent: barely-there tinted glass — hairline edge, no heavy fill */
-html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="true"] .msg-bubble {
-  padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
-  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-
-html[data-messages="bubbles"][data-bubbles="transparent"] .msg-row[data-own="false"] .msg-bubble {
-  padding: 6px 12px;
+/* Others: transparent */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-other="transparent"],
+  :not([data-bubbles-other])[data-bubbles="transparent"]
+) .msg-row[data-own="false"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
   border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
   border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
   background: color-mix(in srgb, var(--surface-2) 30%, transparent);
 }
 
-/* None: alignment only, no bubble chrome */
-html[data-messages="bubbles"][data-bubbles="none"] .msg-row[data-own="true"] .msg-bubble,
-html[data-messages="bubbles"][data-bubbles="none"] .msg-row[data-own="false"] .msg-bubble {
+/* Others: none — left alignment, no bubble chrome */
+html[data-messages="bubbles"]:is(
+  [data-bubbles-other="none"],
+  :not([data-bubbles-other])[data-bubbles="none"]
+) .msg-row[data-own="false"] .msg-bubble {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
   max-width: 86%;
-}
-
-/* Bubble my messages off: own messages keep right alignment without bubble chrome;
-   everyone else keeps the selected bubble style. Ignored when style is none. */
-html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-bubble {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text-primary);
-  max-width: 86%;
-}
-
-html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-text,
-html[data-messages="bubbles"][data-bubble-mine="off"]:not([data-bubbles="none"]) .msg-row[data-own="true"] .msg-reply {
-  color: var(--text-primary);
 }
 
 /* Bubbles already separate own messages by side + color — drop the redundant YOU chip */
@@ -491,6 +462,65 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
   }
 }
 
+/* Continuous range inputs used by appearance sliders (fill shows progress). */
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.range-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0 var(--range-progress, 50%),
+    var(--surface-3) var(--range-progress, 50%) 100%
+  );
+}
+
+.range-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+.range-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--surface-0);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.range-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface-0);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.range-slider:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Motion — short, light fades and micro transitions                   */
 /* ------------------------------------------------------------------ */
@@ -513,21 +543,30 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
   }
 }
 
-/* Opacity-only: no translate/scale on dialogs, menus or popovers, so large
-   surfaces stay stable from the first visible frame (no drop/blink). */
+@keyframes ui-panel-in {
+  from {
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
 @keyframes ui-pop-in {
   from {
     opacity: 0;
+    transform: translateY(-4px) scale(0.985);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 
 @keyframes ui-toast-in {
   from {
     opacity: 0;
-    transform: translateY(2px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -538,7 +577,7 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 @keyframes ui-drawer-in {
   from {
     opacity: 0;
-    transform: translateX(-12px);
+    transform: translateX(-18px);
   }
   to {
     opacity: 1;
@@ -547,13 +586,13 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 }
 
 .ui-overlay {
-  animation: ui-fade-in 140ms ease-out both;
+  animation: ui-fade-in 150ms ease-out both;
 }
 
 [role="dialog"],
 [role="menu"],
 .ui-pop-in {
-  animation: ui-fade-in 140ms ease-out both;
+  animation: ui-pop-in 170ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .ui-fade-out {
@@ -562,15 +601,21 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 }
 
 .ui-toast {
-  animation: ui-toast-in 150ms ease-out both;
+  animation: ui-toast-in 190ms ease-out both;
 }
 
 .ui-drawer {
-  animation: ui-drawer-in 180ms ease-out both;
+  animation: ui-drawer-in 220ms ease-out both;
+}
+
+/* Backdrop + panel live in one fading container: the overlay carries opacity,
+   the inner panel only plays a short transform so surfaces never fade twice. */
+.ui-overlay > [role="dialog"]:not(.ui-drawer) {
+  animation: ui-panel-in 190ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* Channel-switch pending indicator: lightweight border ring while a room is
- * loading; static ellipsis under reduced-motion (OS or app setting). */
+ * loading; static ellipsis when the app's Reduce motion setting is on. */
 @keyframes room-pending-spin {
   to {
     transform: rotate(360deg);
@@ -579,16 +624,6 @@ html[data-messages="bubbles"] .msg-row[data-own="true"] .msg-thread {
 
 .room-pending-spinner {
   animation: room-pending-spin 720ms linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .room-pending-spinner {
-    display: none;
-  }
-
-  .room-pending-dots {
-    display: inline;
-  }
 }
 
 html[data-motion="reduced"] .room-pending-spinner {
@@ -602,51 +637,36 @@ html[data-motion="reduced"] .room-pending-dots {
 /* Theme / preset switches cross-fade through the View Transitions API. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 180ms;
+  animation-duration: 240ms;
   animation-timing-function: ease-out;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  button,
-  a[href],
-  summary,
-  [role="button"],
-  [role="option"],
-  [role="tab"],
-  input,
-  textarea,
-  select {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-    transition-duration: 140ms;
-    transition-timing-function: ease-out;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none !important;
-  }
+button,
+a[href],
+summary,
+[role="button"],
+[role="option"],
+[role="tab"],
+input,
+textarea,
+select {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
 }
 
 html[data-motion="reduced"] *,
 html[data-motion="reduced"] *::before,
 html[data-motion="reduced"] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 
+html[data-motion="reduced"]::view-transition-group(root),
 html[data-motion="reduced"]::view-transition-old(root),
 html[data-motion="reduced"]::view-transition-new(root) {
   animation: none !important;

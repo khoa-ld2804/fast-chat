@@ -2,7 +2,7 @@ import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Button } from "~/components/ui/Button";
 import { cx } from "~/components/ui/cx";
-import { ROLE_LABELS, type RoleId, type WorkspaceMember } from "~/lib/permissions";
+import { ROLE_LABELS, type RoleId, type WorkspaceMember } from "~/core/permissions";
 import { PanelCard, selectClass } from "../shared";
 import { confirmBox } from "./confirmBox";
 

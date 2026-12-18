@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import type { SendModeId } from "~/lib/send-strategy";
 import { AttachmentCard } from "../messages/AttachmentCard";
 import { Composer } from "../../Composer";
 import {
@@ -14,6 +15,7 @@ export interface VoiceChatRailProps {
   roomName: string;
   messages: ChatMessage[];
   users: Record<string, ChatUser>;
+  sendMode?: SendModeId;
   onSendChat$: QRL<(text: string, attachment?: ChatAttachment) => void>;
 }
 
@@ -74,7 +76,13 @@ export const VoiceChatRail = component$<VoiceChatRailProps>((props) => {
         </div>
       </div>
 
-      <Composer compact roomName={props.roomName} roomKind="voice" onSend$={props.onSendChat$} />
+      <Composer
+        compact
+        roomName={props.roomName}
+        roomKind="voice"
+        sendMode={props.sendMode}
+        onSend$={props.onSendChat$}
+      />
     </aside>
   );
 });

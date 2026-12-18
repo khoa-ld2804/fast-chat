@@ -32,6 +32,7 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 - Never trust local clock/order; `room_seq` is the only order.
 - Logout/session revoked: wipe local caches + in-flight state; clear message store.
 - Offline read: cached rooms/messages readable; composer disabled or queued (bounded), clearly communicated.
+- Appearance preferences: apply locally at once (no network wait); sync to server in the background (coalesced, optimistic `version` + `client_request_id`). Server is authority; other devices converge on next `GetPreferences` (foreground/settings open/conflict). Offline/errors keep the local setting and retry; a version conflict refetches and reapplies the pending snapshot only if still desired.
 
 ### 2.3 Observability & SLOs (v1 targets, measured continuously)
 

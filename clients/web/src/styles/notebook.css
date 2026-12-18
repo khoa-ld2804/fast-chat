@@ -1,0 +1,207 @@
+/* ------------------------------------------------------------------ */
+/* Notebook — hand-drawn sketchbook theme                              */
+/* Warm paper, graphite/ink lines, sage-green pencil accent, flat wireframe. */
+/* Every rule is scoped to html[data-palette="notebook"]; additive to   */
+/* palettes.css so Discord, Slack, Linear and Mono stay untouched.      */
+/* ------------------------------------------------------------------ */
+
+/* Self-hosted OFL typefaces: Patrick Hand (UI/body), Caveat (display). */
+@font-face {
+  font-family: "Patrick Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/patrick-hand-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/caveat-latin-wght-normal.woff2") format("woff2");
+}
+
+/* ------------------------------------------------------------------ */
+/* Tokens — Dark: graphite sketchbook paper with chalk/ivory ink       */
+/* ------------------------------------------------------------------ */
+
+html.dark[data-palette="notebook"] {
+  color-scheme: dark;
+
+  --surface-0: #1C1B19;
+  --surface-1: #24221F;
+  --surface-2: #2D2A26;
+  --surface-3: #39352F;
+  --surface-inset: #141312;
+
+  --border-subtle: #4B453C;
+  --border-strong: #928A7C;
+
+  --text-primary: #F0E9DC;
+  --text-secondary: #D6CDBE;
+  --text-tertiary: #B3AA9A;
+  --text-on-accent: #121913;
+
+  --accent: #91AD96;
+  --accent-hover: #A5BEA8;
+  --accent-soft: #2A352D;
+  --accent-border: #7B947F;
+  --accent-text: #C8D9CB;
+  --accent-2: #E8877A;
+
+  --success: #7BD3A0;
+  --success-soft: #1D3A2C;
+  --warning: #F0D264;
+  --warning-soft: #3E361A;
+  --danger: #F28B80;
+  --danger-solid: #B93A32;
+  --danger-fg: #FFF8F5;
+  --danger-soft: #42221F;
+
+  --bubble-mine-bg: #91AD96;
+  --bubble-mine-fg: #121913;
+  --bubble-mine-text: #121913;
+  --bubble-other-bg: #2D2A26;
+  --bubble-other-fg: #F0E9DC;
+  --bubble-other-text: #F0E9DC;
+
+  --focus-ring: #9CB6A0;
+  --overlay: rgba(8, 8, 7, 0.74);
+  --shadow-1: 1px 1px 0 rgba(0, 0, 0, 0.5);
+  --shadow-2: 3px 3px 0 rgba(0, 0, 0, 0.6);
+
+  --paper-dot: rgba(255, 255, 255, 0.045);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tokens — Light: warm paper, graphite ink, sage-green pencil, highlighter  */
+/* ------------------------------------------------------------------ */
+
+html[data-palette="notebook"]:not(.dark) {
+  color-scheme: light;
+
+  --surface-0: #F6F1E7;
+  --surface-1: #FCFAF4;
+  --surface-2: #EDE6D8;
+  --surface-3: #E2D9C8;
+  --surface-inset: #EAE3D4;
+
+  --border-subtle: #C6BCAB;
+  --border-strong: #6B6459;
+
+  --text-primary: #2A2722;
+  --text-secondary: #453F37;
+  --text-tertiary: #5C554B;
+  --text-on-accent: #FCFBF6;
+
+  --accent: #41634B;
+  --accent-hover: #35533D;
+  --accent-soft: #E4ECE4;
+  --accent-border: #5E7C6A;
+  --accent-text: #365A42;
+  --accent-2: #B93E30;
+
+  --success: #236B4A;
+  --success-soft: #D8EBDD;
+  --warning: #6B4C00;
+  --warning-soft: #F5E5A4;
+  --danger: #B3342B;
+  --danger-solid: #B3342B;
+  --danger-fg: #FFF9F5;
+  --danger-soft: #F7DAD4;
+
+  --bubble-mine-bg: #4F755B;
+  --bubble-mine-fg: #FCFBF6;
+  --bubble-mine-text: #FCFBF6;
+  --bubble-other-bg: #EDE6D8;
+  --bubble-other-fg: #2A2722;
+  --bubble-other-text: #2A2722;
+
+  --focus-ring: #42654E;
+  --overlay: rgba(42, 39, 34, 0.42);
+  --shadow-1: 1px 1px 0 rgba(42, 39, 34, 0.22);
+  --shadow-2: 3px 3px 0 rgba(42, 39, 34, 0.28);
+
+  --paper-dot: rgba(42, 39, 34, 0.08);
+}
+
+/* ------------------------------------------------------------------ */
+/* Notebook scales: hand-drawn type + single-value radii for calc()    */
+/* (:root adds specificity over html[data-radius] presets.)            */
+/* ------------------------------------------------------------------ */
+
+html[data-palette="notebook"]:root {
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 7px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+
+  --font-sans: "Patrick Hand", "Geist", cursive, sans-serif;
+  --font-display: "Caveat", "Patrick Hand", "Geist", cursive, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-editorial: "Patrick Hand", "Geist", cursive, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sketch chrome — all scoped strictly to notebook                     */
+/* ------------------------------------------------------------------ */
+
+/* Dotted paper canvas on opaque surface-0 roots only (panels stay clean). */
+html[data-palette="notebook"] body,
+html[data-palette="notebook"] [class~="bg-[var(--surface-0)]"][class~="min-h-screen"],
+html[data-palette="notebook"] [class~="bg-[var(--surface-0)]"][class~="min-h-dvh"],
+html[data-palette="notebook"] [class~="bg-[var(--surface-0)]"][class~="overflow-hidden"][class~="h-full"] {
+  background-image: radial-gradient(circle at 1px 1px, var(--paper-dot) 1px, transparent 1.6px);
+  background-size: 18px 18px;
+}
+
+/* Message bubbles set their border in global.css with heavier selectors. */
+html[data-palette="notebook"] .msg-row .msg-bubble {
+  border-style: dashed !important;
+}
+
+/* Docs blockquote is the one other place a sketchy dashed outline belongs. */
+html[data-palette="notebook"] .docs-prose blockquote {
+  border-style: dashed;
+}
+
+/* Wobbled, hand-cut corners on radius-token surfaces and key shells. */
+html[data-palette="notebook"] [class~="rounded-[var(--radius-sm)]"] {
+  border-radius: 4px 5px 3px 5px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[var(--radius-md)]"] {
+  border-radius: 6px 5px 7px 4px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[var(--radius-lg)]"] {
+  border-radius: 8px 6px 9px 7px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[var(--radius-xl)]"] {
+  border-radius: 11px 9px 12px 8px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[var(--radius-2xl)]"] {
+  border-radius: 15px 13px 16px 12px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[14px]"] {
+  border-radius: 13px 15px 12px 16px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[16px]"] {
+  border-radius: 15px 13px 16px 12px;
+}
+
+html[data-palette="notebook"] [class~="rounded-[10px]"] {
+  border-radius: 11px 9px 12px 8px;
+}
+
+/* Hand-written display headings sit better without display-tight tracking. */
+html[data-palette="notebook"]
+  :is(.font-display, .docs-prose h1, .docs-prose h2, .docs-prose h3, .docs-prose h4, .docs-prose h5, .docs-prose h6) {
+  letter-spacing: 0;
+}

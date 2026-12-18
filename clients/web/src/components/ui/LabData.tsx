@@ -1,6 +1,5 @@
 import { component$, useSignal } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { users } from "~/lib/mock";
 import { Avatar, type AvatarPresence } from "./Avatar";
 import { Badge, CountBadge } from "./Badge";
 import { Button } from "./Button";
@@ -58,10 +57,14 @@ const ROOM_ROWS: RoomRow[] = [
   { id: "voice-standup", icon: "volume-2", name: "Standup", meta: "Voice, 4 people", unread: 0 },
 ];
 
+export interface LabDataProps {
+  users: Person[];
+}
+
 /** 04 — People, badges, cards, room lists, empty and loading states. */
-export const LabData = component$(() => {
+export const LabData = component$<LabDataProps>((props) => {
   const selectedRoom = useSignal("design-review");
-  const people: Person[] = users.length > 0 ? users : FALLBACK_PEOPLE;
+  const people: Person[] = props.users.length > 0 ? props.users : FALLBACK_PEOPLE;
 
   return (
     <LabSection

@@ -1,0 +1,188 @@
+/* Interface font-size scaling for chat UI text.
+ * Font sizes are editable via DesignSettings.fontSizeUi (6-40px, default 13.5px).
+ * applyDesignSettings sets --font-size-ui (px) and --ui-font-scale (unitless ratio vs 13.5).
+ * At the default --ui-font-scale: 1 every calc() resolves to the original fixed px value.
+ * Selectors mirror the Tailwind arbitrary text utilities used in the UI; unlayered rules
+ * override Tailwind utility layers, and variants keep the same responsive precedence. */
+:root {
+  --font-size-message: 13.5px;
+  --font-size-ui: 13.5px;
+  --ui-font-scale: 1;
+}
+
+/* Compact range rows stack slider on its own line on narrow screens. */
+@media (max-width: 640px) {
+  .range-field {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .range-field-label {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .range-field-slider {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .range-field-value {
+    margin-left: auto;
+  }
+}
+
+/* Base sizes */
+  html .text-\[8\.5px\] {
+    font-size: calc(8.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[9px\] {
+    font-size: calc(9px * var(--ui-font-scale, 1));
+  }
+  html .text-\[9\.5px\] {
+    font-size: calc(9.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[10px\] {
+    font-size: calc(10px * var(--ui-font-scale, 1));
+  }
+  html .text-\[10\.5px\] {
+    font-size: calc(10.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[11px\] {
+    font-size: calc(11px * var(--ui-font-scale, 1));
+  }
+  html .text-\[11\.5px\] {
+    font-size: calc(11.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[12px\] {
+    font-size: calc(12px * var(--ui-font-scale, 1));
+  }
+  html .text-\[12\.5px\] {
+    font-size: calc(12.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[13px\] {
+    font-size: calc(13px * var(--ui-font-scale, 1));
+  }
+  html .text-\[13\.5px\] {
+    font-size: calc(13.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[14px\] {
+    font-size: calc(14px * var(--ui-font-scale, 1));
+  }
+  html .text-\[14\.5px\] {
+    font-size: calc(14.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[15px\] {
+    font-size: calc(15px * var(--ui-font-scale, 1));
+  }
+  html .text-\[16px\] {
+    font-size: calc(16px * var(--ui-font-scale, 1));
+  }
+  html .text-\[16\.5px\] {
+    font-size: calc(16.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[17px\] {
+    font-size: calc(17px * var(--ui-font-scale, 1));
+  }
+  html .text-\[17\.5px\] {
+    font-size: calc(17.5px * var(--ui-font-scale, 1));
+  }
+  html .text-\[18px\] {
+    font-size: calc(18px * var(--ui-font-scale, 1));
+  }
+  html .text-\[19px\] {
+    font-size: calc(19px * var(--ui-font-scale, 1));
+  }
+  html .text-\[20px\] {
+    font-size: calc(20px * var(--ui-font-scale, 1));
+  }
+  html .text-\[21px\] {
+    font-size: calc(21px * var(--ui-font-scale, 1));
+  }
+  html .text-\[22px\] {
+    font-size: calc(22px * var(--ui-font-scale, 1));
+  }
+  html .text-\[23px\] {
+    font-size: calc(23px * var(--ui-font-scale, 1));
+  }
+  html .text-\[24px\] {
+    font-size: calc(24px * var(--ui-font-scale, 1));
+  }
+
+/* Placeholder text */
+  html .placeholder\:text-\[16px\]::placeholder {
+    font-size: calc(16px * var(--ui-font-scale, 1));
+  }
+
+/* max-sm: < 40rem */
+@media (width < 40rem) {
+  html .max-sm\:text-\[12\.5px\] {
+    font-size: calc(12.5px * var(--ui-font-scale, 1));
+  }
+  html .max-sm\:text-\[20px\] {
+    font-size: calc(20px * var(--ui-font-scale, 1));
+  }
+}
+
+/* max-md: < 48rem */
+@media (width < 48rem) {
+  html .max-md\:text-\[11\.5px\] {
+    font-size: calc(11.5px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[12px\] {
+    font-size: calc(12px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[13px\] {
+    font-size: calc(13px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[16px\] {
+    font-size: calc(16px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[17px\] {
+    font-size: calc(17px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[18px\] {
+    font-size: calc(18px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[19px\] {
+    font-size: calc(19px * var(--ui-font-scale, 1));
+  }
+  html .max-md\:text-\[21px\] {
+    font-size: calc(21px * var(--ui-font-scale, 1));
+  }
+}
+
+/* sm: >= 40rem */
+@media (width >= 40rem) {
+  html .sm\:text-\[9\.5px\] {
+    font-size: calc(9.5px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[10\.5px\] {
+    font-size: calc(10.5px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[11\.5px\] {
+    font-size: calc(11.5px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[13px\] {
+    font-size: calc(13px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[13\.5px\] {
+    font-size: calc(13.5px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[14px\] {
+    font-size: calc(14px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[14\.5px\] {
+    font-size: calc(14.5px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[18px\] {
+    font-size: calc(18px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[19px\] {
+    font-size: calc(19px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[22px\] {
+    font-size: calc(22px * var(--ui-font-scale, 1));
+  }
+  html .sm\:text-\[23px\] {
+    font-size: calc(23px * var(--ui-font-scale, 1));
+  }
+}

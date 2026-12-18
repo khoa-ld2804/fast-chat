@@ -1,12 +1,17 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Switch } from "~/components/ui/Switch";
 import { cx } from "~/components/ui/cx";
-import { mockPermissionGroups } from "~/lib/mock";
-import type { PermissionId, PermissionMeta, RoleId } from "~/lib/permissions";
-import { ROLE_LABELS } from "~/lib/permissions";
+import {
+  ROLE_LABELS,
+  type PermissionGroup,
+  type PermissionId,
+  type PermissionMeta,
+  type RoleId,
+} from "~/core/permissions";
 import { PanelCard } from "../shared";
 
 export interface PermissionGroupsProps {
+  groups: readonly PermissionGroup[];
   selectedRole: RoleId;
   permissions: Readonly<Record<PermissionId, boolean>>;
   editable: boolean;
@@ -16,7 +21,7 @@ export interface PermissionGroupsProps {
 /** Grouped permission switches for the selected role; ownership transfer stays owner-only. */
 export const PermissionGroups = component$<PermissionGroupsProps>((props) => (
   <>
-    {mockPermissionGroups.map((group) => (
+    {props.groups.map((group) => (
       <PanelCard key={group.id} title={group.label} description={group.description}>
         <ul class="m-0 list-none divide-y divide-[var(--border-subtle)] p-0">
           {group.permissions.map((permission, index) => {

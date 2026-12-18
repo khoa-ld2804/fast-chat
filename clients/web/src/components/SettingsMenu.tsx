@@ -1,10 +1,88 @@
 import { $, component$, useOnDocument, useSignal, useVisibleTask$ } from "@qwik.dev/core";
-import { Link } from "@qwik.dev/router";
 import { Icon } from "~/components/Icon";
-import { cx } from "~/components/ui/cx";
-import { SettingsControls } from "~/components/settings/SettingsControls";
+import { cx, focusRing } from "~/components/ui/cx";
+import {
+  SettingsControls,
+  type SettingsControlGroup,
+} from "~/components/settings/SettingsControls";
 
 export { SettingsControls };
+
+/** Search metadata for the compact popover's control groups. */
+const SEARCHABLE_CONTROL_GROUPS: readonly {
+  id: SettingsControlGroup;
+  haystack: string;
+}[] = (
+  [
+    {
+      id: "theme",
+      label: "Theme",
+      keywords: ["theme", "palette", "color", "dark", "light", "notebook", "discord", "slack", "linear", "mono"],
+    },
+    {
+      id: "shape",
+      label: "Shape",
+      keywords: ["corners", "radius", "sharp", "soft", "round"],
+    },
+    {
+      id: "typography",
+      label: "Typography",
+      keywords: [
+        "typography",
+        "font",
+        "font size",
+        "text size",
+        "message size",
+        "interface size",
+        "text density",
+        "density",
+        "spacing",
+        "slider",
+      ],
+    },
+    {
+      id: "layout",
+      label: "Layout",
+      keywords: ["layout", "bubbles", "stream", "message"],
+    },
+    {
+      id: "composer",
+      label: "Composer",
+      keywords: ["enter", "send", "editor", "shortcut"],
+    },
+    {
+      id: "bubbles",
+      label: "Bubbles",
+      keywords: ["bubble", "solid", "outline", "transparent", "none", "own", "other", "mine"],
+    },
+    {
+      id: "language",
+      label: "Language",
+      keywords: ["language", "english", "vietnamese"],
+    },
+    {
+      id: "timestamps",
+      label: "Timestamps",
+      keywords: ["time", "timestamp", "clock"],
+    },
+    {
+      id: "motion",
+      label: "Motion",
+      keywords: ["reduce motion", "animation", "transition"],
+    },
+  ] as const
+).map((entry) => ({
+  id: entry.id,
+  haystack: [entry.label, entry.id, ...entry.keywords].join(" ").toLowerCase(),
+}));
+
+function filterControlGroups(query: string): SettingsControlGroup[] {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [];
+  return SEARCHABLE_CONTROL_GROUPS.filter((entry) =>
+    tokens.every((token) => entry.haystack.includes(token)),
+  ).map((entry) => entry.id);
+}
 
 /**
  * Legacy gear popover for the lab routes and template gallery (Phase 2 will
@@ -13,9 +91,11 @@ export { SettingsControls };
  */
 export const SettingsMenu = component$(() => {
   const open = useSignal(false);
+  const query = useSignal("");
   const rootRef = useSignal<HTMLDivElement>();
   const triggerRef = useSignal<HTMLButtonElement>();
   const panelRef = useSignal<HTMLDivElement>();
+  const searchRef = useSignal<HTMLInputElement>();
 
   useOnDocument(
     "keydown",
@@ -39,9 +119,17 @@ export const SettingsMenu = component$(() => {
 
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track }) => {
-    if (!track(() => open.value)) return;
-    panelRef.value?.focus();
+    if (!track(() => open.value)) {
+      query.value = "";
+      return;
+    }
+    (searchRef.value ?? panelRef.value)?.focus();
   });
+
+  const trimmedQuery = query.value.trim();
+  const searching = trimmedQuery.length > 0;
+  const filteredGroups = searching ? filterControlGroups(query.value) : undefined;
+  const noMatches = searching && filteredGroups?.length === 0;
 
   return (
     <div ref={rootRef} class="relative inline-block select-none">
@@ -100,20 +188,61 @@ export const SettingsMenu = component$(() => {
             </button>
           </div>
 
-          <SettingsControls compact />
-
-          <div class="mt-3.5 border-t border-[var(--border-subtle)] pt-2.5">
-            <Link
-              href="/cursors/"
-              onClick$={() => (open.value = false)}
-              class="flex items-center justify-between gap-2 rounded-[var(--radius-md)] px-2 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              <span>Customize pointer</span>
-              <span aria-hidden="true" class="font-mono text-[10.5px] text-[var(--text-tertiary)]">
-                studio
-              </span>
-            </Link>
+          <div class="relative mb-3">
+            <Icon
+              name="search"
+              size={13}
+              class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+            />
+            <input
+              ref={searchRef}
+              type="text"
+              inputMode="search"
+              value={query.value}
+              placeholder="Search settings"
+              aria-label="Search settings"
+              autoComplete="off"
+              onInput$={(_, el) => {
+                query.value = el.value;
+              }}
+              class={cx(
+                "h-8 w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-0)] pl-8 pr-7 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] transition-colors duration-150 hover:border-[var(--border-strong)] focus:border-[var(--accent-border)]",
+                focusRing,
+              )}
+            />
+            {query.value ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                title="Clear search"
+                onClick$={() => {
+                  query.value = "";
+                  searchRef.value?.focus();
+                }}
+                class="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              >
+                <Icon name="x" size={11} />
+              </button>
+            ) : null}
           </div>
+
+          {noMatches ? (
+            <div class="flex flex-col items-start gap-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-4 text-[12px] leading-relaxed text-[var(--text-tertiary)]">
+              <span>No settings match “{trimmedQuery}”.</span>
+              <button
+                type="button"
+                onClick$={() => {
+                  query.value = "";
+                  searchRef.value?.focus();
+                }}
+                class="font-medium text-[var(--accent-text)] underline decoration-[var(--accent-border)] underline-offset-2 hover:decoration-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              >
+                Clear search
+              </button>
+            </div>
+          ) : (
+            <SettingsControls compact groups={filteredGroups} />
+          )}
         </div>
       )}
     </div>

@@ -3,7 +3,6 @@ import type { DocumentHead } from "@qwik.dev/router";
 import { Link } from "@qwik.dev/router";
 import SettingsMenu from "~/components/SettingsMenu";
 import { LabControls } from "~/components/ui/LabControls";
-import { LabCursorStates } from "~/components/ui/LabCursorStates";
 import { LabData } from "~/components/ui/LabData";
 import { LabForum } from "~/components/ui/LabForum";
 import { LabFoundations } from "~/components/ui/LabFoundations";
@@ -12,6 +11,7 @@ import { LabMessaging } from "~/components/ui/LabMessaging";
 import { LabOverlays } from "~/components/ui/LabOverlays";
 import { LabPalettes } from "~/components/ui/LabPalettes";
 import { LabTeams } from "~/components/ui/LabTeams";
+import { currentUser, users } from "~/data/preview/fixtures";
 import { GradientMark } from "~/components/ui/GradientMark";
 import { focusRing } from "~/components/ui/cx";
 
@@ -23,15 +23,9 @@ const SECTIONS = [
   { id: "messaging", index: "05", title: "Messaging", summary: "Bubbles, attachments, sends" },
   { id: "forum", index: "06", title: "Forum", summary: "Posts, votes, nested replies" },
   { id: "teams", index: "07", title: "Teams", summary: "Your team right, others left" },
-  {
-    id: "cursor-states",
-    index: "08",
-    title: "Cursor states",
-    summary: "Rest, hand, pressed, text, disabled",
-  },
+  // Cursor states lab entry hidden for now; native default cursor is active.
   { id: "overlays", index: "09", title: "Overlays & feedback", summary: "Dialog, toasts, tooltips" },
 ];
-
 export default component$(() => {
   const active = useSignal(SECTIONS[0]!.id);
 
@@ -72,12 +66,6 @@ export default component$(() => {
               >
                 Docs
               </a>
-              <Link
-                href="/cursors/"
-                class={`inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-lg:min-h-10 max-lg:items-center max-lg:px-3.5 ${focusRing}`}
-              >
-                Cursor studio
-              </Link>
               <SettingsMenu />
             </div>
           </div>
@@ -124,11 +112,11 @@ export default component$(() => {
                 <dd class="text-[var(--text-primary)]">Qwik 2 RC, Tailwind CSS 4</dd>
                 <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Type</dt>
                 <dd class="text-[var(--text-primary)]">
-                  Bricolage Grotesque, Geist, Geist Mono
+                  Bricolage Grotesque, Geist, Geist Mono; Caveat &amp; Patrick Hand in Notebook
                 </dd>
                 <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Theme</dt>
                 <dd class="text-[var(--text-primary)]">
-                  Discord, Slack, Linear &amp; Mono, light &amp; dark
+                  Discord, Slack, Linear, Mono &amp; Notebook, light &amp; dark
                 </dd>
                 <dt class="text-[11px] font-medium text-[var(--text-tertiary)]">Rules</dt>
                 <dd class="text-[var(--text-primary)]">
@@ -208,11 +196,10 @@ export default component$(() => {
             <LabFoundations />
             <LabControls />
             <LabInputs />
-            <LabData />
-            <LabMessaging />
+            <LabData users={users} />
+            <LabMessaging currentUser={currentUser} users={users} />
             <LabForum />
-            <LabTeams />
-            <LabCursorStates />
+            <LabTeams currentUser={currentUser} users={users} />
             <LabOverlays />
             <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-6 pb-2">
               <span class="font-display text-[15px] leading-none font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
@@ -235,7 +222,7 @@ export const head: DocumentHead = {
     {
       name: "description",
       content:
-        "Discord, Slack, Linear and Mono themes, bold product typography and the live base UI kit for the PC chat client.",
+        "Discord, Slack, Linear, Mono and Notebook themes, bold product typography and the live base UI kit for the PC chat client.",
     },
   ],
 };

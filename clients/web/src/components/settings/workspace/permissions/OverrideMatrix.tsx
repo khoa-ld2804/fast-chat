@@ -1,7 +1,6 @@
 import { Fragment, component$, useComputed$, type QRL } from "@qwik.dev/core";
 import { Icon, type IconName } from "~/components/Icon";
 import { cx } from "~/components/ui/cx";
-import { mockOverrideTargets } from "~/lib/mock";
 import {
   ASSIGNABLE_ROLE_IDS,
   OVERRIDE_LABELS,
@@ -16,7 +15,7 @@ import {
   type OverrideValue,
   type RoleId,
   type WorkspaceState,
-} from "~/lib/permissions";
+} from "~/core/permissions";
 import { PanelCard, controlRing } from "../shared";
 
 const OVERRIDE_GROUPS: readonly {
@@ -29,11 +28,6 @@ const OVERRIDE_GROUPS: readonly {
   { kind: "category", label: "Categories", icon: "list-filter" },
 ];
 
-/** Targets grouped once at module init; empty groups are dropped. */
-const OVERRIDE_SECTIONS = OVERRIDE_GROUPS.map((group) => ({
-  ...group,
-  targets: mockOverrideTargets.filter((target) => target.kind === group.kind),
-})).filter((group) => group.targets.length > 0);
 
 const overrideTone: Record<OverrideValue, string> = {
   inherit: "bg-[var(--surface-2)] text-[var(--text-secondary)]",
@@ -44,11 +38,18 @@ const overrideTone: Record<OverrideValue, string> = {
 export interface OverrideMatrixProps {
   state: WorkspaceState;
   actorRole: RoleId;
+  targets: readonly ChannelOverrideTarget[];
   onApply$: QRL<(targetRole: RoleId, target: ChannelOverrideTarget, value: OverrideValue) => void>;
 }
 
 /** Role × channel/category override matrix; editability computed once per column. */
 export const OverrideMatrix = component$<OverrideMatrixProps>((props) => {
+  const sections = useComputed$(() =>
+    OVERRIDE_GROUPS.map((group) => ({
+      ...group,
+      targets: props.targets.filter((target) => target.kind === group.kind),
+    })).filter((group) => group.targets.length > 0),
+  );
   const columns = useComputed$(() =>
     ASSIGNABLE_ROLE_IDS.map((columnRole) => ({
       role: columnRole,
@@ -114,7 +115,7 @@ export const OverrideMatrix = component$<OverrideMatrixProps>((props) => {
               </tr>
             </thead>
             <tbody>
-              {OVERRIDE_SECTIONS.map((group) => (
+              {sections.value.map((group) => (
                 <Fragment key={group.kind}>
                   <tr class="border-b border-[var(--border-subtle)] bg-[var(--surface-2)]">
                     <th

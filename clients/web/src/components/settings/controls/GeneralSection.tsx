@@ -1,6 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { cx } from "~/components/ui/cx";
-import { LANGUAGE_OPTIONS, type LanguageId } from "~/lib/design";
+import { LANGUAGE_OPTIONS, type LanguageId } from "~/core/appearance/design";
 import { SwitchPill, sectionLabel } from "./shared";
 
 export interface GeneralSectionProps {
@@ -89,7 +89,7 @@ export const GeneralSection = component$<GeneralSectionProps>((props) => (
                   Reduce motion
                 </span>
                 <span class="mt-0.5 block text-[9.5px] leading-snug text-[var(--text-tertiary)]">
-                  Turn off animations and transitions
+                  Skip fades, transitions and theme cross-fades
                 </span>
               </span>
               <SwitchPill on={props.reduceMotion} />

@@ -1,12 +1,13 @@
-import { $, component$, useSignal, type QRL } from "@qwik.dev/core";
+import { $, component$, useContext, useSignal, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { useSendMode } from "~/preview-settings";
-import { createSendStrategy } from "~/lib/send-strategy";
+import { createSendStrategy, type SendModeId } from "~/lib/send-strategy";
 import { cx } from "../../primitives";
+import { DEFAULT_SEND_MODE, SendModeContext } from "../../Composer";
 
 export interface ThreadComposerProps {
   placeholder: string;
   highlight?: boolean;
+  sendMode?: SendModeId;
   onSend$: QRL<(text: string) => void>;
 }
 
@@ -14,7 +15,8 @@ export const ThreadComposer = component$<ThreadComposerProps>((props) => {
   const { onSend$ } = props;
   const text = useSignal("");
   const inputRef = useSignal<HTMLTextAreaElement>();
-  const sendMode = useSendMode();
+  const contextSendMode = useContext(SendModeContext, DEFAULT_SEND_MODE);
+  const sendMode = props.sendMode ?? contextSendMode.value;
 
   const submit = $(() => {
     const value = text.value.trim();
@@ -52,7 +54,7 @@ export const ThreadComposer = component$<ThreadComposerProps>((props) => {
           }}
           onKeyDown$={(e) => {
             if (
-              createSendStrategy(sendMode.value).shouldSend({
+              createSendStrategy(sendMode).shouldSend({
                 key: e.key,
                 shiftKey: e.shiftKey,
                 ctrlKey: e.ctrlKey,
@@ -69,7 +71,7 @@ export const ThreadComposer = component$<ThreadComposerProps>((props) => {
         />
         <div class="flex items-center justify-between px-2.5 pb-2">
           <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
-            {sendMode.value === "editor"
+            {sendMode === "editor"
               ? "Ctrl/⌘+Enter sends · Enter new line"
               : "Enter sends · Shift+Enter new line"}
           </span>

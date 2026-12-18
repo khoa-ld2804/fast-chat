@@ -1,8 +1,8 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { cx } from "~/components/ui/cx";
-import type { RoleDefinition, RoleId } from "~/lib/permissions";
-import { ROLE_IDS, ROLE_LABELS, roleAssignmentNote } from "~/lib/permissions";
+import type { RoleDefinition, RoleId } from "~/core/permissions";
+import { ROLE_IDS, ROLE_LABELS, roleAssignmentNote } from "~/core/permissions";
 import { PanelNotice, RoleBadge, controlRing } from "../shared";
 
 const roleChip =

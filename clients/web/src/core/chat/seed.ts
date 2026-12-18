@@ -1,3 +1,5 @@
+/* Seed adapter: maps the deterministic mock fixture to chat domain types. */
+
 import {
   currentUser as mockCurrentUser,
   messagesByRoom as mockMessagesByRoom,
@@ -14,7 +16,7 @@ import {
   type Presence as MockPresence,
   type Room as MockRoom,
   type ThreadSummary as MockThreadSummary,
-} from "~/lib/mock";
+} from "../../lib/mock";
 import type {
   ChatAttachment,
   ChatCategory,
@@ -22,35 +24,14 @@ import type {
   ChatReaction,
   ChatRoom,
   ChatRoomKind,
-  ChatSearchResultView,
+  ChatSeed,
   ChatThreadSummaryView,
   ChatUser,
   ChatWorkspace,
   PresenceState,
+  RoomOverride,
   Tone,
-} from "./primitives";
-
-/* ------------------------------------------------------------------ */
-/* Seed: the foundation mock adapted to the chat components' view model */
-/* ------------------------------------------------------------------ */
-
-export interface ChatSeed {
-  workspaceName: string;
-  workspaces: ChatWorkspace[];
-  categories: ChatCategory[];
-  users: Record<string, ChatUser>;
-  currentUser: ChatUser;
-  rooms: ChatRoom[];
-  messages: Record<string, ChatMessage[]>;
-  threadReplies: Record<string, ChatMessage[]>;
-  threads: ChatThreadSummaryView[];
-  primaryThreadParentId: string | null;
-  searchResults: ChatSearchResultView[];
-  voiceMembers: Record<string, string[]>;
-  threadCount: number;
-  mentionCount: number;
-  pinnedCount: number;
-}
+} from "./types";
 
 const TONES: Tone[] = ["accent", "danger", "success", "warning", "neutral"];
 
@@ -200,7 +181,7 @@ function synthesizeReplies(
   return out;
 }
 
-export function buildSeed(): ChatSeed {
+export function buildChatSeed(): ChatSeed {
   const users: Record<string, ChatUser> = {};
   for (const u of mockUsers) {
     users[u.id] = {
@@ -249,7 +230,7 @@ export function buildSeed(): ChatSeed {
       byCategory.set(label, []);
       categoryOrder.push(label);
     }
-    byCategory.get(label)!.push(rooms[i]);
+    byCategory.get(label)!.push(rooms[i]!);
   });
   const categories: ChatCategory[] = categoryOrder.map((label, i) => ({
     id: `cat-${i}`,
@@ -340,5 +321,87 @@ export function buildSeed(): ChatSeed {
     threadCount: mockThreads.length,
     mentionCount: mockNotifications.filter((n) => n.unread).length,
     pinnedCount: mockPinnedMessages.length,
+    roomOverrides: {},
   };
 }
+
+/** Compatibility alias for the legacy mockView export name. */
+export const buildSeed = buildChatSeed;
+
+/** Plain-value copies keep the workspace's editable stores isolated from the seed. */
+export function cloneMessage(m: ChatMessage): ChatMessage {
+  return {
+    ...m,
+    replyTo: m.replyTo ? { ...m.replyTo } : null,
+    attachments: m.attachments?.map((a) => ({ ...a })),
+    reactions: m.reactions?.map((r) => ({ ...r })),
+    thread: m.thread
+      ? {
+          ...m.thread,
+          participantIds: m.thread.participantIds ? [...m.thread.participantIds] : undefined,
+        }
+      : null,
+  };
+}
+
+export function cloneUser(u: ChatUser): ChatUser {
+  return { ...u };
+}
+
+export function cloneRoom(r: ChatRoom): ChatRoom {
+  return { ...r, memberIds: r.memberIds ? [...r.memberIds] : undefined };
+}
+
+export function cloneThread(t: ChatThreadSummaryView): ChatThreadSummaryView {
+  return { ...t };
+}
+
+export function cloneRoomOverride(o: RoomOverride): RoomOverride {
+  return { ...o };
+}
+
+/** Deep-enough copy so the store never mutates the caller's seed object. */
+export function cloneSeed(seed: ChatSeed): ChatSeed {
+  const users: Record<string, ChatUser> = {};
+  for (const [id, u] of Object.entries(seed.users)) users[id] = cloneUser(u);
+
+  const messages: Record<string, ChatMessage[]> = {};
+  for (const [rid, list] of Object.entries(seed.messages)) messages[rid] = list.map(cloneMessage);
+
+  const threadReplies: Record<string, ChatMessage[]> = {};
+  for (const [pid, list] of Object.entries(seed.threadReplies)) {
+    threadReplies[pid] = list.map(cloneMessage);
+  }
+
+  const rooms = seed.rooms.map(cloneRoom);
+  const roomById = new Map(rooms.map((r) => [r.id, r]));
+  const categories = seed.categories.map((c) => ({
+    ...c,
+    rooms: c.rooms.map((r) => roomById.get(r.id) ?? cloneRoom(r)),
+  }));
+
+  const voiceMembers: Record<string, string[]> = {};
+  for (const [rid, ids] of Object.entries(seed.voiceMembers)) voiceMembers[rid] = [...ids];
+
+  const roomOverrides: Record<string, RoomOverride> = {};
+  for (const [rid, o] of Object.entries(seed.roomOverrides ?? {})) {
+    roomOverrides[rid] = cloneRoomOverride(o);
+  }
+
+  return {
+    ...seed,
+    workspaces: seed.workspaces.map((w) => ({ ...w })),
+    categories,
+    users,
+    currentUser: cloneUser(users[seed.currentUser.id] ?? seed.currentUser),
+    rooms,
+    messages,
+    threadReplies,
+    threads: seed.threads.map(cloneThread),
+    searchResults: seed.searchResults.map((r) => ({ ...r })),
+    voiceMembers,
+    roomOverrides,
+  };
+}
+
+export { toneFor as toneForId };

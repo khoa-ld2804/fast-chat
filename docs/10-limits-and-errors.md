@@ -223,6 +223,27 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | GIF conversion job | result attachment expires 24 h if unused; job status retained 1 h; failed/cancelled leaves no sticker; repeat `client_request_id` returns original job/result | — | `not_found/job_not_found`; `failed_precondition/upload_expired`; `failed_precondition/conversion_failed` |
 | moderation/report | any member may report a custom emoji, sticker or pack (reason 1–100 code points); owner/admin hide/delete with audit entry; reported-but-active assets remain usable until hidden/deleted | — | `permission_denied/not_allowed`; `not_found/*_not_found` |
 
+### 3.11 Appearance preferences (`SessionService.GetPreferences` / `UpdatePreferences`)
+Server validates authoritatively; clients mirror these bounds for instant local apply/normalize. No clamping/normalization server-side: any invalid field rejects the whole update with `invalid_argument/invalid_preferences` (`retryable:false`), nothing changes. `ErrorInfo.field` names the offending field (snake_case proto name); `limit` set where a numeric bound is violated.
+| Item | Rule | Boundary | Error |
+|---|---|---|---|
+| appearance payload | full replacement; every field present and valid; compact canonical JSON ≤4,096 bytes; no arbitrary/unknown keys in stored JSONB | inclusive 4,096 bytes | `invalid_argument/invalid_preferences` (`field:"appearance"`, limit=4096) |
+| `palette` | one of `discord`, `slack`, `linear`, `mono`, `notebook`; default `discord` | closed set | `invalid_argument/invalid_preferences` (field=`palette`) |
+| `theme_mode` | one of `light`, `dark`, `system`; default `dark` | closed set | `invalid_argument/invalid_preferences` |
+| `radius` | one of `sharp`, `soft`, `round`; default `soft` | closed set | `invalid_argument/invalid_preferences` |
+| `text_density` | integer percent 50–200; default 100 | inclusive | `invalid_argument/invalid_preferences` (limit=200 on overflow, 50 on underflow) |
+| `message_layout` | one of `bubbles`, `stream`; default `bubbles` | closed set | `invalid_argument/invalid_preferences` |
+| `bubble_style_mine` / `bubble_style_other` | each one of `solid`, `outline`, `transparent`, `none`; independent; default `solid`/`solid` | closed set | `invalid_argument/invalid_preferences` |
+| `font_size_message` | finite px 10.0–36.0, on 0.1 px grid (tolerance 1e-6); default 13.5 | inclusive | `invalid_argument/invalid_preferences` (limit=36.0 on overflow, 10.0 on underflow, or out-of-grid) |
+| `font_size_ui` | finite px 9.0–24.0, on 0.1 px grid (tolerance 1e-6); default 13.5 | inclusive | `invalid_argument/invalid_preferences` |
+| `language` | one of `en`, `vi`, `ja`, `es`, `fr`, `zh`; default `en` | closed set | `invalid_argument/invalid_preferences` |
+| `send_mode` | one of `enter`, `editor`; default `enter` | closed set | `invalid_argument/invalid_preferences` |
+| `reduce_motion` / `show_timestamps` | booleans; defaults `false` / `true` | — | — |
+| `expected_version` | must equal current `UserPreferences.version`; `0` valid only when no row exists (creates `version=1`) | exact | `failed_precondition/preference_version_conflict` (`retryable:false`, `ErrorInfo{field:"expected_version", current_revision: current_version}`; not auto-retried) |
+| `client_request_id` | required idempotency key; 1–64 chars `[A-Za-z0-9_-]`; UUIDv7 recommended; scoped per user. Replay same key + same payload while it is the most recent accepted write (`version == expected_version + 1`, hash match) → return stored `UserPreferences` unchanged (no new version); same key + different payload at expected version | inclusive 1–64 | `invalid_argument/invalid_idempotency_key`; `already_exists/idempotency_key_reuse` |
+| write rate | coalesced client writes (no RPC per slider tick); ≤30 `UpdatePreferences`/min per user | inclusive | `resource_exhausted/rate_limited` (`retryable:true`, with `retry_after_ms`) |
+| auth scope | authenticated user only; preferences are always caller-owned (no `user_id` parameter); unauthenticated | — | `unauthenticated/*` |
+
 ## 4. Error contract
 
 - Every RPC error: Connect code + `ErrorInfo{reason, field, retryable, retry_after_ms, limit, current_revision, step_up_max_age_s, provider_id, action}` in details. `reason` is the stable machine contract; message text is human copy (not parsed by clients).
@@ -235,8 +256,8 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | UNAUTHENTICATED | refresh once, then logout | clear token/local cache only on `invalid_token`/`session_revoked`; `session_expired` → refresh; `invalid_credentials` → inline generic error; `invalid_grant` → restart OIDC flow; `passkey_counter_invalid` → prompt another method + security notice |
 | INVALID_ARGUMENT | never | show field error (inline for composer/auth limits; `invalid_credentials`/`invalid_code`/`invalid_token` use calm generic copy, never reveal which part was wrong) |
 | PERMISSION_DENIED / NOT_FOUND | never | calm message; remove stale UI item if resource gone |
-| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (step_up_required → open step-up modal and resume action; email_not_verified → resend cooldown; last_auth_method; mfa_challenge_expired → restart login; ceremony_expired → restart ceremony; message deleted, sticker deleted/not editable, attachment expired, forum target deleted, max depth exceeded, document conflict → keep draft + offer reload latest using `ErrorInfo.current_revision`, conversion failed/cancelled) |
-| ALREADY_EXISTS | never | passkey_exists/identity_linked_elsewhere → inline explanation; otherwise likely idempotency key bug → generic failure |
+| FAILED_PRECONDITION | never (except upload retry flow) | show specific reason (step_up_required → open step-up modal and resume action; email_not_verified → resend cooldown; last_auth_method; mfa_challenge_expired → restart login; ceremony_expired → restart ceremony; message deleted, sticker deleted/not editable, attachment expired, forum target deleted, max depth exceeded, document conflict → keep draft + offer reload latest using `ErrorInfo.current_revision`, `preference_version_conflict` → abort pending write, `GetPreferences`, then re-apply the pending snapshot with the new `expected_version` only if still desired, conversion failed/cancelled) |
+| ALREADY_EXISTS | never | passkey_exists/identity_linked_elsewhere → inline explanation; `idempotency_key_reuse` → regenerate `client_request_id` and resend pending snapshot once (preferences); otherwise likely idempotency key bug → generic failure |
 | RESOURCE_EXHAUSTED | only if `retryable` | honor `retry_after_ms`; rate-limit toasts for typing suppressed; auth `rate_limited` shows countdown without account-existence hints; `overloaded` retries with backoff |
 | DEADLINE_EXCEEDED / UNAVAILABLE | yes, idempotent calls, exp backoff+jitter, deadline caps | pending send stays queued; offline banner |
 | ABORTED / CANCELLED | no auto (unless user-initiated retry) | reconnect stream if session_revoked → logout |

@@ -4,7 +4,6 @@ import { cx } from "~/components/ui/cx";
 import { SettingsDialog as PreviewSettingsDialog } from "~/components/chat/SettingsDialog";
 import { ProfileMenu as PreviewProfileMenu } from "~/components/settings/ProfileMenu";
 import { isSettingsSectionId as previewIsSettingsSectionId } from "~/components/settings/sections";
-import { useSendMode as useDesignSendMode } from "~/lib/design";
 import type {
   RailFooterControlsProps,
   SettingsGearProps,
@@ -82,7 +81,6 @@ const impl = {
   ProfileMenu: PreviewProfileMenu,
   SettingsGear: SettingsGearImpl,
   RailFooterControls: RailFooterControlsImpl,
-  useSendMode: useDesignSendMode,
   SETTINGS_DEFAULT_SECTION: "account" as SettingsSectionId,
   isSettingsSectionId: previewIsSettingsSectionId,
 } satisfies SettingsModule;
@@ -91,6 +89,5 @@ export const SettingsDialog = impl.SettingsDialog;
 export const ProfileMenu = impl.ProfileMenu;
 export const SettingsGear = impl.SettingsGear;
 export const RailFooterControls = impl.RailFooterControls;
-export const useSendMode = impl.useSendMode;
 export const SETTINGS_DEFAULT_SECTION = impl.SETTINGS_DEFAULT_SECTION;
 export const isSettingsSectionId = impl.isSettingsSectionId;

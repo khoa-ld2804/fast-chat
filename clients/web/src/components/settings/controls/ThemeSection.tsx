@@ -7,7 +7,7 @@ import {
   type PaletteId,
   type PaletteSwatchSet,
   type ThemeMode,
-} from "~/lib/theme";
+} from "~/core/appearance/theme";
 import { segButton, segGroupClass, segState, sectionLabel } from "./shared";
 
 const MODES: readonly {
@@ -53,6 +53,7 @@ export const ThemeSection = component$<ThemeSectionProps>((props) => {
                 onClick$={() => props.onPalette$(option.id)}
                 class={cx(
                   "group flex w-full items-center gap-2 rounded-[var(--radius-md)] border px-2 py-1.5 text-left transition-colors duration-150",
+                  option.id === "notebook" && "col-span-2",
                   focusRing,
                   active
                     ? "border-[var(--accent)] bg-[var(--accent-soft)]"

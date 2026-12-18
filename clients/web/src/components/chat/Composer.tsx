@@ -1,7 +1,6 @@
-import { $, component$, useSignal, type QRL } from "@qwik.dev/core";
+import { $, component$, createContextId, useContext, useSignal, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { useSendMode } from "~/preview-settings";
-import { createSendStrategy } from "~/lib/send-strategy";
+import { createSendStrategy, type SendModeId } from "~/lib/send-strategy";
 import { ComposerAttachmentChip, ComposerReplyContext } from "./workspace/composer/ComposerContext";
 import { EmojiPicker } from "./workspace/composer/EmojiPicker";
 import { ComposerToolbar } from "./workspace/composer/ComposerToolbar";
@@ -13,11 +12,21 @@ import {
   type ChatRoomKind,
 } from "./primitives";
 
+export interface SendModeValue {
+  readonly value: SendModeId;
+}
+
+export const DEFAULT_SEND_MODE: SendModeValue = { value: "enter" };
+
+/** Reactive send-key preference provided by the workspace container. */
+export const SendModeContext = createContextId<SendModeValue>("chat.sendMode");
+
 export interface ComposerProps {
   roomName: string;
   roomKind?: ChatRoomKind;
   replyTo?: ChatReplyRef | null;
   compact?: boolean;
+  sendMode?: SendModeId;
   onCancelReply$?: QRL<() => void>;
   onSend$: QRL<(text: string, attachment?: ChatAttachment) => void>;
 }
@@ -38,7 +47,8 @@ export const Composer = component$<ComposerProps>((props) => {
   const emojiOpen = useSignal(false);
   const attached = useSignal<ChatAttachment | null>(null);
   const inputRef = useSignal<HTMLTextAreaElement>();
-  const sendMode = useSendMode();
+  const contextSendMode = useContext(SendModeContext, DEFAULT_SEND_MODE);
+  const sendMode = props.sendMode ?? contextSendMode.value;
 
   const placeholder = props.roomKind === "dm" ? `Message ${props.roomName}` : `Message #${props.roomName}`;
 
@@ -77,7 +87,7 @@ export const Composer = component$<ComposerProps>((props) => {
     attached.value = null;
   });
 
-  const hint = createSendStrategy(sendMode.value).hint;
+  const hint = createSendStrategy(sendMode).hint;
 
   const canSend = text.value.trim().length > 0 || !!attached.value;
   const count = text.value.length;
@@ -153,7 +163,7 @@ export const Composer = component$<ComposerProps>((props) => {
             }}
             onKeyDown$={(e) => {
               if (
-                createSendStrategy(sendMode.value).shouldSend({
+                createSendStrategy(sendMode).shouldSend({
                   key: e.key,
                   shiftKey: e.shiftKey,
                   ctrlKey: e.ctrlKey,

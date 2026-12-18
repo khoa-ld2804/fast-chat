@@ -1,4 +1,4 @@
-import type { RoleId } from "~/lib/permissions";
+import type { RoleId } from "~/core/permissions";
 
 export interface ActorNotice {
   tone: "info" | "warning" | "locked";

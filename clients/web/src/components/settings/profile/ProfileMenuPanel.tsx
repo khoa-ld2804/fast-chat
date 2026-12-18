@@ -4,7 +4,7 @@ import { Avatar } from "~/components/ui/Avatar";
 import { cx } from "~/components/ui/cx";
 import { avatarPresence } from "~/components/settings/presence";
 import type { SettingsSectionId } from "~/components/settings/sections";
-import type { PresenceStatus } from "~/lib/settings";
+import type { PresenceStatus } from "~/core/settings";
 import type { Tone } from "~/components/chat/primitives";
 import { ProfileStatusList } from "./ProfileStatusList";
 

@@ -1,11 +1,22 @@
 import { component$ } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import { currentUser, users, type Presence, type User } from "~/lib/mock";
 import { Avatar } from "./Avatar";
 import { cx } from "./cx";
 import { LabSection, Specimen } from "./LabShell";
 
 type TeamId = "design" | "product" | "engineering" | "quality";
+
+interface LabTeamUser {
+  id: string;
+  name: string;
+  color?: string;
+  presence?: string;
+}
+
+export interface LabTeamsProps {
+  currentUser: LabTeamUser;
+  users: LabTeamUser[];
+}
 type BubbleStyleId = "solid" | "outline" | "transparent" | "none";
 type MessageLayoutId = "bubbles" | "stream" | "teams";
 
@@ -123,17 +134,29 @@ function bubbleShell(styleId: BubbleStyleId, right: boolean): string {
   );
 }
 
-function memberOf(id: string): User {
+function memberOf(
+  id: string,
+  currentUser: LabTeamUser,
+  users: readonly LabTeamUser[],
+): LabTeamUser {
   if (id === currentUser.id) return currentUser;
   return users.find((user) => user.id === id) ?? currentUser;
 }
 
-function presenceOf(presence: Presence): Presence {
-  return presence;
+function presenceOf(
+  value: string | undefined,
+): "online" | "away" | "busy" | "offline" | undefined {
+  if (value === "online" || value === "away" || value === "busy" || value === "offline") return value;
+  return undefined;
 }
 
-function firstNameOf(id: string): string {
-  return memberOf(id).name.split(" ")[0] ?? memberOf(id).name;
+function firstNameOf(
+  id: string,
+  currentUser: LabTeamUser,
+  users: readonly LabTeamUser[],
+): string {
+  const name = memberOf(id, currentUser, users).name;
+  return name.split(" ")[0] ?? name;
 }
 
 interface TeamsBubbleProps {
@@ -163,14 +186,16 @@ const TeamsBubble = component$<TeamsBubbleProps>((props) => {
 
 interface TeamsMessageProps {
   message: TeamMessage;
+  currentUser: LabTeamUser;
+  users: LabTeamUser[];
   styleId?: BubbleStyleId;
 }
 
 /** One Teams row: same-team right, other-team left; self keeps name + time + a quiet You chip. */
 const TeamsMessage = component$<TeamsMessageProps>((props) => {
   const message = props.message;
-  const author = memberOf(message.userId);
-  const isSelf = author.id === currentUser.id;
+  const author = memberOf(message.userId, props.currentUser, props.users);
+  const isSelf = author.id === props.currentUser.id;
   const teamId = message.team ?? TEAM_BY_USER[message.userId] ?? "unknown";
   const right = isSelf || teamId === SELF_TEAM;
   const team = TEAMS.find((item) => item.id === teamId);
@@ -309,7 +334,7 @@ const CANVAS =
   "rounded-[var(--radius-2xl)] border border-[var(--border-subtle)] bg-[var(--surface-0)]";
 
 /** 07 — Teams message layout: split by team, same-team right, others left. */
-export const LabTeams = component$(() => {
+export const LabTeams = component$<LabTeamsProps>((props) => {
   return (
     <LabSection
       id="teams"
@@ -347,7 +372,7 @@ export const LabTeams = component$(() => {
                     />
                     {team.label}
                     <span class="font-mono text-[9px] font-medium text-[var(--text-tertiary)]">
-                      {TEAM_MEMBERS[team.id].map(firstNameOf).join(", ")}
+                      {TEAM_MEMBERS[team.id].map((id) => firstNameOf(id, props.currentUser, props.users)).join(", ")}
                     </span>
                   </span>
                 )}
@@ -376,7 +401,12 @@ export const LabTeams = component$(() => {
               class="flex flex-col gap-3.5 px-3 py-4 sm:gap-4 sm:px-5 sm:py-5"
             >
               {SAMPLE.map((message) => (
-                <TeamsMessage key={message.id} message={message} />
+                <TeamsMessage
+                  key={message.id}
+                  message={message}
+                  currentUser={props.currentUser}
+                  users={props.users}
+                />
               ))}
             </ol>
           </div>

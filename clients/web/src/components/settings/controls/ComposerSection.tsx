@@ -1,6 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { cx } from "~/components/ui/cx";
-import type { SendModeId } from "~/lib/design";
+import type { SendModeId } from "~/core/appearance/design";
 import { SwitchPill, sectionLabel, switchRow } from "./shared";
 
 export interface ComposerSectionProps {

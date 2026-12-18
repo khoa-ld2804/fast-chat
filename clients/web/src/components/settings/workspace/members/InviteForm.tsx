@@ -2,7 +2,7 @@ import { component$, useId, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/Input";
-import { ROLE_LABELS, isAssignableRole, type RoleId, type WorkspaceRole } from "~/lib/permissions";
+import { ROLE_LABELS, isAssignableRole, type RoleId, type WorkspaceRole } from "~/core/permissions";
 import { PanelCard, selectClass } from "../shared";
 
 export interface InviteFormProps {

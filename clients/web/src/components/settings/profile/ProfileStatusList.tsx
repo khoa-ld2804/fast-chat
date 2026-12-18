@@ -1,7 +1,7 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { cx } from "~/components/ui/cx";
-import { PRESENCE_OPTIONS, type PresenceStatus } from "~/lib/settings";
+import { PRESENCE_OPTIONS, type PresenceStatus } from "~/core/settings";
 import { presenceDot } from "~/components/settings/presence";
 
 export interface ProfileStatusListProps {

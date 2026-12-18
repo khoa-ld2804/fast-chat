@@ -120,7 +120,7 @@ message ErrorInfo {
   bool retryable = 3;
   uint32 retry_after_ms = 4;
   uint64 limit = 5;        // violated limit value when applicable (bytes, count, etc.)
-  int64 current_revision = 6; // set on failed_precondition/conflict with latest Document.revision
+  int64 current_revision = 6; // set on failed_precondition/conflict or preference_version_conflict with latest Document.revision / UserPreferences.version
   uint32 step_up_max_age_s = 7; // set when reason = "step_up_required": required fresh-auth window
   string provider_id = 8;  // set on OIDC-related errors (e.g. "oidc_provider_unavailable")
   string action = 9;       // machine action hint: "verify_email", "enroll_mfa", "reauth", "resubscribe"
@@ -526,6 +526,46 @@ message StepUpResponse {
   google.protobuf.Timestamp step_up_expires_at = 1;
 }
 
+// ---------- User preferences types ----------
+
+// Appearance settings (docs/04 design preferences; synced per user by SessionService).
+// Value fields are validated strings matching the client DTO/localStorage IDs (chat.design):
+// closed sets in v1, extensible without proto enum churn. All fields are required in
+// UpdatePreferences (full replacement, no partial patch); invalid values are rejected
+// atomically, never clamped or silently defaulted.
+message AppearancePreferences {
+  string palette = 1;                    // "discord" | "slack" | "linear" | "mono" | "notebook"; default "discord"
+  string theme_mode = 2;                 // "light" | "dark" | "system"; default "dark"
+  string radius = 3;                     // "sharp" | "soft" | "round"; default "soft"
+  uint32 text_density = 4;               // integer percent 50..200; default 100
+  string message_layout = 5;             // "bubbles" | "stream"; default "bubbles"
+  string bubble_style_mine = 6;          // "solid" | "outline" | "transparent" | "none"; default "solid"
+  string bubble_style_other = 7;         // "solid" | "outline" | "transparent" | "none"; default "solid"
+  double font_size_message = 8;          // px 10.0..36.0, 0.1 step; default 13.5
+  double font_size_ui = 9;               // px 9.0..24.0, 0.1 step; default 13.5
+  string language = 10;                  // "en" | "vi" | "ja" | "es" | "fr" | "zh"; default "en"
+  string send_mode = 11;                 // "enter" | "editor"; default "enter"
+  bool reduce_motion = 12;               // default false
+  bool show_timestamps = 13;             // default true
+}
+
+// Server-stored appearance preferences for the authenticated user. version is an
+// optimistic concurrency token: 0 = no row stored yet (appearance = defaults,
+// updated_at unset); first accepted update creates the row at version 1.
+message UserPreferences {
+  AppearancePreferences appearance = 1;
+  uint64 version = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+
+message GetPreferencesRequest {}
+
+message UpdatePreferencesRequest {
+  AppearancePreferences appearance = 1;   // full replacement; all fields required and valid
+  uint64 expected_version = 2;            // must equal current UserPreferences.version; 0 creates only if none exists
+  string client_request_id = 3;           // required idempotency key, 1..64 chars [A-Za-z0-9_-]; UUIDv7 recommended
+}
+
 // ---------- SessionService ----------
 
 service SessionService {
@@ -535,6 +575,9 @@ service SessionService {
   rpc LogoutAll(LogoutAllRequest) returns (LogoutAllResponse);
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
   rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+  // Per-user appearance preferences; authenticated user only (docs/02 §4).
+  rpc GetPreferences(GetPreferencesRequest) returns (UserPreferences);
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UserPreferences);
 }
 
 message ListSessionsRequest {}

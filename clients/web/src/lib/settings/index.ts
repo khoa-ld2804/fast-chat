@@ -1,27 +1,26 @@
 /* Per-user runtime settings (preview). Barrel keeps `~/lib/settings` stable. */
-export type * from "./types";
+export type * from "../../core/settings/types";
 export {
   DEFAULT_SETTINGS,
   DM_POLICY_OPTIONS,
   PRESENCE_LABELS,
   PRESENCE_OPTIONS,
-  SETTINGS_EVENT,
-  SETTINGS_STORAGE_KEY,
-} from "./types";
+} from "../../core/settings/types";
+export { SETTINGS_EVENT, SETTINGS_STORAGE_KEY } from "../../data/settings/qwik";
 export {
   isDmPolicy,
   isPresenceStatus,
   normalizeHandle,
   normalizeSettings,
   parseSettings,
-} from "./normalize";
+} from "../../core/settings/normalize";
 export {
   loadSettings,
   resetSettings,
   saveSettings,
   updateSettings,
   useSettings,
-} from "./store";
+} from "../../data/settings/qwik";
 
 /* Send strategy lives in product-safe ~/lib/send-strategy; re-exported here for preview callers. */
 export {

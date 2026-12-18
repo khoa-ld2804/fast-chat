@@ -1,4 +1,4 @@
-import type { PresenceStatus } from "~/lib/settings";
+import type { PresenceStatus } from "~/core/settings";
 
 /** Tailwind dot class per preview presence status. */
 export const presenceDot: Record<PresenceStatus, string> = {

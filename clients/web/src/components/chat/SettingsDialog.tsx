@@ -18,7 +18,7 @@ import {
   loadSectionPanel,
   type SectionPanelComponent,
 } from "~/components/settings/dialog/sectionLoader";
-import { prefersReducedMotion } from "~/components/settings/reduced-motion";
+import { FADE_MS, prefersReducedMotion } from "~/components/settings/reduced-motion";
 import {
   getSettingsSection,
   isSettingsSectionId,
@@ -42,8 +42,6 @@ export interface SettingsDialogProps {
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const FADE_MS = 130;
 
 export const SettingsDialog = component$<SettingsDialogProps>((props) => {
   const titleId = useId();
@@ -160,10 +158,7 @@ export const SettingsDialog = component$<SettingsDialogProps>((props) => {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        class={cx(
-          "flex h-[min(760px,calc(100dvh-2rem))] w-full max-w-[940px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] focus:outline-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
-          closing.value && "ui-fade-out",
-        )}
+        class="flex h-[min(760px,calc(100dvh-2rem))] w-full max-w-[940px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] focus:outline-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0"
       >
         <span
           tabIndex={0}

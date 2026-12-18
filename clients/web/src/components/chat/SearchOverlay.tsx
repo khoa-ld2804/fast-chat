@@ -1,4 +1,12 @@
-import { $, component$, useComputed$, useOnDocument, useSignal, type QRL } from "@qwik.dev/core";
+import {
+  $,
+  component$,
+  useComputed$,
+  useSignal,
+  useVisibleTask$,
+  type QRL,
+} from "@qwik.dev/core";
+import { FADE_MS, prefersReducedMotion } from "~/components/settings/reduced-motion";
 import { Icon } from "~/components/Icon";
 import { GradientMark } from "~/components/ui/GradientMark";
 import { focusRing } from "~/components/ui/cx";
@@ -45,6 +53,42 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
   const panelRef = useSignal<HTMLDivElement>();
   const selected = useSignal(0);
   const firstFocus = useSignal(true);
+  const closing = useSignal(false);
+  const closeTimer = useSignal<number | null>(null);
+
+  const close = $(() => {
+    if (closing.value) return;
+    if (prefersReducedMotion()) {
+      onClose$();
+      return;
+    }
+    closing.value = true;
+    closeTimer.value = window.setTimeout(() => {
+      closeTimer.value = null;
+      onClose$();
+    }, FADE_MS);
+  });
+
+  // Capture Escape before the workspace's global shortcut handler so the
+  // overlay can play its fade-out before the host removes it.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ cleanup }) => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (!autoFocus && !panelRef.value?.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    cleanup(() => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      if (closeTimer.value !== null) {
+        window.clearTimeout(closeTimer.value);
+        closeTimer.value = null;
+      }
+    });
+  });
 
   const terms = useComputed$(() =>
     query
@@ -69,15 +113,6 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
 
   const filtered = useComputed$(() => (scope === "files" ? [] : matched.value));
 
-  useOnDocument(
-    "keydown",
-    $((e) => {
-      if (e.key !== "Escape") return;
-      if (!autoFocus && !panelRef.value?.contains(document.activeElement)) return;
-      onClose$();
-    }),
-  );
-
   const pick = $((result: ChatSearchResultView, index: number) => {
     selected.value = index;
     onSelectResult$(result);
@@ -101,9 +136,12 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
   return (
     <div
       role="presentation"
-      class="ui-overlay absolute inset-0 z-50 flex items-start justify-center bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] px-6 pt-[9vh] max-md:px-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-[max(0.75rem,env(safe-area-inset-top))]"
+      class={cx(
+        "ui-overlay absolute inset-0 z-50 flex items-start justify-center bg-[var(--overlay,color-mix(in_srgb,var(--surface-0)_72%,transparent))] px-6 pt-[9vh] max-md:px-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pt-[max(0.75rem,env(safe-area-inset-top))]",
+        closing.value && "ui-fade-out",
+      )}
       onClick$={(e) => {
-        if (e.target === e.currentTarget) onClose$();
+        if (e.target === e.currentTarget) close();
       }}
     >
       <div

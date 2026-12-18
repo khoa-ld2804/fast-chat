@@ -10,13 +10,12 @@ import { Icon } from "~/components/Icon";
 import { Avatar } from "~/components/ui/Avatar";
 import { cx } from "~/components/ui/cx";
 import { avatarPresence } from "~/components/settings/presence";
-import { prefersReducedMotion } from "~/components/settings/reduced-motion";
+import { FADE_MS, prefersReducedMotion } from "~/components/settings/reduced-motion";
 import {
   PRESENCE_LABELS,
-  updateSettings,
-  useSettings,
   type PresenceStatus,
-} from "~/lib/settings";
+} from "~/core/settings";
+import { updateSettings, useSettings } from "~/data/settings/qwik";
 import type { ChatUser } from "~/components/chat/primitives";
 import type { SettingsSectionId } from "./sections";
 import { ProfileMenuPanel, type NoteTone } from "./profile/ProfileMenuPanel";
@@ -30,8 +29,6 @@ export interface ProfileMenuProps {
   onSignOut$: QRL<() => void>;
   onToast$?: QRL<(message: string) => void>;
 }
-
-const FADE_MS = 130;
 
 async function copyText(text: string): Promise<boolean> {
   try {

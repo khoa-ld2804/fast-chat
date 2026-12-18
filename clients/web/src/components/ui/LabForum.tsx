@@ -150,15 +150,25 @@ const ROOTS: ForumComment[] = [
 const TOTAL_COMMENTS = 9;
 const MAX_VISUAL_DEPTH = 3;
 
+const CONNECTOR_LINES = [
+  "forum-connector-lines pointer-events-none absolute inset-0 block",
+  "text-[var(--border-strong)] opacity-[0.55] transition-[color,opacity] duration-150",
+  "group-hover:text-[var(--accent-border)] group-hover:opacity-100",
+  "group-focus-visible:text-[var(--accent-border)] group-focus-visible:opacity-100",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:opacity-100",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:opacity-100",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:opacity-100",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:opacity-100",
+].join(" ");
+
 const CONNECTOR_PATH = [
-  "forum-trunk-line pointer-events-none fill-none stroke-current stroke-1 transition-[color,stroke-width] duration-150",
-  "text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)]",
-  "group-hover:text-[var(--accent-border)] group-hover:[stroke-width:1.5px]",
-  "group-focus-visible:text-[var(--accent-border)] group-focus-visible:[stroke-width:1.5px]",
-  "group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
-  "group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
-  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
-  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
+  "fill-none stroke-current stroke-1 transition-[stroke-width] duration-150",
+  "group-hover:[stroke-width:1.5px]",
+  "group-focus-visible:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
 ].join(" ");
 
 const SORT_OPTIONS = [
@@ -498,8 +508,9 @@ const CommentNode = component$<{
     props.onEvent$?.(collapsed.value ? "branch collapsed" : "branch expanded");
   });
 
-  // One <path> per comment draws the complete connector (stem + elbow curves
-  // at every direct reply) as a single element, measured from layout.
+  // Each parent → direct-reply edge is its own standalone path with one
+  // unbranched M subpath: distinct avatar-rim origin, own lane, measured
+  // from layout; no shared trunk or branching T-junctions.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
     track(() => collapsed.value);
@@ -507,31 +518,61 @@ const CommentNode = component$<{
     track(() => connectorRef.value);
     const button = connectorRef.value;
     const root = button?.parentElement;
-    const svg = button?.querySelector<SVGSVGElement>("svg");
-    const path = svg?.querySelector<SVGPathElement>("path");
-    if (!button || !root || !svg || !path) return;
+    if (!button || !root) return;
     const flat = button.dataset.flat === "true";
     const base = 23;
     let raf = 0;
     let alive = true;
     const round = (n: number) => Math.round(n * 100) / 100;
-    const setGeometry = (d: string, h: number) => {
-      path.setAttribute("d", d);
-      svg.setAttribute("height", String(h));
+    const setGeometry = (ds: string[], h: number) => {
+      const paths = Array.from(
+        button.querySelectorAll<SVGPathElement>(".forum-connector-path"),
+      );
+      const svgs = Array.from(button.querySelectorAll<SVGSVGElement>("svg"));
+      paths.forEach((path, i) => path.setAttribute("d", ds[i] ?? ""));
+      for (const svg of svgs) svg.setAttribute("height", String(h));
       button.style.height = `${h}px`;
     };
     const draw = () => {
       raf = 0;
       if (!alive || !button.isConnected) return;
-      const rootTop = root.getBoundingClientRect().top;
+      const rootRect = root.getBoundingClientRect();
+      const origin = button.getBoundingClientRect();
+      // Normalize rect deltas into button-local coordinates so CSS zoom and
+      // ancestor transforms keep paths aligned with avatar endpoints.
+      const scale = button.offsetWidth > 0 ? origin.width / button.offsetWidth : 1;
+      const localTop = (rect: DOMRect) => (rect.top - rootRect.top) / scale;
+      const localBottom = (rect: DOMRect) => (rect.bottom - rootRect.top) / scale;
+      const localLeft = (rect: DOMRect) => (rect.left - origin.left) / scale;
+      const parentAva = root
+        .querySelector<HTMLElement>(":scope > .forum-comment-row > span:first-child")
+        ?.getBoundingClientRect();
+      const avatarX = parentAva
+        ? round(localLeft(parentAva) + parentAva.width / (2 * scale))
+        : 15;
+      const avatarY = parentAva
+        ? round(localTop(parentAva) + parentAva.height / (2 * scale) - base)
+        : -11;
+      const avatarR = parentAva ? parentAva.width / (2 * scale) : 11;
+      const avatarRimY = (x: number) =>
+        round(avatarY + Math.sqrt(Math.max(0, avatarR ** 2 - (x - avatarX) ** 2)));
       const hidden = root.querySelector<HTMLElement>(
         ":scope > .forum-branch > [data-forum-hidden-count], :scope > .forum-branch-flat > [data-forum-hidden-count]",
       );
       if (collapsed.value && hidden) {
-        const end = round(hidden.getBoundingClientRect().bottom - 6 - rootTop - base);
-        if (end <= 2) return setGeometry("", 0);
-        setGeometry(`M15 0 V${end}`, Math.ceil(end + 2));
-        return;
+        const end = round(localBottom(hidden.getBoundingClientRect()) - 6 - base);
+        if (end <= 2) return setGeometry([], 0);
+        if (!flat) return setGeometry([`M${avatarX} 0 V${end}`], Math.ceil(end + 2));
+        const branchRect = hidden.parentElement?.getBoundingClientRect() ?? rootRect;
+        const endX = round(localLeft(branchRect));
+        const lane = round(endX - 2);
+        const startX = round(avatarX - 2);
+        const startY = avatarRimY(startX);
+        const shoulderY = round(startY + 11);
+        return setGeometry(
+          [`M${startX} ${startY} Q${lane} ${startY} ${lane} ${shoulderY} V${end}`],
+          Math.ceil(end + 2),
+        );
       }
       const wraps = Array.from(
         root.querySelectorAll<HTMLElement>(
@@ -540,21 +581,36 @@ const CommentNode = component$<{
             : ":scope > .forum-branch > .forum-reply",
         ),
       );
-      if (!wraps.length) return setGeometry("", 0);
-      const ys = wraps.map((w) => round(w.getBoundingClientRect().top - rootTop - base));
+      if (!wraps.length) return setGeometry([], 0);
+      const rects = wraps.map((w) => w.getBoundingClientRect());
+      const ys = rects.map((r) => round(localTop(r) - base));
       const lastY = ys[ys.length - 1]!;
+      const endX = round(localLeft(rects[0]!));
+      const count = ys.length;
       if (flat) {
-        const end = round(lastY + 2);
-        if (end <= 2) return setGeometry("", 0);
-        setGeometry(`M15 0 V${end}`, Math.ceil(end + 2));
-        return;
+        const step = count > 1 ? 6 / (count - 1) : 0;
+        const ds = ys.map((y, i) => {
+          const lane = round(endX - 2 - i * step);
+          const startX = round(avatarX - 2 - i * step);
+          const startY = avatarRimY(startX);
+          const shoulderY = round(startY + 11);
+          const endY = round(y + 12);
+          const radius = round(
+            Math.min(7.5, endX - lane, Math.max(0, endY - shoulderY - 1)),
+          );
+          return `M${startX} ${startY} Q${lane} ${startY} ${lane} ${shoulderY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${endX}`;
+        });
+        return setGeometry(ds, Math.ceil(lastY + 15));
       }
-      let d = `M15 0 V${round(lastY + 4.5)} Q15 ${round(lastY + 12)} 22.5 ${round(lastY + 12)} H30`;
-      for (let i = 0; i < ys.length - 1; i++) {
-        const y = ys[i]!;
-        d += ` M15 ${round(y + 4.5)} Q15 ${round(y + 12)} 22.5 ${round(y + 12)} H30`;
-      }
-      setGeometry(d, Math.ceil(lastY + 15));
+      const laneStep = count > 1 ? Math.min(8, 18 / (count - 1)) : 0;
+      const ds = ys.map((y, i) => {
+        const lane = round(avatarX + ((count - 1) / 2 - i) * laneStep);
+        const startY = avatarRimY(lane);
+        const endY = round(y + 12);
+        const radius = round(Math.min(7.5, endX - lane));
+        return `M${lane} ${startY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${endX}`;
+      });
+      setGeometry(ds, Math.ceil(lastY + 15));
     };
     const schedule = () => {
       if (alive && !raf) raf = requestAnimationFrame(draw);
@@ -575,6 +631,7 @@ const CommentNode = component$<{
     });
   });
 
+  const connectorPaths = collapsed.value ? 1 : replies.length;
   const connector = hasReplies ? (
     <button
       ref={connectorRef}
@@ -587,19 +644,26 @@ const CommentNode = component$<{
       title={collapsed.value ? "Expand replies" : "Collapse replies"}
       onClick$={toggleCollapse}
       class={cx(
-        "forum-connector group absolute left-[11px] top-[23px] w-[30px] -translate-x-1/2 cursor-pointer rounded-sm",
-        indentsChildren && "z-10",
+        "forum-connector group absolute top-[23px] cursor-pointer rounded-sm",
+        indentsChildren
+          ? "left-[11px] z-10 w-[30px] -translate-x-1/2"
+          : "left-[-12px] w-[44px]",
         focusRing,
       )}
     >
-      <svg
-        width="30"
-        height="16"
-        aria-hidden="true"
-        class="forum-trunk-line-svg pointer-events-none absolute left-0 top-0 overflow-visible"
-      >
-        <path class={CONNECTOR_PATH} d="" />
-      </svg>
+      <span aria-hidden="true" class={CONNECTOR_LINES}>
+        {Array.from({ length: connectorPaths }, (_, index) => (
+          <svg
+            key={collapsed.value ? "collapsed" : (replies[index]?.id ?? index)}
+            width="30"
+            height="16"
+            aria-hidden="true"
+            class="pointer-events-none absolute left-0 top-0 overflow-visible"
+          >
+            <path class={cx("forum-connector-path", CONNECTOR_PATH)} d="" />
+          </svg>
+        ))}
+      </span>
     </button>
   ) : null;
 
@@ -1065,7 +1129,7 @@ export const LabForum = component$(() => {
 
       <Specimen
         label="forum.comment_tree"
-        caption="Three visual nesting levels with curved connector elbows and collapse circles on the rail. Votes and reactions sit in each compact action row, Reply opens an inline field, and removed comments leave a tombstone with replies intact."
+        caption="Three visual nesting levels with one standalone curved connector per reply edge; clicking a connector collapses or expands its branch, and collapsed branches show a text-only “N replies hidden” control. Votes and reactions sit in each compact action row, Reply opens an inline field, and removed comments leave a tombstone with replies intact."
       >
         <div class={CANVAS}>
           <CommentTree

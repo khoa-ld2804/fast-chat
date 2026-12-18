@@ -11,12 +11,12 @@ export default component$(() => {
 });
 
 export const head: DocumentHead = {
-  title: "Chat — Workspace",
+  title: "Fast Chat — Workspace",
   meta: [
     {
       name: "description",
       content:
-        "PC chat workspace preview: channels, threads, search, voice rooms and settings rendered on local mock data.",
+        "Fast Chat workspace preview — chat, but fast: channels, threads, search, voice rooms and settings on local mock data.",
     },
   ],
 };
