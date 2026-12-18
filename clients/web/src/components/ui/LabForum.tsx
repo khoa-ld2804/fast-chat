@@ -150,6 +150,35 @@ const ROOTS: ForumComment[] = [
 const TOTAL_COMMENTS = 9;
 const MAX_VISUAL_DEPTH = 3;
 
+const TRUNK_LINE =
+  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 group-hover:text-[var(--accent-border)] group-hover:[stroke-width:1.5px] group-focus-visible:text-[var(--accent-border)] group-focus-visible:[stroke-width:1.5px]";
+const TRUNK_LINE_HIDDEN = [
+  TRUNK_LINE,
+  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]",
+  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]",
+].join(" ");
+const FLAT_SIBLING_LINE = [
+  "forum-flat-line pointer-events-none absolute top-[22px] bottom-[-10px] left-[10.5px] w-px bg-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[background-color,width,left] duration-150",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
+  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
+  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
+].join(" ");
+
 const SORT_OPTIONS = [
   { value: "top", label: "Top" },
   { value: "new", label: "New" },
@@ -476,7 +505,7 @@ const CommentNode = component$<{
   const replies = [...(props.comment.replies ?? []), ...added.value];
   const hiddenCount = countReplies(replies);
   const hasReplies = replies.length > 0;
-  const indentsChildren = props.depth < MAX_VISUAL_DEPTH - 1;
+  const indentsChildren = props.depth < MAX_VISUAL_DEPTH;
   const capped = props.depth >= MAX_VISUAL_DEPTH;
 
   const toggleLabel = `${collapsed.value ? "Expand" : "Collapse"} replies to ${props.comment.author}`;
@@ -524,7 +553,7 @@ const CommentNode = component$<{
                   title="Collapse replies"
                   onClick$={toggleCollapse}
                   class={cx(
-                    "forum-trunk-elbow absolute -left-[26.5px] top-0 z-10 w-6 cursor-pointer rounded-sm",
+                    "forum-trunk-elbow group absolute -left-[26.5px] top-0 z-10 w-6 cursor-pointer rounded-sm",
                     last ? "h-full" : "h-[calc(100%+8px)]",
                   )}
                 >
@@ -533,7 +562,7 @@ const CommentNode = component$<{
                     fill="none"
                     stroke="currentColor"
                     stroke-width="1"
-                    class="forum-trunk-line pointer-events-none absolute top-0 left-[11.5px] h-full w-px overflow-visible"
+                    class={cx(TRUNK_LINE, "left-[11px] h-full")}
                   >
                     <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
                     <path d="M0.5 4.5 Q0.5 12 8 12 H15.5" />
@@ -553,18 +582,42 @@ const CommentNode = component$<{
     ) : (
       <div
         id={branchId}
-        class="relative mt-1.5 flex min-w-0 flex-col gap-2.5"
+        class={cx(
+          "forum-branch-flat relative mt-1.5",
+          collapsed.value ? "h-6" : "flex flex-col gap-2.5",
+        )}
       >
-        {replies.map((reply) => (
-          <div key={reply.id} class="relative min-w-0 max-w-full">
-            <CommentNode
-              comment={reply}
-              depth={props.depth + 1}
-              onReply$={props.onReply$}
-              onEvent$={props.onEvent$}
-            />
-          </div>
-        ))}
+        {collapsed.value ? (
+          <button
+            type="button"
+            data-forum-hidden-count="true"
+            aria-expanded={false}
+            aria-controls={branchId}
+            aria-label={toggleLabel}
+            title="Expand replies"
+            onClick$={toggleCollapse}
+            class={cx(
+              "forum-hidden-count absolute left-px top-0 flex h-6 cursor-pointer items-center rounded-sm text-[11px] font-medium text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)]",
+              focusRing,
+            )}
+          >
+            {hiddenCount} {hiddenCount === 1 ? "reply" : "replies"} hidden
+          </button>
+        ) : (
+          replies.map((reply, index) => (
+            <div key={reply.id} class="forum-flat-reply relative min-w-0 max-w-full">
+              {index < replies.length - 1 ? (
+                <span aria-hidden="true" class={FLAT_SIBLING_LINE} />
+              ) : null}
+              <CommentNode
+                comment={reply}
+                depth={props.depth + 1}
+                onReply$={props.onReply$}
+                onEvent$={props.onEvent$}
+              />
+            </div>
+          ))
+        )}
       </div>
     )
   ) : null;
@@ -586,7 +639,7 @@ const CommentNode = component$<{
               title={collapsed.value ? "Expand replies" : "Collapse replies"}
               onClick$={toggleCollapse}
               class={cx(
-                "forum-trunk-stem absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+                "forum-trunk-stem group absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
                 focusRing,
               )}
             >
@@ -596,9 +649,36 @@ const CommentNode = component$<{
                 stroke="currentColor"
                 stroke-width="1"
                 class={cx(
-                  "forum-trunk-line pointer-events-none absolute left-1/2 top-0 w-px -translate-x-1/2 overflow-visible",
+                  TRUNK_LINE_HIDDEN,
+                  "left-[calc(50%-0.5px)] -translate-x-1/2",
                   collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
                 )}
+              >
+                <line x1="0.5" y1="0" x2="0.5" y2="100%" />
+              </svg>
+            </button>
+          ) : null}
+          {hasReplies && !indentsChildren ? (
+            <button
+              type="button"
+              data-forum-trunk-control="true"
+              aria-expanded={!collapsed.value}
+              aria-controls={branchId}
+              aria-label={toggleLabel}
+              title={collapsed.value ? "Expand replies" : "Collapse replies"}
+              onClick$={toggleCollapse}
+              class={cx(
+                "forum-trunk-flat group absolute left-[11.5px] top-[23px] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+                collapsed.value ? "bottom-[-24px]" : "bottom-[-8px]",
+                focusRing,
+              )}
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1"
+                class={cx(TRUNK_LINE_HIDDEN, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
               >
                 <line x1="0.5" y1="0" x2="0.5" y2="100%" />
               </svg>
@@ -645,7 +725,7 @@ const CommentNode = component$<{
             title={collapsed.value ? "Expand replies" : "Collapse replies"}
             onClick$={toggleCollapse}
             class={cx(
-              "forum-trunk-stem absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+              "forum-trunk-stem group absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
               focusRing,
             )}
           >
@@ -655,9 +735,36 @@ const CommentNode = component$<{
               stroke="currentColor"
               stroke-width="1"
               class={cx(
-                "forum-trunk-line pointer-events-none absolute left-1/2 top-0 w-px -translate-x-1/2 overflow-visible",
+                TRUNK_LINE_HIDDEN,
+                "left-[calc(50%-0.5px)] -translate-x-1/2",
                 collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
               )}
+            >
+              <line x1="0.5" y1="0" x2="0.5" y2="100%" />
+            </svg>
+          </button>
+        ) : null}
+        {hasReplies && !indentsChildren ? (
+          <button
+            type="button"
+            data-forum-trunk-control="true"
+            aria-expanded={!collapsed.value}
+            aria-controls={branchId}
+            aria-label={toggleLabel}
+            title={collapsed.value ? "Expand replies" : "Collapse replies"}
+            onClick$={toggleCollapse}
+            class={cx(
+              "forum-trunk-flat group absolute left-[11.5px] top-[23px] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
+              collapsed.value ? "bottom-[-24px]" : "bottom-[-8px]",
+              focusRing,
+            )}
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1"
+              class={cx(TRUNK_LINE_HIDDEN, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
             >
               <line x1="0.5" y1="0" x2="0.5" y2="100%" />
             </svg>

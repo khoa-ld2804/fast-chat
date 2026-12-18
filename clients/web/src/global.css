@@ -663,24 +663,3 @@ html[data-timestamps="off"] .msg-group-time {
   contain-intrinsic-size: auto 64px;
 }
 
-/* ------------------------------------------------------------------ */
-/* Forum threaded-reply trunk connectors                                */
-/* The connector lines are the clickable toggle: pointer cursor plus    */
-/* accent highlight on the hovered segment and its parent's connectors. */
-/* ------------------------------------------------------------------ */
-.forum-trunk-line {
-  transform: translateX(-0.5px);
-  color: color-mix(in srgb, var(--border-strong) 55%, transparent);
-  transition:
-    color 150ms ease,
-    stroke-width 120ms ease;
-}
-
-.forum-trunk-stem:hover .forum-trunk-line,
-.forum-trunk-stem:focus-visible .forum-trunk-line,
-.forum-trunk-elbow:hover .forum-trunk-line,
-.forum-comment:has(> .forum-branch > .forum-hidden-count:hover) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line,
-.forum-comment:has(> .forum-branch > .forum-hidden-count:focus-visible) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line {
-  color: var(--accent-border);
-  stroke-width: 1.5;
-}
