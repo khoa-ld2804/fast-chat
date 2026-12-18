@@ -12,7 +12,7 @@ export interface DocsDrawerProps {
 /** Mobile navigation drawer with backdrop; closes on route change via shell. */
 export const DocsDrawer = component$<DocsDrawerProps>((props) => {
   return (
-    <div class="fixed inset-0 z-50 lg:hidden">
+    <div class="ui-overlay fixed inset-0 z-50 lg:hidden">
       <button
         type="button"
         aria-label="Close docs navigation"
@@ -23,7 +23,7 @@ export const DocsDrawer = component$<DocsDrawerProps>((props) => {
         role="dialog"
         aria-modal="true"
         aria-label="Docs navigation"
-        class="absolute inset-y-0 left-0 flex w-[min(320px,88vw)] flex-col border-r border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)]"
+        class="ui-drawer absolute inset-y-0 left-0 flex w-[min(320px,88vw)] flex-col border-r border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)]"
       >
         <div class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3">
           <a href="/docs/" class={`flex items-center gap-2 rounded-full px-2 py-1.5 ${focusRing}`}>
