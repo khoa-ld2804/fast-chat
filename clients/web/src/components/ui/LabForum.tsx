@@ -555,34 +555,16 @@ const CommentNode = component$<{
         id={branchId}
         class="relative mt-1.5 flex min-w-0 flex-col gap-2.5"
       >
-        <button
-          type="button"
-          data-forum-hidden-count={collapsed.value ? "true" : undefined}
-          aria-expanded={!collapsed.value}
-          aria-controls={branchId}
-          aria-label={toggleLabel}
-          onClick$={toggleCollapse}
-          class={cx(
-            "inline-flex h-6 w-fit cursor-pointer items-center rounded-sm text-[11px] font-medium text-[var(--text-tertiary)] transition-colors duration-150 hover:text-[var(--text-primary)]",
-            focusRing,
-          )}
-        >
-          {collapsed.value
-            ? `${hiddenCount} ${hiddenCount === 1 ? "reply" : "replies"} hidden`
-            : "Hide replies"}
-        </button>
-        {collapsed.value
-          ? null
-          : replies.map((reply) => (
-              <div key={reply.id} class="relative min-w-0 max-w-full">
-                <CommentNode
-                  comment={reply}
-                  depth={props.depth + 1}
-                  onReply$={props.onReply$}
-                  onEvent$={props.onEvent$}
-                />
-              </div>
-            ))}
+        {replies.map((reply) => (
+          <div key={reply.id} class="relative min-w-0 max-w-full">
+            <CommentNode
+              comment={reply}
+              depth={props.depth + 1}
+              onReply$={props.onReply$}
+              onEvent$={props.onEvent$}
+            />
+          </div>
+        ))}
       </div>
     )
   ) : null;
