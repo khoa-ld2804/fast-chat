@@ -486,9 +486,14 @@ export function createAuthController(
 
 /* ------------------------- shared browser singleton ---------------------- */
 
+export type AnyAuthController =
+  | AuthController
+  | import("../api/remote-auth.ts").RemoteAuthController;
+
 let browserController: AuthController | null = null;
 
-/** Single controller per tab; safe to import during SSR (no storage touched). */
+/** Single mock controller per tab (pure Node tests / mock mode). The Qwik
+ * layer chooses the real remote controller in browser real mode. */
 export function getAuthController(): AuthController {
   if (!browserController)
     browserController = createAuthController({ seedDemo: true });

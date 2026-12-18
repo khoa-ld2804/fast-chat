@@ -1,0 +1,9 @@
+.git
+node_modules
+clients
+design
+docs
+skills
+gen
+tmp
+Trace-*.json.gz

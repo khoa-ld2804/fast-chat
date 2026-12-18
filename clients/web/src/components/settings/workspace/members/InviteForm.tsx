@@ -57,7 +57,7 @@ export const InviteForm = component$<InviteFormProps>((props) => {
                 class={selectClass}
               >
                 {props.allowedInviteRoles.map((option) => (
-                  <option key={option} value={option}>
+                  <option key={option} value={option} selected={option === props.effectiveInviteRole}>
                     {ROLE_LABELS[option]}
                   </option>
                 ))}

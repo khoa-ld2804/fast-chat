@@ -22,9 +22,12 @@
     "preview": "qwik build preview && vite preview --open",
     "start": "vite --open --mode ssr",
     "qwik": "qwik",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "proto:gen": "cd ../.. && clients/web/node_modules/.bin/buf generate --template buf.gen.ts.yaml proto"
   },
   "devDependencies": {
+    "@bufbuild/buf": "1.76.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
     "@eslint/js": "latest",
     "@qwik.dev/core": "^2.0.0-rc.6",
     "@qwik.dev/router": "^2.0.0-rc.6",
@@ -42,5 +45,10 @@
     "vite": "8.3.8",
     "vite-tsconfig-paths": "^4.2.1"
   },
-  "dependencies": {}
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@connectrpc/connect": "2.4.1",
+    "@connectrpc/connect-web": "2.4.1",
+    "centrifuge": "5.8.0"
+  }
 }

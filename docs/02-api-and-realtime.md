@@ -71,9 +71,13 @@ Package `chat.v1`. All RPC services are served through the ConnectRPC handler on
 - **Multi-device.** Server row is truth. Without a realtime event in v1, other devices converge on next `GetPreferences` (app foreground, settings open, login/refresh, conflict recovery). Optional later: `UserEvent{PREFERENCES_UPDATED}` hint; no new stream frame now.
 - **Auth/transport.** Same bearer session as every SessionService call; preferences are not secret (may be cached locally in plaintext, never logged with tokens). No realtime event required v1.
 
+`WorkspaceService` (caller-scoped directory; membership roles `owner|admin|member`, `member_count`, `owner_id`)
+- `ListWorkspaces({}) → {workspaces[], active_workspace_id}`; `GetWorkspace({workspace_id}) → Workspace`; `SelectWorkspace({workspace_id}) → {active_workspace_id, workspace}`
+- `CreateWorkspace({name, initials?, client_request_id?}) → {workspace, general_channel}` (creator owner, creates general channel); `UpdateWorkspaceGeneral({workspace_id, name?, initials?, tone?, domain?, invite_code?}) → {workspace}` (empty keeps current); `RenameWorkspace({workspace_id, name}) → {workspace}`; `DeleteWorkspace({workspace_id}) → {active_workspace_id}` (detaches rooms; cannot delete last workspace)
+
 `RoomService`
-- `CreateRoom({kind, name?, topic?, member_ids[], client_request_id?}) → Room` (kind GROUP/DIRECT/FORUM/DOCUMENT; direct rooms dedupe by member pair; FORUM requires name; DOCUMENT creates a `documents` row at revision 1, title/body empty, updated_by = creator; idempotent via `client_request_id`)
-- `ListRooms({cursor?, page_size}) → {rooms[], read_states[], cursor?}` (ordered by last activity desc; includes `last_seq`, unread count)
+- `CreateRoom({kind, name?, topic?, member_ids[], client_request_id?, workspace_id?}) → Room` (kind GROUP/DIRECT/FORUM/DOCUMENT; `workspace_id` defaults to caller's active workspace; direct rooms dedupe by member pair; FORUM requires name; DOCUMENT creates a `documents` row at revision 1, title/body empty, updated_by = creator; idempotent via `client_request_id`)
+- `ListRooms({cursor?, page_size, workspace_id?}) → {rooms[], read_states[], next_cursor?}` (ordered by last activity desc; optional workspace filter; includes `last_seq`, unread count)
 - `GetRoom({room_id}) → Room`
 - `JoinRoom({room_id}) → RoomMember` (public rooms; private/direct via invite/membership rule)
 - `LeaveRoom({room_id}) → {}`
@@ -84,7 +88,7 @@ Package `chat.v1`. All RPC services are served through the ConnectRPC handler on
 - `SendMessage({room_id, client_message_id, kind, text?, attachment_ids[], sticker_id?, reply_to_message_id?}) → Message` (kind TEXT/IMAGE/FILE/AUDIO/STICKER; SYSTEM server-only; STICKER requires `sticker_id` referencing a visible non-deleted built-in/workspace/personal sticker and empty text/attachments; sticker validation before room_seq like attachment binding; Message carries `sticker_id` + resolved sticker snapshot so rendering/history survives pack edits/deletes; replies/reactions/threads/delete/idempotency behave like any other message)
 - `EditMessage({message_id, text}) → Message` (sender only; creates new room_seq event; sticker messages are not editable — `failed_precondition/not_editable`)
 - `DeleteMessage({message_id}) → {}` (sender or room admin; tombstone, creates room_seq event)
-- Reactions (docs/04 §1.5/§1.9; reaction RPCs referenced by the client spec are not yet in `chat.proto` — proposed toggle RPC `{target_type: MESSAGE|FORUM_POST|FORUM_COMMENT, target_id, emoji | custom_emoji_id}` → `{reactions[], mine}` + matching room event, semantics unchanged): reaction key is a Unicode emoji string or a workspace `custom_emoji_id`; custom emoji must belong to caller's workspace; deleted/missing custom emoji reactions render literal `:shortcode:` fallback.
+- Reactions/pinning (`docs/04 §1.5/§1.9`): `ToggleMessageReaction({message_id, emoji}) → Message` toggles the caller's Unicode emoji reaction (single emoji/ZWJ sequence, <=64 bytes, `invalid_argument/invalid_reaction_emoji` otherwise); `PinMessage({message_id, pinned}) → Message` pins/unpins (sender or room admin/owner; idempotent no-op consumes no room_seq). Both non-deleted room messages, consume one room_seq on change, and broadcast `EVENT_TYPE_MESSAGE_UPDATED` carrying the full Message with viewer-neutral reactions (`mine=false`). `Message.reactions[]` has `{emoji, count, mine}` with `mine` computed per caller on RPC reads/responses. Custom emoji reactions remain future work.
 - `GetHistory({room_id, after_seq?, before_seq?, limit}) → {messages[], has_more, first_seq, last_seq}` (ascending; after_seq exclusive lower bound; before_seq exclusive upper bound; limit default 50 max 200; GROUP/DIRECT rooms only)
 
 `ForumService` (FORUM rooms only; message RPCs reject FORUM rooms and forum RPCs reject non-FORUM rooms with `failed_precondition/room_kind_mismatch`)

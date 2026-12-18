@@ -30,6 +30,22 @@ import {
   type DocumentRecord,
 } from "~/core/documents";
 import { buildDocumentSeed, type DocumentRoomOptions } from "./seed";
+import { getMockApi } from "~/data/api/qwik";
+import { isRemoteMode } from "~/data/api/remote-config";
+import { ChatApiError } from "~/core/api/errors";
+import type { Document as ApiDocument } from "~/core/api/types";
+
+function apiDocToRecord(doc: ApiDocument): DocumentRecord {
+  return {
+    roomId: doc.roomId,
+    title: doc.title,
+    bodyMarkdown: doc.bodyMarkdown,
+    revision: doc.revision,
+    updatedBy: doc.updatedBy,
+    updatedAt: doc.updatedAt,
+    updatedAtLabel: "just now",
+  };
+}
 import {
   clearDocumentDraft,
   documentStorageKey,
@@ -108,6 +124,7 @@ export function useDocumentRoom(
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
     if (!isBrowser) return;
+    let cancelled = false;
     const currentSeed = buildDocumentSeed(roomId, options);
     const storedRecord = loadDocumentRecord(roomId);
     const record = storedRecord ?? currentSeed;
@@ -155,7 +172,44 @@ export function useDocumentRoom(
       }
     };
     window.addEventListener("storage", onStorage);
-    cleanup(() => window.removeEventListener("storage", onStorage));
+
+    const refetchRemote = () => {
+      if (!isRemoteMode()) return;
+      const api = getMockApi();
+      void api.documents
+        .getDocument({ roomId })
+        .then(({ document }) => {
+          if (cancelled) return;
+          const record = apiDocToRecord(document);
+          saveDocumentRecord(record);
+          const live = cloneDoc(store);
+          const next = applyExternalDocument(live, record);
+          if (next !== live) {
+            commitDoc(store, next, { persistDraft: false });
+          }
+        })
+        .catch(() => {
+          /* keep local snapshot/draft when offline */
+        });
+    };
+    const onRemoteInvalidate = (event: Event) => {
+      const detail = (event as CustomEvent<{ roomId?: string }>).detail;
+      if (detail?.roomId && detail.roomId !== roomId) return;
+      refetchRemote();
+    };
+    const onFocus = () => {
+      if (isRemoteMode()) refetchRemote();
+    };
+    window.addEventListener("chat:document-invalidate", onRemoteInvalidate);
+    window.addEventListener("focus", onFocus);
+    refetchRemote();
+
+    cleanup(() => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("chat:document-invalidate", onRemoteInvalidate);
+      window.removeEventListener("focus", onFocus);
+    });
   });
 
   const onEdit$ = $(() => {
@@ -203,33 +257,35 @@ export function useDocumentRoom(
     const input = begun.input;
     const viewerName = options.viewerName ?? options.updatedBy ?? "Alex Kim";
 
-    window.setTimeout(() => {
+    const finishSaved = (savedRecord: DocumentRecord, persistDraft: boolean) => {
+      saveDocumentRecord(savedRecord);
       const live = cloneDoc(store);
-      if (!live.pending || live.pending.baseRevision !== input.baseRevision) {
-        return;
-      }
+      if (!live.pending || live.pending.baseRevision !== input.baseRevision) return;
+      const next = applyDocumentSaved(live, savedRecord);
+      commitDoc(store, next, persistDraft ? undefined : { persistDraft: false });
+      if (next.dirty) saveDocumentDraft(roomId, draftForState(next));
+      else clearDocumentDraft(roomId);
+    };
+
+    const applyLocal = () => {
+      const live = cloneDoc(store);
+      if (!live.pending || live.pending.baseRevision !== input.baseRevision) return;
       const serverRecord = loadDocumentRecord(roomId) ?? buildDocumentSeed(roomId, options);
       if (serverRecord.revision === input.baseRevision) {
-        const saved: DocumentRecord = {
-          roomId,
-          title: input.title,
-          bodyMarkdown: input.bodyMarkdown,
-          revision: serverRecord.revision + 1,
-          updatedBy: viewerName,
-          updatedAt: new Date().toISOString(),
-          updatedAtLabel: "just now",
-        };
-        saveDocumentRecord(saved);
-        const next = applyDocumentSaved(live, saved);
-        commitDoc(store, next);
-        if (next.dirty) {
-          saveDocumentDraft(roomId, draftForState(next));
-        } else {
-          clearDocumentDraft(roomId);
-        }
+        finishSaved(
+          {
+            roomId,
+            title: input.title,
+            bodyMarkdown: input.bodyMarkdown,
+            revision: serverRecord.revision + 1,
+            updatedBy: viewerName,
+            updatedAt: new Date().toISOString(),
+            updatedAtLabel: "just now",
+          },
+          true,
+        );
         return;
       }
-      // Idempotent retry of an already-applied save returns the current document.
       if (
         serverRecord.revision === input.baseRevision + 1 &&
         serverRecord.title === input.title &&
@@ -249,11 +305,76 @@ export function useDocumentRoom(
       };
       commitDoc(store, failDocumentSave(live, error));
       saveDocumentDraft(roomId, draftForState(live));
-    }, 300);
+    };
+
+    if (!isRemoteMode()) {
+      window.setTimeout(applyLocal, 300);
+      return;
+    }
+    const api = getMockApi();
+    void api.documents
+      .updateDocument({
+        roomId,
+        baseRevision: input.baseRevision,
+        title: input.title,
+        bodyMarkdown: input.bodyMarkdown,
+      })
+      .then(({ document }) => {
+        finishSaved(apiDocToRecord(document), true);
+      })
+      .catch((error: unknown) => {
+        const live = cloneDoc(store);
+        if (!live.pending || live.pending.baseRevision !== input.baseRevision) return;
+        if (error instanceof ChatApiError) {
+          const code: DocumentError["code"] =
+            error.reason === "failed_precondition" || error.reason === "preference_version_conflict"
+              ? "failed_precondition"
+              : error.reason === "permission_denied"
+                ? "permission_denied"
+                : error.reason === "not_found"
+                  ? "not_found"
+                  : "invalid_argument";
+          commitDoc(
+            store,
+            failDocumentSave(live, {
+              code,
+              reason: code === "failed_precondition" ? "conflict" : error.reason,
+              ...(code === "failed_precondition"
+                ? {
+                    field: "base_revision" as const,
+                    currentRevision: error.currentRevision ?? live.revision,
+                    retryable: false,
+                  }
+                : { retryable: error.retryable }),
+            }),
+          );
+          saveDocumentDraft(roomId, draftForState(live));
+          return;
+        }
+        commitDoc(
+          store,
+          failDocumentSave(live, {
+            code: "failed_precondition",
+            reason: "network",
+            field: "base_revision",
+            retryable: true,
+          }),
+        );
+        saveDocumentDraft(roomId, draftForState(live));
+      });
   });
 
-  const onReloadLatest$ = $(() => {
-    const latest = loadDocumentRecord(roomId) ?? buildDocumentSeed(roomId, options);
+  const onReloadLatest$ = $(async () => {
+    let latest = loadDocumentRecord(roomId) ?? buildDocumentSeed(roomId, options);
+    if (isRemoteMode()) {
+      try {
+        const { document } = await getMockApi().documents.getDocument({ roomId });
+        latest = apiDocToRecord(document);
+        saveDocumentRecord(latest);
+      } catch {
+        /* fall back to cached record */
+      }
+    }
     const next = reloadLatestDocument(cloneDoc(store), latest);
     commitDoc(store, next);
   });

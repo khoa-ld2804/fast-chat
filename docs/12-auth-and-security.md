@@ -156,7 +156,7 @@ purpose='verify_email' AND used_at IS NULL AND expires_at>now() RETURNING user_i
   password (always, even if passkeys exist), validates new password, rehashes; revokes all other
   sessions (current session kept), sends security notice email.
 - `RequestPasswordReset{email}` always returns `{}`. If account exists with a password credential:
-  create reset token (`purpose='reset_password'`, 32 random bytes, hash stored, **TTL 30 min**,
+  create reset token (`ctp1_` prefix, `purpose='reset_password'`, 32 random bytes, hash stored, **TTL 30 min**,
   single-use; only one active token per user — new request invalidates old), email link
   `{APP_PUBLIC_URL}/reset-password#token=...&email=...` (generic template, no account existence
   confirmation). Rate limits: 3/15 min per email, 10/hour per IP.
@@ -392,7 +392,7 @@ needed for API (bearer). Security headers on auth pages: HSTS, `Referrer-Policy:
 
 ## 10. Auth UX states (theme-ready, accessible)
 
-Screens/states implemented in `clients/web` against the deterministic mock auth backend (routes `/login`, `/register`, `/verify-email`, `/reset-password`, `/auth/callback`; Security settings panel; demo seed `alex@example.com` / `demo-password`; real backend wiring deferred). Semantic tokens only, no raw colors; all 10
+Screens/states implemented in `clients/web` against the real auth service (`src/data/api/remote-auth.ts`; routes `/login`, `/register`, `/verify-email`, `/reset-password`, `/auth/callback`; Security settings panel; seeded demo account `alex@example.com` / `demo-password`), with the deterministic mock auth backend kept for `VITE_CHAT_MODE=mock`. Semantic tokens only, no raw colors; all 10
 web themes — Discord/Slack/Linear/Mono/Notebook × light/dark; Penpot artifact still has 8 until
 Notebook expansion; keyboard/focus/ARIA; reduced motion:
 

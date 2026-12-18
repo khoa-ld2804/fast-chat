@@ -45,7 +45,7 @@ export interface ChatActions {
   clearReply(): void;
   sendMessage(roomId: string, text: string, attachment?: ChatAttachment): void;
   toggleReaction(messageId: string, emoji: string): void;
-  setReply(messageId: string): void;
+  setReply(messageId: string, quote?: string): void;
   sendReply(parentId: string, text: string): void;
   openThread(messageId: string): void;
   showThreadList(): void;
@@ -67,6 +67,13 @@ export interface ChatActions {
   saveDraft(roomId: string, text: string): void;
   clearDraft(roomId: string): void;
   setConnectionState(state: ConnectionState): void;
+  /* realtime remote apply */
+  applyRemoteMessage(roomId: string, message: ChatMessage): void;
+  deleteRemoteMessage(roomId: string, messageId: string): void;
+  removeLocalMessage(roomId: string, messageId: string): void;
+  markLocalMessageFailed(messageId: string): void;
+  upsertRemoteRoom(room: ChatRoom): void;
+  removeRemoteRoom(roomId: string): void;
   /* rooms + voice */
   selectRoom(roomId: string): void;
   createWorkspace(name: string, id?: string): void;
@@ -317,6 +324,28 @@ function categoryLabelForKind(kind: ChatRoomKind): string {
   return "Channels";
 }
 
+function categoriesForRooms(rooms: readonly ChatRoom[]): ChatCategory[] {
+  const byLabel = new Map<string, ChatRoom[]>();
+  for (const room of rooms) {
+    const label = categoryLabelForKind(room.kind);
+    const list = byLabel.get(label);
+    if (list) list.push(room);
+    else byLabel.set(label, [room]);
+  }
+  const order = ["Channels", "Forums", "Documents", "Direct Messages"];
+  const categories: ChatCategory[] = [];
+  for (const label of order) {
+    const matching = byLabel.get(label);
+    if (!matching || matching.length === 0) continue;
+    categories.push({
+      id: `cat-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      label,
+      rooms: matching,
+    });
+  }
+  return categories;
+}
+
 function addRoomToCategories(
   categories: ChatCategory[],
   room: ChatRoom,
@@ -352,8 +381,375 @@ function removeRoomFromCategories(
   });
 }
 
+function normalizeReplyQuote(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const clean = raw.replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  return clean.length > 280 ? `${clean.slice(0, 279).trimEnd()}…` : clean;
+}
+
 function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatContext {
   switch (event.type) {
+    case "workspaces/hydrateFromRemote": {
+      const seen = new Set<string>();
+      const workspaces: ChatWorkspace[] = [];
+      for (const workspace of event.workspaces) {
+        if (workspaces.length >= 50) break;
+        if (!workspace.id || seen.has(workspace.id)) continue;
+        seen.add(workspace.id);
+        workspaces.push(workspace);
+      }
+      if (workspaces.length === 0) return ctx;
+      const requested = event.activeWorkspaceId;
+      const existing = ctx.activeWorkspaceId;
+      const activeId = workspaces.some((workspace) => workspace.id === requested)
+        ? requested!
+        : workspaces.some((workspace) => workspace.id === existing)
+          ? existing
+          : workspaces[0]!.id;
+      const active = workspaces.find((workspace) => workspace.id === activeId)!;
+      return {
+        ...ctx,
+        activeWorkspaceId: activeId,
+        seed: { ...ctx.seed, workspaces, workspaceName: active.name },
+      };
+    }
+
+    case "rooms/replaceActive": {
+      if (event.workspaceId !== ctx.activeWorkspaceId) return ctx;
+      const seen = new Set<string>();
+      const rooms = event.rooms.filter((room) => {
+        if (!room.id || seen.has(room.id)) return false;
+        seen.add(room.id);
+        return true;
+      });
+      const categories = categoriesForRooms(rooms);
+      const roomIds = new Set(rooms.map((room) => room.id));
+      const defaultRoomId =
+        rooms.find((room) => room.id === "general")?.id ??
+        rooms.find((room) => room.id === "design")?.id ??
+        rooms[0]?.id ??
+        null;
+      const activeRoomId =
+        event.activeRoomId && roomIds.has(event.activeRoomId)
+          ? event.activeRoomId
+          : ctx.activeRoomId && roomIds.has(ctx.activeRoomId) && !event.resetSession
+            ? ctx.activeRoomId
+            : defaultRoomId;
+      const reset = event.resetSession === true;
+      const seed = {
+        ...ctx.seed,
+        rooms,
+        categories,
+        ...(reset
+          ? {
+              messages: {},
+              threadReplies: {},
+              threads: [],
+              threadCount: 0,
+              mentionCount: 0,
+              pinnedCount: 0,
+              primaryThreadParentId: null,
+            }
+          : {}),
+      };
+      if (!reset) {
+        return {
+          ...ctx,
+          seed,
+          activeRoomId,
+          ...(activeRoomId ? {} : { pendingRoomId: null }),
+        };
+      }
+      return {
+        ...ctx,
+        seed,
+        activeRoomId,
+        pendingRoomId: null,
+        connectedVoiceRoomId: null,
+        threadOpen: false,
+        activeThreadParentId: null,
+        replyTarget: null,
+        replyTargetId: null,
+        detailsOpen: false,
+        roomOverrides: {},
+        messagesByRoom: {},
+        repliesByParent: {},
+        threads: [],
+        typingByRoom: {},
+        draftsByRoom: {},
+      };
+    }
+
+    case "rooms/hydrateFromRemote": {
+      const incoming = new Map(event.rooms.map((room) => [room.id, room]));
+      if (incoming.size === 0) return ctx;
+      const seen = new Set<string>();
+      const categories = ctx.seed.categories.map((cat) => ({
+        ...cat,
+        rooms: cat.rooms.map((room) => {
+          const remote = incoming.get(room.id);
+          if (!remote) return room;
+          seen.add(room.id);
+          return { ...room, name: remote.name, kind: remote.kind, ...(remote.topic ? { topic: remote.topic } : {}) };
+        }),
+      }));
+      const missing = event.rooms.filter((room) => !seen.has(room.id));
+      if (missing.length > 0) {
+        for (const room of missing) {
+          const label = room.kind === "forum" ? "Forums" : room.kind === "document" ? "Documents" : room.kind === "dm" ? "Direct Messages" : "Channels";
+          let cat = categories.find((c) => c.label.toLowerCase() === label.toLowerCase());
+          if (!cat) {
+            cat = { id: `cat-remote-${label.toLowerCase().replace(/\s+/g, "-")}`, label, rooms: [] };
+            categories.push(cat);
+          }
+          cat.rooms.push(room);
+        }
+      }
+      const rooms = ctx.seed.rooms.map((room) => {
+        const remote = incoming.get(room.id);
+        return remote
+          ? { ...room, name: remote.name, kind: remote.kind, ...(remote.topic ? { topic: remote.topic } : {}) }
+          : room;
+      });
+      for (const room of missing) {
+        if (!rooms.some((r) => r.id === room.id)) rooms.push(room);
+      }
+      return {
+        ...ctx,
+        seed: { ...ctx.seed, rooms, categories },
+      };
+    }
+
+    case "messages/hydrateFromRemote": {
+      const known: Record<string, ChatMessage[]> = {};
+      for (const [roomId, list] of Object.entries(event.messagesByRoom)) {
+        if (findRoom(ctx.seed, roomId) || list.length > 0) known[roomId] = list;
+      }
+      const replies = event.repliesByParent ?? {};
+      if (Object.keys(known).length === 0 && Object.keys(replies).length === 0) {
+        return ctx;
+      }
+      return {
+        ...ctx,
+        messagesByRoom: { ...ctx.messagesByRoom, ...known },
+        ...(Object.keys(replies).length > 0
+          ? { repliesByParent: { ...ctx.repliesByParent, ...replies } }
+          : {}),
+      };
+    }
+
+    case "users/hydrateRemote": {
+      if (event.users.length === 0) return ctx;
+      const users = { ...ctx.users };
+      let currentUser = ctx.seed.currentUser;
+      for (const incoming of event.users) {
+        if (!incoming.id) continue;
+        const existing = users[incoming.id];
+        const merged: ChatUser = existing
+          ? {
+              ...existing,
+              ...incoming,
+              name: incoming.name || existing.name,
+              presence: existing.presence ?? incoming.presence,
+            }
+          : { ...incoming };
+        users[incoming.id] = merged;
+        if (incoming.id === event.currentUserId) currentUser = merged;
+      }
+      return {
+        ...ctx,
+        users,
+        seed: { ...ctx.seed, currentUser },
+      };
+    }
+
+    case "messages/applyRemote": {
+      const message = event.message;
+      if (!message.id || !event.roomId) return ctx;
+      if (message.replyToId) {
+        const parentId = message.replyToId;
+        const list = ctx.repliesByParent[parentId] ?? [];
+        const idx = list.findIndex((m) => m.id === message.id);
+        let nextReplies: ChatMessage[];
+        let merged: ChatMessage;
+        if (idx >= 0) {
+          nextReplies = list.slice();
+          const prev = nextReplies[idx]!;
+          merged = {
+            ...prev,
+            ...message,
+            ...(message.reactions ? {} : prev.reactions ? { reactions: prev.reactions } : {}),
+            ...(prev.pinned && message.pinned === undefined ? { pinned: true } : {}),
+          };
+          nextReplies[idx] = merged;
+        } else {
+          if (message.deleted) return ctx;
+          nextReplies = [...list, message];
+        }
+        let messagesByRoom = ctx.messagesByRoom;
+        for (const rid of Object.keys(ctx.messagesByRoom)) {
+          const roomList = ctx.messagesByRoom[rid]!;
+          const pIdx = roomList.findIndex((m) => m.id === parentId);
+          if (pIdx < 0) continue;
+          const nextRoomList = roomList.slice();
+          const parent = nextRoomList[pIdx]!;
+          const participants = new Set(parent.thread?.participantIds ?? [parent.authorId]);
+          participants.add(message.authorId);
+          nextRoomList[pIdx] = {
+            ...parent,
+            thread: {
+              count: nextReplies.filter((r) => !r.deleted).length,
+              lastAt: message.time,
+              unread: parent.thread?.unread ?? false,
+              participantIds: [...participants],
+            },
+          };
+          messagesByRoom = { ...ctx.messagesByRoom, [rid]: nextRoomList };
+          break;
+        }
+        return {
+          ...ctx,
+          messagesByRoom,
+          repliesByParent: { ...ctx.repliesByParent, [parentId]: nextReplies },
+        };
+      }
+      const list = ctx.messagesByRoom[event.roomId] ?? [];
+      const idx = list.findIndex((m) => m.id === message.id);
+      let nextList: ChatMessage[];
+      if (idx >= 0) {
+        nextList = list.slice();
+        const prev = nextList[idx]!;
+        nextList[idx] = {
+          ...prev,
+          ...message,
+          ...(message.reactions ? {} : prev.reactions ? { reactions: prev.reactions } : {}),
+          ...(message.attachments ? {} : prev.attachments ? { attachments: prev.attachments } : {}),
+          ...(prev.pinned && message.pinned === undefined ? { pinned: true } : {}),
+        };
+      } else {
+        if (message.deleted) return ctx;
+        nextList = [...list, message];
+      }
+      return {
+        ...ctx,
+        messagesByRoom: { ...ctx.messagesByRoom, [event.roomId]: nextList },
+      };
+    }
+
+    case "messages/removeLocal": {
+      const removeFrom = (list: ChatMessage[]): ChatMessage[] | null => {
+        const idx = list.findIndex((m) => m.id === event.messageId);
+        if (idx < 0) return null;
+        return [...list.slice(0, idx), ...list.slice(idx + 1)];
+      };
+      const top = ctx.messagesByRoom[event.roomId];
+      if (top) {
+        const filtered = removeFrom(top);
+        if (filtered) {
+          return {
+            ...ctx,
+            messagesByRoom: { ...ctx.messagesByRoom, [event.roomId]: filtered },
+          };
+        }
+      }
+      for (const [parentId, list] of Object.entries(ctx.repliesByParent)) {
+        const filtered = removeFrom(list);
+        if (filtered) {
+          return {
+            ...ctx,
+            repliesByParent: { ...ctx.repliesByParent, [parentId]: filtered },
+          };
+        }
+      }
+      return ctx;
+    }
+
+    case "messages/markLocalFailed": {
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) =>
+        m.failed ? null : { ...m, pending: false, failed: true },
+      );
+      return next ?? ctx;
+    }
+
+    case "messages/deleteRemote": {
+      if (!findMessageLocation(ctx, event.messageId)) return ctx;
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) => {
+        if (m.deleted) return null;
+        return {
+          ...m,
+          text: "",
+          deleted: true,
+          edited: false,
+          pinned: false,
+          attachments: undefined,
+          reactions: undefined,
+          replyTo: null,
+        };
+      });
+      return next ?? ctx;
+    }
+
+    case "rooms/upsertRemote": {
+      const room = event.room;
+      if (!room.id) return ctx;
+      const existing = findRoom(ctx.seed, room.id);
+      if (existing) {
+        const update = (r: ChatRoom): ChatRoom =>
+          r.id === room.id
+            ? {
+                ...r,
+                name: room.name || r.name,
+                kind: room.kind,
+                ...(room.topic !== undefined ? { topic: room.topic } : {}),
+              }
+            : r;
+        return {
+          ...ctx,
+          seed: {
+            ...ctx.seed,
+            rooms: ctx.seed.rooms.map(update),
+            categories: ctx.seed.categories.map((c) => ({ ...c, rooms: c.rooms.map(update) })),
+          },
+        };
+      }
+      const label = categoryLabelForKind(room.kind);
+      const categories = ctx.seed.categories.some((c) => c.label === label)
+        ? ctx.seed.categories.map((c) =>
+            c.label === label ? { ...c, rooms: [...c.rooms, room] } : c,
+          )
+        : [...ctx.seed.categories, { id: `cat-remote-${label.toLowerCase()}`, label, rooms: [room] }];
+      return {
+        ...ctx,
+        seed: {
+          ...ctx.seed,
+          rooms: [...ctx.seed.rooms.filter((r) => r.id !== room.id), room],
+          categories,
+        },
+      };
+    }
+
+    case "rooms/removeRemote": {
+      const roomId = event.roomId;
+      const existed =
+        ctx.seed.rooms.some((r) => r.id === roomId) ||
+        ctx.seed.categories.some((c) => c.rooms.some((r) => r.id === roomId));
+      if (!existed) return ctx;
+      const messagesByRoom = { ...ctx.messagesByRoom };
+      delete messagesByRoom[roomId];
+      const seed = {
+        ...ctx.seed,
+        rooms: ctx.seed.rooms.filter((r) => r.id !== roomId),
+        categories: ctx.seed.categories.map((c) => ({
+          ...c,
+          rooms: c.rooms.filter((r) => r.id !== roomId),
+        })),
+      };
+      const activeRoomId =
+        ctx.activeRoomId === roomId ? (findDesignRoom(seed)?.id ?? null) : ctx.activeRoomId;
+      return { ...ctx, seed, messagesByRoom, activeRoomId };
+    }
+
     /* ---------------- conversation ---------------- */
     case "conversation/clearReply":
       return { ...ctx, replyTarget: null, replyTargetId: null };
@@ -362,13 +758,17 @@ function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatConte
       const me = ctx.users[ctx.seed.currentUser.id] ?? ctx.seed.currentUser;
       const replyId = ctx.replyTargetId;
       const ref = ctx.replyTarget;
+      const quote = normalizeReplyQuote(ref?.quote);
       const message: ChatMessage = {
         id: `m-local-${ports.clock.now().toString(36)}`,
         authorId: me.id,
         time: ports.clock.nowLabel(),
         day: "Today",
         text: event.text,
-        replyTo: replyId && ref ? { author: ref.author, text: ref.text } : null,
+        replyTo:
+          replyId && ref
+            ? { author: ref.author, text: ref.text, ...(quote ? { quote } : {}) }
+            : null,
         attachments: event.attachment ? [event.attachment] : undefined,
       };
       const roomId = event.roomId;
@@ -435,12 +835,14 @@ function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatConte
       if (!roomId) return ctx;
       const msg = ctx.messagesByRoom[roomId]?.find((m) => m.id === event.messageId);
       if (!msg) return ctx;
+      const quote = normalizeReplyQuote(event.quote);
       return {
         ...ctx,
         replyTargetId: event.messageId,
         replyTarget: {
           author: ctx.users[msg.authorId]?.name ?? "Unknown member",
           text: msg.text,
+          ...(quote ? { quote } : {}),
         },
       };
     }
@@ -1252,7 +1654,8 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
       dispatch({ type: "conversation/sendMessage", roomId, text, attachment }),
     toggleReaction: (messageId, emoji) =>
       dispatch({ type: "conversation/toggleReaction", messageId, emoji }),
-    setReply: (messageId) => dispatch({ type: "conversation/setReply", messageId }),
+    setReply: (messageId, quote) =>
+      dispatch({ type: "conversation/setReply", messageId, quote }),
     sendReply: (parentId, text) => dispatch({ type: "conversation/sendReply", parentId, text }),
     openThread: (messageId) => dispatch({ type: "conversation/openThread", messageId }),
     showThreadList: () => dispatch({ type: "conversation/showThreadList" }),
@@ -1279,6 +1682,16 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
     saveDraft: (roomId, text) => dispatch({ type: "composer/saveDraft", roomId, text }),
     clearDraft: (roomId) => dispatch({ type: "composer/clearDraft", roomId }),
     setConnectionState: (state) => dispatch({ type: "connection/set", state }),
+    applyRemoteMessage: (roomId, message) =>
+      dispatch({ type: "messages/applyRemote", roomId, message }),
+    deleteRemoteMessage: (roomId, messageId) =>
+      dispatch({ type: "messages/deleteRemote", roomId, messageId }),
+    removeLocalMessage: (roomId, messageId) =>
+      dispatch({ type: "messages/removeLocal", roomId, messageId }),
+    markLocalMessageFailed: (messageId) =>
+      dispatch({ type: "messages/markLocalFailed", messageId }),
+    upsertRemoteRoom: (room) => dispatch({ type: "rooms/upsertRemote", room }),
+    removeRemoteRoom: (roomId) => dispatch({ type: "rooms/removeRemote", roomId }),
     selectRoom: (roomId) => dispatch({ type: "room/select", roomId }),
     createWorkspace: (name, id) => dispatch({ type: "workspace/create", name, id }),
     createRoom: (name, options = {}) =>

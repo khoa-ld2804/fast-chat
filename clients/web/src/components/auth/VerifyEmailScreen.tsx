@@ -55,7 +55,7 @@ export const ResendVerificationForm = component$<{ initialEmail?: string }>(
       busy.value = true;
       const since = Date.now();
       await Promise.resolve();
-      const result = authActions().resendVerificationEmail(email.value);
+      const result = await authActions().resendVerificationEmail(email.value);
       busy.value = false;
       if (!result.ok) {
         error.value = errorCopy(result.error).title;
@@ -141,7 +141,7 @@ export const VerifyEmailScreen = component$(() => {
   // Consume `#token=…` once per hash; re-check when the fragment changes while
   // this route stays mounted (e.g. opening a freshly issued preview link).
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track }) => {
+  useVisibleTask$(async ({ track }) => {
     if (!isBrowser) return;
     const raw = track(() => routeHash.value);
     if (raw === null || lastHash.value === raw) return;
@@ -158,7 +158,7 @@ export const VerifyEmailScreen = component$(() => {
       error.value = { reason: "invalid_token" };
       return;
     }
-    const result = authActions().verifyEmail(token);
+    const result = await authActions().verifyEmail(token);
     if (result.ok) {
       user.value = result.value;
       error.value = null;

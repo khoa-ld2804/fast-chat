@@ -24,7 +24,7 @@ export interface DangerZonePanelViewProps {
   onReset$: QRL<() => void>;
 }
 
-/** Owner-only transfer + delete flows and a preview-data reset. Mock only: nothing is deleted. */
+/** Owner-only transfer + delete flows and a workspace-data reset (persisted locally). */
 export const DangerZonePanelView = component$<DangerZonePanelViewProps>((props) => {
   const targetSelectId = useId();
 
@@ -121,8 +121,7 @@ export const DangerZonePanelView = component$<DangerZonePanelViewProps>((props) 
       confirmDelete.value = false;
       confirmName.value = "";
       feedbackError.value = false;
-      feedback.value =
-        "Deletion confirmed in the preview. Nothing was deleted: the workspace and its data are untouched.";
+      feedback.value = "Workspace deleted. Switched to another workspace.";
     })();
   });
 
@@ -135,7 +134,7 @@ export const DangerZonePanelView = component$<DangerZonePanelViewProps>((props) 
       confirmName.value = "";
       transferTarget.value = "";
       feedbackError.value = false;
-      feedback.value = "Workspace preview reset to the original mock defaults.";
+      feedback.value = "Workspace data reset to the original mock defaults.";
     })();
   });
 
@@ -143,7 +142,7 @@ export const DangerZonePanelView = component$<DangerZonePanelViewProps>((props) 
     <div class={cx("flex flex-col gap-5", props.class)}>
       <PanelHeader
         title="Danger zone"
-        description="Transfer ownership or request workspace deletion. Both actions are guarded and stay inside this preview."
+        description="Transfer ownership or delete this workspace. Both actions are guarded and persist in this browser."
       />
 
       {!isOwner.value ? (
@@ -200,8 +199,7 @@ export const DangerZonePanelView = component$<DangerZonePanelViewProps>((props) 
       />
 
       <p class="m-0 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
-        Preview only: no workspace, channel or member is removed, and no network request is made.
-        The deletion confirmation only appends an audit entry.
+        Local mock backend: deletion removes this workspace, its channels and persisted settings from this browser. No network request is made.
       </p>
     </div>
   );

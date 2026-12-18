@@ -17,6 +17,17 @@ export interface ChatApiSinkHandle {
 export function attachChatApiSink(store: ChatStore, api: ChatApi): ChatApiSinkHandle {
   let failures = 0;
   let counter = 0;
+  const messageId = () => {
+    try {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+    } catch {
+      /* fall through */
+    }
+    counter += 1;
+    return `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
+  };
   const run = (promise: Promise<unknown>) => {
     void promise.catch(() => {
       failures += 1;
@@ -26,11 +37,10 @@ export function attachChatApiSink(store: ChatStore, api: ChatApi): ChatApiSinkHa
   const onEvent = (event: ChatEvent) => {
     switch (event.type) {
       case "conversation/sendMessage": {
-        counter += 1;
         run(
           api.messages.sendMessage({
             roomId: event.roomId,
-            clientMessageId: `store-${counter}`,
+            clientMessageId: messageId(),
             kind: "text",
             text: event.text,
           }),
@@ -43,6 +53,15 @@ export function attachChatApiSink(store: ChatStore, api: ChatApi): ChatApiSinkHa
       }
       case "conversation/deleteMessage": {
         run(api.messages.deleteMessage({ messageId: event.messageId }));
+        break;
+      }
+      case "conversation/toggleReaction": {
+        run(
+          api.messages.toggleMessageReaction({
+            messageId: event.messageId,
+            emoji: event.emoji,
+          }),
+        );
         break;
       }
       case "conversation/togglePin": {

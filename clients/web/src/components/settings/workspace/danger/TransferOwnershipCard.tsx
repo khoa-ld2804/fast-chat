@@ -41,9 +41,15 @@ export const TransferOwnershipCard = component$<TransferOwnershipCardProps>((pro
         onChange$={(event) => props.onTargetChange$((event.target as HTMLSelectElement).value)}
         class={cx(selectClass, "h-9")}
       >
-        <option value="">Choose a member</option>
+        <option value="" selected={props.effectiveTarget === ""}>
+          Choose a member
+        </option>
         {props.candidates.map((member) => (
-          <option key={member.id} value={member.id}>
+          <option
+            key={member.id}
+            value={member.id}
+            selected={member.id === props.effectiveTarget}
+          >
             {`${member.name} (${ROLE_LABELS[member.role]})`}
           </option>
         ))}

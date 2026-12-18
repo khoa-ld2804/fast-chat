@@ -43,6 +43,7 @@ const ignores = [
   "**/package-lock.json",
   "**/yarn.lock",
   "**/server",
+  "**/public",
   "eslint.config.js",
 ];
 

@@ -10,6 +10,14 @@ import {
   useVisibleTask$,
   type QRL,
 } from "@qwik.dev/core";
+import { getMockApi } from "~/data/api/qwik";
+import { isRemoteMode } from "~/data/api/remote-config";
+import { ChatApiError } from "~/core/api/errors";
+import type {
+  ForumComment as ApiComment,
+  ForumPost as ApiPost,
+} from "~/core/api/types";
+import { getUser } from "~/lib/mock/users";
 import {
   ackCreateComment,
   ackCreatePost,
@@ -21,10 +29,16 @@ import {
   beginCreateComment,
   beginCreatePost,
   clearForumError,
+  emptyCommentThread,
+  failCreateComment,
+  failCreatePost,
+  rollbackVote,
   selectForumRoom,
   setForumSort,
   toggleForumCollapse,
   type ForumComment,
+  type ForumCommentThread,
+  type ForumError,
   type ForumPost,
   type ForumPostSort,
   type ForumRoomView,
@@ -82,6 +96,162 @@ export interface ForumRoomController {
   actions: ForumRoomActions;
 }
 
+
+/* ------------------------- remote backend bridge ------------------------ */
+function authorName(authorId: string): string {
+  try {
+    return getUser(authorId).name;
+  } catch {
+    return authorId;
+  }
+}
+
+function timeLabel(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function mapApiPost(p: ApiPost): ForumPost {
+  return {
+    id: p.id,
+    roomId: p.roomId,
+    authorId: p.authorId,
+    authorName: authorName(p.authorId),
+    title: p.title,
+    bodyMarkdown: p.body,
+    tags: p.tags,
+    createdAt: p.createdAt,
+    createdAtLabel: timeLabel(p.createdAt),
+    score: p.score,
+    pinned: p.pinned,
+    deletedAt: p.deletedAt ?? null,
+    reactions: [],
+    commentCount: p.commentCount,
+  };
+}
+
+function mapApiComment(c: ApiComment): ForumComment {
+  return {
+    id: c.id,
+    postId: c.postId,
+    parentId: c.parentCommentId || null,
+    authorId: c.authorId,
+    authorName: authorName(c.authorId),
+    bodyMarkdown: c.body,
+    createdAt: c.createdAt,
+    createdAtLabel: timeLabel(c.createdAt),
+    score: c.score,
+    depth: c.depth,
+    deletedAt: c.deletedAt ?? null,
+    reactions: [],
+  };
+}
+
+function forumErrorFrom(error: unknown): ForumError {
+  if (error instanceof ChatApiError) {
+    const code: ForumError["code"] =
+      error.code === "permission_denied"
+        ? "permission_denied"
+        : error.code === "not_found"
+          ? "not_found"
+          : error.code === "failed_precondition"
+            ? "failed_precondition"
+            : error.code === "resource_exhausted"
+              ? "resource_exhausted"
+              : "invalid_argument";
+    return {
+      code,
+      reason: error.reason,
+      ...(error.field ? { field: error.field } : {}),
+      ...(error.limit !== undefined ? { limit: error.limit } : {}),
+      ...(error.retryable ? { retryable: true } : {}),
+    };
+  }
+  return { code: "failed_precondition", reason: "unavailable", retryable: true };
+}
+
+function buildRemoteForumState(current: ForumState, posts: ForumPost[], comments: Record<string, ForumComment[]>): ForumState {
+  const postsById: Record<string, ForumPost> = {};
+  for (const post of posts) {
+    postsById[post.id] = post;
+  }
+  const commentsByPost: Record<string, ForumCommentThread> = {};
+  const myVotes: Record<string, ForumVoteValue> = {};
+  for (const [postId, list] of Object.entries(comments)) {
+    const thread = emptyCommentThread();
+    for (const comment of list) {
+      thread.byId[comment.id] = comment;
+    }
+    for (const comment of list) {
+      if (comment.parentId && thread.byId[comment.parentId]) {
+        (thread.childrenByParentId[comment.parentId] ??= []).push(comment.id);
+      } else if (!comment.parentId) {
+        thread.rootIds.push(comment.id);
+      }
+    }
+    for (const comment of list) {
+      if (comment.deletedAt) continue;
+      const vote = (comment as ForumComment & { myVote?: string }).myVote;
+      if (vote === "up" || vote === "down") myVotes[`comment:${comment.id}`] = vote;
+    }
+    commentsByPost[postId] = thread;
+  }
+  return {
+    ...current,
+    postsById,
+    commentsByPost,
+    myVotes,
+    error: null,
+    pendingPosts: [],
+    pendingComments: [],
+    pendingVotes: {},
+  };
+}
+
+async function fetchRemoteComments(
+  api: ReturnType<typeof getMockApi>,
+  postId: string,
+  parentId?: string,
+  acc: ForumComment[] = [],
+  depth = 0,
+): Promise<ForumComment[]> {
+  if (depth > 4) return acc;
+  try {
+    const res = await api.forum.listForumComments({
+      postId,
+      parentCommentId: parentId ?? "",
+      limit: 100,
+    });
+    for (const c of res.comments) {
+      acc.push(mapApiComment(c));
+      if (c.replyCount > 0 || c.depth > 0) {
+        if (c.replyCount > 0) await fetchRemoteComments(api, postId, c.id, acc, depth + 1);
+      }
+    }
+  } catch {
+    /* comments optional */
+  }
+  return acc;
+}
+
+async function fetchRemoteForum(api: ReturnType<typeof getMockApi>, roomId: string, sort: ForumPostSort): Promise<{ posts: ForumPost[]; comments: Record<string, ForumComment[]> }> {
+  const listed = await api.forum.listForumPosts({ roomId, sort, limit: 50 });
+  const posts = listed.posts.map(mapApiPost);
+  const comments: Record<string, ForumComment[]> = {};
+  await Promise.all(
+    listed.posts.map(async (post) => {
+      if (post.commentCount > 0) {
+        comments[post.id] = await fetchRemoteComments(api, post.id);
+      } else {
+        comments[post.id] = [];
+      }
+    }),
+  );
+  return { posts, comments };
+}
+
 function cloneState(state: ForumState): ForumState {
   return JSON.parse(JSON.stringify(state)) as ForumState;
 }
@@ -124,12 +294,56 @@ export function useForumRoom(
       if (next) syncForum(state, viewStore, next, false);
     };
     window.addEventListener("storage", onStorage);
-    cleanup(() => window.removeEventListener("storage", onStorage));
+
+    let cancelled = false;
+    const refetchRemote = () => {
+      if (!isRemoteMode()) return;
+      const api = getMockApi();
+      void fetchRemoteForum(api, roomId, state.sort)
+        .then(({ posts, comments }) => {
+          if (cancelled) return;
+          const current = cloneState(state);
+          const merged = buildRemoteForumState(current, posts, comments);
+          merged.sort = current.sort;
+          syncForum(state, viewStore, merged);
+        })
+        .catch(() => {
+          /* keep seed/localStorage snapshot when unavailable */
+        });
+    };
+    const onRemoteInvalidate = (event: Event) => {
+      const detail = (event as CustomEvent<{ roomId?: string }>).detail;
+      if (detail?.roomId && detail.roomId !== roomId) return;
+      refetchRemote();
+    };
+    const onFocus = () => {
+      if (isRemoteMode()) refetchRemote();
+    };
+    window.addEventListener("chat:forum-invalidate", onRemoteInvalidate);
+    window.addEventListener("focus", onFocus);
+    refetchRemote();
+
+    cleanup(() => {
+      cancelled = true;
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("chat:forum-invalidate", onRemoteInvalidate);
+      window.removeEventListener("focus", onFocus);
+    });
   });
 
   const onSetSort$ = $((sort: ForumPostSort) => {
     const next = setForumSort(cloneState(state), sort);
     syncForum(state, viewStore, next);
+    if (isRemoteMode()) {
+      void fetchRemoteForum(getMockApi(), roomId, sort)
+        .then(({ posts, comments }) => {
+          const current = cloneState(state);
+          const merged = buildRemoteForumState(current, posts, comments);
+          merged.sort = sort;
+          syncForum(state, viewStore, merged);
+        })
+        .catch(() => {});
+    }
   });
 
   const onCreatePost$ = $((input: ForumPostInput) => {
@@ -147,6 +361,29 @@ export function useForumRoom(
     syncForum(state, viewStore, begun.state);
     if (!begun.id) return;
 
+    if (isRemoteMode()) {
+      void getMockApi()
+        .forum.createForumPost({
+          roomId,
+          clientPostId,
+          title: input.title,
+          body: input.bodyMarkdown ?? "",
+          tags: input.tags ?? [],
+        })
+        .then(({ post }) => {
+          const current = cloneState(state);
+          if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
+          const serverPost = mapApiPost(post);
+          syncForum(state, viewStore, ackCreatePost(current, clientPostId, serverPost));
+        })
+        .catch((error: unknown) => {
+          const current = cloneState(state);
+          if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
+          syncForum(state, viewStore, failCreatePost(current, clientPostId, forumErrorFrom(error)));
+        });
+      return;
+    }
+
     later(() => {
       const current = cloneState(state);
       if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
@@ -163,6 +400,11 @@ export function useForumRoom(
   const onDeletePost$ = $((postId: string) => {
     const next = applyDeletePost(cloneState(state), postId);
     syncForum(state, viewStore, next);
+    if (isRemoteMode()) {
+      void getMockApi()
+        .forum.deleteForumPost({ postId, clientRequestId: createUuidV7() })
+        .catch(() => {});
+    }
   });
 
   const onSetVote$ = $(
@@ -177,6 +419,37 @@ export function useForumRoom(
       const key =
         targetType === "post" ? `post:${postId}` : `comment:${targetId}`;
       if (!next.pendingVotes[key]) return;
+      if (isRemoteMode()) {
+        void getMockApi()
+          .forum.setForumVote({
+            targetType,
+            targetId,
+            value,
+          })
+          .then((result) => {
+            const current = cloneState(state);
+            const settled = ackVote(current, key);
+            // Reflect authoritative score/votes from the server.
+            if (targetType === "post" && settled.postsById[postId]) {
+              settled.postsById[postId] = {
+                ...settled.postsById[postId],
+                score: result.score,
+              };
+            } else if (targetType === "comment" && settled.commentsByPost[postId]?.byId[targetId]) {
+              settled.commentsByPost[postId].byId[targetId] = {
+                ...settled.commentsByPost[postId].byId[targetId],
+                score: result.score,
+              };
+            }
+            syncForum(state, viewStore, settled);
+          })
+          .catch((error: unknown) => {
+            const current = cloneState(state);
+            const settled = rollbackVote(current, key, forumErrorFrom(error));
+            if (settled !== current) syncForum(state, viewStore, settled);
+          });
+        return;
+      }
       later(() => {
         const current = cloneState(state);
         const settled = ackVote(current, key);
@@ -213,6 +486,31 @@ export function useForumRoom(
     syncForum(state, viewStore, begun.state);
     if (!begun.id) return;
 
+    if (isRemoteMode()) {
+      void getMockApi()
+        .forum.createForumComment({
+          postId: input.postId,
+          parentCommentId: input.parentId ?? "",
+          clientCommentId,
+          body: input.bodyMarkdown,
+        })
+        .then(({ comment }) => {
+          const current = cloneState(state);
+          if (!current.pendingComments.some((entry) => entry.clientId === clientCommentId)) return;
+          syncForum(
+            state,
+            viewStore,
+            ackCreateComment(current, clientCommentId, mapApiComment(comment)),
+          );
+        })
+        .catch((error: unknown) => {
+          const current = cloneState(state);
+          if (!current.pendingComments.some((entry) => entry.clientId === clientCommentId)) return;
+          syncForum(state, viewStore, failCreateComment(current, clientCommentId, forumErrorFrom(error)));
+        });
+      return;
+    }
+
     later(() => {
       const current = cloneState(state);
       if (
@@ -237,6 +535,11 @@ export function useForumRoom(
   const onDeleteComment$ = $((postId: string, commentId: string) => {
     const next = applyDeleteComment(cloneState(state), postId, commentId);
     syncForum(state, viewStore, next);
+    if (isRemoteMode()) {
+      void getMockApi()
+        .forum.deleteForumComment({ commentId, clientRequestId: createUuidV7() })
+        .catch(() => {});
+    }
   });
 
   const onToggleCollapse$ = $((commentId: string) => {

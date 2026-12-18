@@ -3,8 +3,12 @@
 import type {
   ChannelNotifyMode,
   ChatAttachment,
+  ChatMessage,
+  ChatRoom,
   ChatRoomKind,
   ChatSearchResultView,
+  ChatUser,
+  ChatWorkspace,
   ConnectionState,
   PresenceState,
   SearchScope,
@@ -12,6 +16,40 @@ import type {
 } from "./types";
 
 export type ChatEvent =
+  /* backend hydration (real ConnectRPC history) */
+  | {
+      type: "messages/hydrateFromRemote";
+      messagesByRoom: Record<string, ChatMessage[]>;
+      repliesByParent?: Record<string, ChatMessage[]>;
+    }
+  | {
+      type: "rooms/hydrateFromRemote";
+      rooms: ChatRoom[];
+    }
+  | {
+      type: "workspaces/hydrateFromRemote";
+      workspaces: ChatWorkspace[];
+      activeWorkspaceId?: string;
+    }
+  | {
+      type: "rooms/replaceActive";
+      workspaceId: string;
+      rooms: ChatRoom[];
+      activeRoomId?: string | null;
+      resetSession?: boolean;
+    }
+  | {
+      type: "users/hydrateRemote";
+      users: ChatUser[];
+      currentUserId?: string;
+    }
+  /* realtime remote apply (live room events from Centrifugo) */
+  | { type: "messages/applyRemote"; roomId: string; message: ChatMessage }
+  | { type: "messages/deleteRemote"; roomId: string; messageId: string }
+  | { type: "messages/removeLocal"; roomId: string; messageId: string }
+  | { type: "messages/markLocalFailed"; messageId: string }
+  | { type: "rooms/upsertRemote"; room: ChatRoom }
+  | { type: "rooms/removeRemote"; roomId: string }
   /* conversation */
   | { type: "conversation/clearReply" }
   | {
@@ -21,7 +59,7 @@ export type ChatEvent =
       attachment?: ChatAttachment;
     }
   | { type: "conversation/toggleReaction"; messageId: string; emoji: string }
-  | { type: "conversation/setReply"; messageId: string }
+  | { type: "conversation/setReply"; messageId: string; quote?: string }
   | { type: "conversation/sendReply"; parentId: string; text: string }
   | { type: "conversation/openThread"; messageId: string }
   | { type: "conversation/showThreadList" }

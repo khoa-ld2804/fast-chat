@@ -416,3 +416,42 @@ test("selectChatView wrapper exports match view slices and unrelated dispatches 
   assert.equal(after.unreadByRoom, before.unreadByRoom);
   assert.equal(after.connectionState, before.connectionState);
 });
+
+test("quoted replies normalize selection, preserve reply ref, and clear on cancel", () => {
+  const { store } = harness();
+  const before = store.getView();
+  store.actions.setReply("m-design-01", "  the   rail is one step\n deeper  ");
+  const targeted = store.getView();
+  assert.deepEqual(changedKeys(before, targeted).sort(), ["replyTarget", "replyTargetId"]);
+  assert.equal(targeted.replyTargetId, "m-design-01");
+  assert.equal(targeted.replyTarget?.author, "Maya Chen");
+  assert.equal(targeted.replyTarget?.quote, "the rail is one step deeper");
+  assert.ok(targeted.replyTarget?.text.startsWith("Morning. I pushed"));
+
+  store.actions.sendMessage("design", "quoting that bit");
+  const sent = store.getView().activeMessages.at(-1)!;
+  assert.equal(sent.replyTo?.quote, "the rail is one step deeper");
+  assert.equal(sent.replyTo?.author, "Maya Chen");
+  assert.equal(store.getView().replyTarget, null);
+  assert.equal(store.getView().replyTargetId, null);
+
+  // Whole-message replies keep the exact legacy shape without an empty quote.
+  store.actions.setReply("m-design-01");
+  const whole = store.getView().replyTarget!;
+  assert.deepEqual(Object.keys(whole).sort(), ["author", "text"]);
+  assert.equal("quote" in whole, false);
+
+  // Long selections are capped and truncated with an ellipsis.
+  store.actions.setReply("m-design-01", "x".repeat(400));
+  const longQuote = store.getView().replyTarget?.quote ?? "";
+  assert.equal(longQuote.length, 280);
+  assert.ok(longQuote.endsWith("…"));
+
+  // Whitespace-only selections behave like a normal whole-message reply.
+  store.actions.setReply("m-design-01", "   \n  ");
+  assert.equal("quote" in store.getView().replyTarget!, false);
+
+  store.actions.clearReply();
+  assert.equal(store.getView().replyTarget, null);
+  assert.equal(store.getView().replyTargetId, null);
+});

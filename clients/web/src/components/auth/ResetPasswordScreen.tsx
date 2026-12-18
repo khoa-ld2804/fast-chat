@@ -84,7 +84,11 @@ export const ResetPasswordScreen = component$(() => {
       }
       return;
     }
-    if (!looksLikeToken(parsed.token, "ctp1_")) {
+    const validResetToken =
+      looksLikeToken(parsed.token, "ctp1_") ||
+      // Older backend builds emitted reset links with the ctr1_ prefix.
+      looksLikeToken(parsed.token, "ctr1_");
+    if (!validResetToken) {
       phase.value = "invalid";
       return;
     }
@@ -114,7 +118,7 @@ export const ResetPasswordScreen = component$(() => {
     requestBusy.value = true;
     const since = Date.now();
     await Promise.resolve();
-    const result = authActions().requestPasswordReset(email.value);
+    const result = await authActions().requestPasswordReset(email.value);
     requestBusy.value = false;
     if (!result.ok) {
       requestError.value = result.error;
@@ -145,7 +149,7 @@ export const ResetPasswordScreen = component$(() => {
     }
     confirmBusy.value = true;
     await Promise.resolve();
-    const result = authActions().resetPassword(token.value, password.value);
+    const result = await authActions().resetPassword(token.value, password.value);
     confirmBusy.value = false;
     if (result.ok) {
       password.value = "";

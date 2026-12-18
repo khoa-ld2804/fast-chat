@@ -40,7 +40,7 @@ export const WorkspaceRoleSwitcherView = component$<WorkspaceRoleSwitcherViewPro
           class={cx(selectClass, "w-auto min-w-[104px] pr-7")}
         >
           {ROLE_IDS.map((id) => (
-            <option key={id} value={id}>
+            <option key={id} value={id} selected={id === props.role}>
               {ROLE_LABELS[id]}
             </option>
           ))}
@@ -55,7 +55,7 @@ export const WorkspaceRoleSwitcherView = component$<WorkspaceRoleSwitcherViewPro
         id={`${selectId}-hint`}
         class="text-[11px] leading-snug text-[var(--text-tertiary)]"
       >
-        Preview only. Your real role doesn't change.
+        Preview only. Your saved workspace role doesn't change.
       </span>
     </div>
   );

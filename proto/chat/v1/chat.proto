@@ -73,6 +73,7 @@ message Room {
   int64 last_seq = 6;
   int64 last_activity_at_ms = 7;
   google.protobuf.Timestamp created_at = 8;
+  string workspace_id = 9;
 }
 
 message RoomMember {
@@ -94,6 +95,12 @@ message Attachment {
   google.protobuf.Timestamp created_at = 9;
 }
 
+message MessageReaction {
+  string emoji = 1;
+  uint32 count = 2;
+  bool mine = 3;                          // per-caller; always false in broadcast events
+}
+
 message Message {
   string id = 1;
   string room_id = 2;
@@ -107,6 +114,8 @@ message Message {
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp edited_at = 11;
   google.protobuf.Timestamp deleted_at = 12;
+  repeated MessageReaction reactions = 13;
+  bool pinned = 14;
 }
 
 message ReadState {
@@ -630,11 +639,13 @@ message CreateRoomRequest {
   string topic = 3;
   repeated string member_ids = 4;
   string client_request_id = 5;           // idempotency key
+  string workspace_id = 6;                // optional; defaults to caller's active workspace
 }
 
 message ListRoomsRequest {
   uint32 page_size = 1;                   // default 50, max 200
   string cursor = 2;
+  string workspace_id = 3;                // optional workspace filter
 }
 
 message ListRoomsResponse {
@@ -678,6 +689,8 @@ service MessageService {
   rpc SendMessage(SendMessageRequest) returns (Message);
   rpc EditMessage(EditMessageRequest) returns (Message);
   rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse);
+  rpc ToggleMessageReaction(ToggleMessageReactionRequest) returns (Message);
+  rpc PinMessage(PinMessageRequest) returns (Message);
   rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse);
 }
 
@@ -702,6 +715,16 @@ message DeleteMessageRequest {
 }
 
 message DeleteMessageResponse {}
+
+message ToggleMessageReactionRequest {
+  string message_id = 1;
+  string emoji = 2;                      // single Unicode emoji grapheme/ZWJ sequence, <=64 bytes
+}
+
+message PinMessageRequest {
+  string message_id = 1;
+  bool pinned = 2;                        // desired final state
+}
 
 message GetHistoryRequest {
   string room_id = 1;
@@ -867,3 +890,90 @@ message UnregisterPushTokenRequest {
 }
 
 message UnregisterPushTokenResponse {}
+
+// ---------- WorkspaceService (company/workspace directory) ----------
+
+service WorkspaceService {
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+  rpc GetWorkspace(GetWorkspaceRequest) returns (Workspace);
+  rpc CreateWorkspace(CreateWorkspaceRequest) returns (CreateWorkspaceResponse);
+  rpc UpdateWorkspaceGeneral(UpdateWorkspaceGeneralRequest) returns (UpdateWorkspaceGeneralResponse);
+  rpc RenameWorkspace(RenameWorkspaceRequest) returns (RenameWorkspaceResponse);
+  rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (DeleteWorkspaceResponse);
+  rpc SelectWorkspace(SelectWorkspaceRequest) returns (SelectWorkspaceResponse);
+}
+
+message Workspace {
+  string id = 1;
+  string name = 2;
+  string initials = 3;
+  string tone = 4;                        // accent | success | warning | danger | neutral
+  string domain = 5;
+  string invite_code = 6;
+  string role = 7;                        // caller's role: owner | admin | member
+  int32 member_count = 8;
+  string owner_id = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message ListWorkspacesRequest {}
+
+message ListWorkspacesResponse {
+  repeated Workspace workspaces = 1;
+  string active_workspace_id = 2;         // caller's persisted active workspace
+}
+
+message GetWorkspaceRequest {
+  string workspace_id = 1;
+}
+
+message CreateWorkspaceRequest {
+  string name = 1;
+  string initials = 2;                    // optional; defaults to first letter of name
+  string tone = 3;                        // optional; defaults to accent
+}
+
+message CreateWorkspaceResponse {
+  Workspace workspace = 1;
+  Room general_channel = 2;
+}
+
+message UpdateWorkspaceGeneralRequest {
+  string workspace_id = 1;
+  string name = 2;                        // empty keeps current
+  string initials = 3;                    // empty keeps current
+  string tone = 4;                        // empty keeps current
+  string domain = 5;                      // empty keeps current
+  string invite_code = 6;                 // empty keeps current
+}
+
+message UpdateWorkspaceGeneralResponse {
+  Workspace workspace = 1;
+}
+
+message RenameWorkspaceRequest {
+  string workspace_id = 1;
+  string name = 2;
+}
+
+message RenameWorkspaceResponse {
+  Workspace workspace = 1;
+}
+
+message DeleteWorkspaceRequest {
+  string workspace_id = 1;
+}
+
+message DeleteWorkspaceResponse {
+  string active_workspace_id = 1;         // caller's fallback active workspace, if any
+}
+
+message SelectWorkspaceRequest {
+  string workspace_id = 1;
+}
+
+message SelectWorkspaceResponse {
+  string active_workspace_id = 1;
+  Workspace workspace = 2;
+}

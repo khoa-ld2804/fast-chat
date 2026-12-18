@@ -8,12 +8,12 @@ import {
   type RoleId,
 } from "~/core/permissions";
 import {
-  saveWorkspaceState,
   usePreviewRole,
   useWorkspaceState,
 } from "~/data/permissions/qwik";
 import { mockOverrideTargets, mockPermissionGroups } from "~/data/permissions/fixtures";
 import type { MutationFeedback } from "./shared";
+import { persistWorkspaceAccess } from "./persist";
 import { PermissionsPanelView } from "./PermissionsPanelView";
 import type { PanelProps } from "./shared";
 
@@ -32,7 +32,7 @@ export const PermissionsPanel = component$<PanelProps>((props) => {
         checked,
       );
       if (!result.ok) return { ok: false, error: result.error };
-      if (result.changed) state.value = saveWorkspaceState(result.state);
+      if (result.changed) state.value = persistWorkspaceAccess(result.state);
       return { ok: true, changed: result.changed };
     },
   );
@@ -45,7 +45,7 @@ export const PermissionsPanel = component$<PanelProps>((props) => {
     ): MutationFeedback => {
       const result = setChannelOverride(state.value, role.value, targetRole, target.id, value);
       if (!result.ok) return { ok: false, error: result.error };
-      if (result.changed) state.value = saveWorkspaceState(result.state);
+      if (result.changed) state.value = persistWorkspaceAccess(result.state);
       return { ok: true, changed: result.changed };
     },
   );

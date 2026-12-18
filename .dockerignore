@@ -1,0 +1,8 @@
+.git
+clients
+design
+docs
+skills
+node_modules
+Trace-*.json.gz
+deploy/compose.yaml

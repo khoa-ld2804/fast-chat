@@ -1,8 +1,8 @@
 syntax = "proto3";
 
 // Realtime event payloads (raw proto-encoded bytes) + RealtimeService schema
-// (unary SendTyping/GetPresence RPCs; Subscribe/control messages kept as the shared
-// logical subscription contract).
+// (unary GetRealtimeToken/SendTyping/GetPresence RPCs; Subscribe/control messages
+// kept as the shared logical subscription contract).
 //
 // Transport: RPCs use ConnectRPC over HTTP/2. Realtime is delivered by Centrifugo
 // (standalone Go server, pinned release; binary Protobuf client protocol, never
@@ -33,6 +33,10 @@ import "chat/v1/chat.proto";
 // DOCUMENT rooms emit only DOCUMENT_UPDATED here (never MESSAGE_*/FORUM_*). Each
 // successful save consumes one room_seq and carries the full Document snapshot
 // with monotonic revision; stale/duplicate events are ignored by room_seq/revision.
+// Reaction toggles and pin state changes consume one room_seq and emit
+// MESSAGE_UPDATED carrying the full Message snapshot; PinMessage at the desired
+// state is a no-op (no room_seq, no event). Broadcast Message snapshots are
+// viewer-neutral: reactions[].mine is always false.
 
 enum EventType {
   EVENT_TYPE_UNSPECIFIED = 0;
@@ -57,7 +61,7 @@ message RoomEvent {
   EventType type = 4;
   int64 committed_at_ms = 5;
   oneof payload {
-    Message message = 10;                 // MESSAGE_CREATED / MESSAGE_UPDATED (MESSAGE_DELETED sets deleted_at on Message too)
+    Message message = 10;                 // MESSAGE_CREATED / MESSAGE_UPDATED (reactions/pin updates too; viewer-neutral mine=false)
     DeletedMessage deleted = 11;
     Room room = 12;                       // ROOM_UPDATED
     ForumPost forum_post = 13;            // FORUM_POST_CREATED / _UPDATED (DELETED sets deleted_at on ForumPost too)
@@ -143,8 +147,28 @@ message PresenceEvent {
 // server-streaming RPC.
 service RealtimeService {
   rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
+  // GetRealtimeToken mints short-lived Centrifugo connection + subscription JWTs
+  // (HS256, claims sub/exp and sub/channel/exp) for user:<caller> and authorized
+  // room:<id> channels. Requested rooms the caller is not a member of are rejected.
+  rpc GetRealtimeToken(GetRealtimeTokenRequest) returns (GetRealtimeTokenResponse);
   rpc SendTyping(SendTypingRequest) returns (SendTypingResponse);
   rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse);
+}
+
+message GetRealtimeTokenRequest {
+  repeated string room_ids = 1;           // 0..200 distinct room ids; every room must be joined by caller
+}
+
+message RealtimeChannelToken {
+  string channel = 1;                     // "user:<user_id>" or "room:<room_id>"
+  string token = 2;                       // Centrifugo subscription JWT (HS256; claims sub, channel, exp)
+}
+
+message GetRealtimeTokenResponse {
+  string ws_url = 1;                      // Centrifugo WebSocket URL, e.g. ws://host:58000/connection/websocket
+  string token = 2;                       // Centrifugo connection JWT (HS256; claims sub, exp)
+  repeated RealtimeChannelToken channel_tokens = 3;
+  int64 expires_at_ms = 4;                // shared expiry for connection + subscription tokens
 }
 
 message RoomSubscription {

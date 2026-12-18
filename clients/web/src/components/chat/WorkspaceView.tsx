@@ -5,7 +5,8 @@ import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { EmptyStateView } from "./EmptyStateView";
 import { MessageList } from "./MessageList";
-import { SearchOverlay } from "./SearchOverlay";
+import { GlobalSearch } from "./GlobalSearch";
+import type { SearchResult } from "~/core/search";
 import { Sidebar } from "./Sidebar";
 import { ThreadPanel } from "./ThreadPanel";
 import { VoiceStage } from "./VoiceStage";
@@ -109,7 +110,7 @@ export interface WorkspaceViewProps {
   onClearReply$: QRL<() => void>;
   onSendMessage$: QRL<(roomId: string, text: string, attachment?: ChatAttachment) => void>;
   onToggleReaction$: QRL<(messageId: string, emoji: string) => void>;
-  onSetReply$: QRL<(messageId: string) => void>;
+  onSetReply$: QRL<(messageId: string, quote?: string) => void>;
   onSendReply$: QRL<(parentId: string, text: string) => void>;
   onOpenThread$: QRL<(messageId: string) => void>;
   onShowThreadList$: QRL<() => void>;
@@ -136,7 +137,7 @@ export interface WorkspaceViewProps {
   onDismissToast$: QRL<() => void>;
   onSearchFromSidebar$: QRL<() => void>;
   /* Workspace management (optional so the shell degrades cleanly if an action is absent). */
-  onCreateWorkspace$?: QRL<(name: string) => void>;
+  onCreateWorkspace$?: QRL<(name: string, initials?: string) => void>;
   onCreateRoom$?: QRL<
     (
       name: string,
@@ -174,8 +175,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
     onSelectWorkspace$,
     onSelectRoom$,
     onMarkRead$,
-    onSelectSearchResult$,
-    onSaveRoomTopic$,
+      onSaveRoomTopic$,
     onSetRoomNotify$,
     onCopyChannelLink$,
     onLeaveChannel$,
@@ -305,6 +305,17 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
   const copyMessageLink$ = $((messageId: string) => {
     props.onCopyMessageLink$?.(messageId);
   });
+  const selectGlobalResult$ = $((result: SearchResult) => {
+    if (!result.roomId) return;
+    props.onSelectSearchResult$({
+      id: result.id,
+      roomId: result.roomId,
+      roomLabel: result.roomLabel ?? result.meta ?? "",
+      authorId: result.authorId ?? "",
+      text: result.text ?? result.snippet ?? result.title,
+      time: result.time ?? "",
+    });
+  });
   const togglePin$ = $((messageId: string) => {
     props.onTogglePin$?.(messageId);
   });
@@ -333,10 +344,10 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
     onSelectFromSidebar$(roomId);
     onMarkRead$?.(roomId);
   });
-  const createWorkspace = $((name: string) => {
+  const createWorkspace = $((name: string, initials?: string) => {
     overlay.value = null;
     if (props.onCreateWorkspace$) {
-      props.onCreateWorkspace$(name);
+      props.onCreateWorkspace$(name, initials);
     } else {
       onToast$(`Workspace creation isn't wired yet — ${name}`);
     }
@@ -670,15 +681,15 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
       )}
 
       {searchOpen && (
-        <SearchOverlay
-          query={searchQuery}
-          scope={searchScope}
-          results={SEED.searchResults}
+        <GlobalSearch
+          open={true}
+          initialQuery={searchQuery}
+          initialScope={searchScope}
           users={usersView}
           autoFocus={live}
           onQueryChange$={onSearchQueryChange$}
           onScopeChange$={onSearchScopeChange$}
-          onSelectResult$={onSelectSearchResult$}
+          onSelectResult$={selectGlobalResult$}
           onClose$={onCloseSearch$}
         />
       )}

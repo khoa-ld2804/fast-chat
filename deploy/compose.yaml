@@ -1,0 +1,122 @@
+name: fastchat
+
+services:
+  postgres:
+    image: paradedb/paradedb:0.28.2-pg18
+    container_name: fastchat-postgres
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: chat
+      POSTGRES_DB: chat
+      PGDATA: /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chat -d chat"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  kvrocks:
+    image: apache/kvrocks:2.17.0
+    container_name: fastchat-kvrocks
+    command: ["--bind", "0.0.0.0", "--port", "6666"]
+    ports:
+      - "127.0.0.1:56666:6666"
+    volumes:
+      - kvrocks-data:/var/lib/kvrocks
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: fastchat-rustfs
+    environment:
+      RUSTFS_ACCESS_KEY: fastchat-rustfs
+      RUSTFS_SECRET_KEY: fastchat-rustfs-secret
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_VOLUMES: /data
+      RUSTFS_OBS_LOGGER_LEVEL: info
+    ports:
+      - "127.0.0.1:59000:9000"
+      - "127.0.0.1:59001:9001"
+    volumes:
+      - rustfs-data:/data
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1
+    container_name: fastchat-mailpit
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:58025:8025"
+      - "127.0.0.1:51025:1025"
+    restart: unless-stopped
+
+  centrifugo:
+    image: centrifugo/centrifugo:v6.10.6
+    container_name: fastchat-centrifugo
+    command: ["centrifugo", "-c", "/centrifugo/config.json"]
+    ports:
+      - "58000:8000"
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json:ro,Z
+    restart: unless-stopped
+
+  core:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: fastchat-core
+    environment:
+      APP_ENV: development
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: postgres://chat:chat@postgres:5432/chat?sslmode=disable
+      AUTO_MIGRATE: "true"
+      AUTO_SEED: "true"
+      CENTRIFUGO_API_URL: http://centrifugo:8000/api
+      CENTRIFUGO_API_KEY: fastchat-dev-centrifugo-key
+      CENTRIFUGO_WS_URL: ws://100.117.199.126:58000/connection/websocket
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET: fastchat-dev-centrifugo-hmac-secret
+      CENTRIFUGO_TOKEN_TTL: 10m
+      S3_ENDPOINT: http://rustfs:9000
+      S3_PUBLIC_ENDPOINT: http://127.0.0.1:59000
+      S3_ACCESS_KEY: fastchat-rustfs
+      S3_SECRET_KEY: fastchat-rustfs-secret
+      S3_BUCKET: chat-attachments
+      S3_REGION: us-east-1
+      S3_PRESIGN_TTL: 15m
+      PUBLIC_BASE_URL: http://127.0.0.1:58080
+      APP_PUBLIC_URL: http://localhost:5173
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: Fast Chat <no-reply@fastchat.local>
+      MFA_ENC_KEY: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173
+      WEBAUTHN_RP_NAME: Chat
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://100.117.199.126:5173,http://localhost:4173,http://127.0.0.1:4173,http://100.117.199.126:4173
+    ports:
+      - "58080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kvrocks:
+        condition: service_started
+      rustfs:
+        condition: service_started
+      centrifugo:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  kvrocks-data:
+  rustfs-data:

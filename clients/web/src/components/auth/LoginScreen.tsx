@@ -265,7 +265,7 @@ export const LoginScreen = component$(() => {
     }
     busy.value = true;
     await Promise.resolve();
-    const result = authActions().login(email.value, password.value);
+    const result = await authActions().login(email.value, password.value);
     if (result.ok) {
       password.value = "";
       if (result.value.kind === "mfa") {
@@ -294,7 +294,7 @@ export const LoginScreen = component$(() => {
     fieldError.value = undefined;
     passkeyBusy.value = true;
     await Promise.resolve();
-    const result = authActions().loginWithPasskey();
+    const result = await authActions().loginWithPasskey();
     if (result.ok && result.value.kind === "session") {
       window.location.assign("/");
       return;
@@ -312,7 +312,7 @@ export const LoginScreen = component$(() => {
     fieldError.value = undefined;
     oidcBusy.value = providerId;
     await Promise.resolve();
-    const result = authActions().beginOidcAuth(providerId, "login");
+    const result = await authActions().beginOidcAuth(providerId, "login");
     if (!result.ok) {
       oidcBusy.value = null;
       error.value = result.error;

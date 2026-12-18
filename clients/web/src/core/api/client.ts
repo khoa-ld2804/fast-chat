@@ -78,6 +78,8 @@ export function createTransportClient(transport: ApiTransport): ChatApi {
       editMessage: (req) => call(transport, "messages.editMessage", req),
       deleteMessage: (req) => call(transport, "messages.deleteMessage", req),
       getHistory: (req) => call(transport, "messages.getHistory", req),
+      toggleMessageReaction: (req) =>
+        call(transport, "messages.toggleMessageReaction", req),
       pinMessage: (req) => call(transport, "messages.pinMessage", req),
     },
     forum: {
@@ -111,6 +113,19 @@ export function createTransportClient(transport: ApiTransport): ChatApi {
       },
       sendTyping: (req) => call(transport, "realtime.sendTyping", req),
       getPresence: (req) => call(transport, "realtime.getPresence", req),
+    },
+    workspaces: {
+      list: (req = {}) => call(transport, "workspaces.list", req),
+      select: (req) => call(transport, "workspaces.select", req),
+      create: (req) => call(transport, "workspaces.create", req),
+      updateGeneral: (req) => call(transport, "workspaces.updateGeneral", req),
+      rename: (req) => call(transport, "workspaces.rename", req),
+      deleteWorkspace: (req) => call(transport, "workspaces.deleteWorkspace", req),
+      createChannel: (req) => call(transport, "workspaces.createChannel", req),
+      openDirectMessage: (req) => call(transport, "workspaces.openDirectMessage", req),
+      getAccess: (req) => call(transport, "workspaces.getAccess", req),
+      updateAccess: (req) => call(transport, "workspaces.updateAccess", req),
+      reset: (req = {}) => call(transport, "workspaces.reset", req),
     },
   };
 }

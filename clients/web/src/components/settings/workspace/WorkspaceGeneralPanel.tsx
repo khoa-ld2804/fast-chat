@@ -1,26 +1,27 @@
 import { $, component$ } from "@qwik.dev/core";
+import type { WorkspaceGeneralDraft } from "~/core/permissions";
 import {
-  updateWorkspaceGeneral,
-  type WorkspaceGeneralDraft,
-} from "~/core/permissions";
-import {
-  saveWorkspaceState,
   usePreviewRole,
   useWorkspaceState,
 } from "~/data/permissions/qwik";
+import { workspaceActions } from "~/data/workspace/qwik";
 import type { MutationFeedback } from "./shared";
 import { WorkspaceGeneralPanelView } from "./WorkspaceGeneralPanelView";
 import type { PanelProps } from "./shared";
 
-/** Wrapper supplying persisted workspace state and preview role to the general view. */
+/** Wrapper binding the general/company panel to the active persisted workspace. */
 export const WorkspaceGeneralPanel = component$<PanelProps>((props) => {
   const state = useWorkspaceState();
   const role = usePreviewRole();
 
   const save = $((draft: WorkspaceGeneralDraft): MutationFeedback => {
-    const result = updateWorkspaceGeneral(state.value, role.value, draft);
+    const controller = workspaceActions();
+    if (!controller) {
+      return { ok: false, error: "Workspace settings are only available in the browser." };
+    }
+    const result = controller.updateGeneral(draft, role.value);
     if (!result.ok) return { ok: false, error: result.error };
-    if (result.changed) state.value = saveWorkspaceState(result.state);
+    if (result.changed) state.value = result.snapshot.access;
     return { ok: true, changed: result.changed };
   });
 

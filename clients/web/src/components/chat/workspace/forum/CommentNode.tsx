@@ -117,7 +117,7 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
   // avatar-rim origin, own lane, measured from layout; no shared trunks.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ track, cleanup }) => {
-    track(() => collapsed);
+    track(() => props.collapsedIds.includes(props.comment.id));
     track(() => replies.length);
     track(() => props.comment.bodyMarkdown.length);
     track(() => connectorRef.value);
@@ -127,6 +127,7 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
     if (!button || !root) return;
     const flat = button.dataset.flat === "true";
     const base = 23;
+    const overlap = 2;
     let raf = 0;
     let alive = true;
     const round = (n: number) => Math.round(n * 100) / 100;
@@ -160,18 +161,24 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
       const avatarR = parentAva ? parentAva.width / (2 * scale) : 11;
       const avatarRimY = (x: number) =>
         round(avatarY + Math.sqrt(Math.max(0, avatarR ** 2 - (x - avatarX) ** 2)));
+      const isCollapsed = button.getAttribute("aria-expanded") === "false";
       const hidden = root.querySelector<HTMLElement>(
         ":scope > .forum-branch > [data-forum-hidden-count], :scope > .forum-branch-flat > [data-forum-hidden-count]",
       );
-      if (collapsed && hidden) {
+      if (isCollapsed && hidden) {
         const end = round(localBottom(hidden.getBoundingClientRect()) - 6 - base);
         if (end <= 2) return setGeometry([], 0);
-        if (!flat) return setGeometry([`M${avatarX} 0 V${end}`], Math.ceil(end + 2));
+        if (!flat) {
+          return setGeometry(
+            [`M${avatarX} ${-overlap} V${end}`],
+            Math.ceil(end + 2),
+          );
+        }
         const branchRect = hidden.parentElement?.getBoundingClientRect() ?? rootRect;
         const endX = round(localLeft(branchRect));
         const lane = round(endX - 2);
         const startX = round(avatarX - 2);
-        const startY = avatarRimY(startX);
+        const startY = round(avatarRimY(startX) - overlap);
         const shoulderY = round(startY + 11);
         return setGeometry(
           [`M${startX} ${startY} Q${lane} ${startY} ${lane} ${shoulderY} V${end}`],
@@ -196,23 +203,23 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
         const ds = ys.map((y, i) => {
           const lane = round(endX - 2 - i * step);
           const startX = round(avatarX - 2 - i * step);
-          const startY = avatarRimY(startX);
+          const startY = round(avatarRimY(startX) - overlap);
           const shoulderY = round(startY + 11);
           const endY = round(y + 12);
           const radius = round(
             Math.min(7.5, endX - lane, Math.max(0, endY - shoulderY - 1)),
           );
-          return `M${startX} ${startY} Q${lane} ${startY} ${lane} ${shoulderY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${endX}`;
+          return `M${startX} ${startY} Q${lane} ${startY} ${lane} ${shoulderY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${round(endX + overlap)}`;
         });
         return setGeometry(ds, Math.ceil(lastY + 15));
       }
       const laneStep = count > 1 ? Math.min(8, 18 / (count - 1)) : 0;
       const ds = ys.map((y, i) => {
         const lane = round(avatarX + ((count - 1) / 2 - i) * laneStep);
-        const startY = avatarRimY(lane);
+        const startY = round(avatarRimY(lane) - overlap);
         const endY = round(y + 12);
         const radius = round(Math.min(7.5, endX - lane));
-        return `M${lane} ${startY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${endX}`;
+        return `M${lane} ${startY} V${round(endY - radius)} Q${lane} ${endY} ${round(lane + radius)} ${endY} H${round(endX + overlap)}`;
       });
       return setGeometry(ds, Math.ceil(lastY + 15));
     };
@@ -251,7 +258,7 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
         "forum-connector group absolute top-[23px] cursor-pointer rounded-sm",
         indentsChildren
           ? "left-[11px] z-10 w-[30px] -translate-x-1/2"
-          : "left-[-12px] w-[44px]",
+          : "left-[-12px] z-10 w-[44px]",
         focusRing,
       )}
     >
@@ -374,7 +381,7 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
         <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
           <span
             aria-hidden="true"
-            class="mt-px grid size-[22px] shrink-0 place-items-center rounded-full border border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)]"
+            class="pointer-events-none relative z-20 mt-px grid size-[22px] shrink-0 place-items-center rounded-full border border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)]"
           >
             <Icon name="trash-2" size={11} />
           </span>
@@ -407,7 +414,7 @@ export const CommentNode = component$<CommentNodeProps>((props) => {
       class="forum-comment group/trunk relative min-w-0 max-w-full"
     >
       <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
-        <Avatar name={props.comment.authorName} size={22} class="mt-px" />
+        <Avatar name={props.comment.authorName} size={22} class="pointer-events-none relative z-20 mt-px" />
         <div
           class="min-w-0 flex-1"
           style={

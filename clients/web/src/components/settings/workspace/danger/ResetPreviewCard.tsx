@@ -14,7 +14,7 @@ export interface ResetPreviewCardProps {
 export const ResetPreviewCard = component$<ResetPreviewCardProps>((props) => (
   <PanelCard
     title="Reset preview data"
-    description="Restore workspace profile, roles, permissions, overrides, members, invites and the audit log to the original mock values. Your preview role is kept."
+    description="Restore workspaces, channels, profile, roles, permissions, overrides, members, invites and the audit log to the original mock values. Your preview role is kept."
   >
     {!props.confirming ? (
       <div class="flex flex-wrap items-center gap-2.5">
@@ -28,8 +28,8 @@ export const ResetPreviewCard = component$<ResetPreviewCardProps>((props) => (
     ) : (
       <div role="group" aria-label="Confirm resetting preview data" class={confirmBox}>
         <p class="m-0 text-[12.5px] leading-relaxed text-[var(--text-primary)]">
-          Discard all preview changes and restore the original mock workspace, roles, members,
-          invites and audit log?
+          Discard all preview changes and restore the original mock workspaces, channels, roles,
+          members, invites and audit log?
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="ghost" size="sm" onClick$={() => props.onCancel$()}>

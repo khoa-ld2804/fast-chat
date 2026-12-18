@@ -1,6 +1,6 @@
 # 11 — Frontend Architecture & Efficiency
 
-Concise map of `clients/web` (Qwik 2 RC + Qwik Router SSR + Tailwind CSS 4): **product frontend feature-complete against a deterministic browser mock layer; real Go core/ConnectRPC + Centrifugo swap deferred**. Covers module boundaries, the pure core → adapter → view flow, proto-shaped mock API/auth contracts, auth/forum/documents/markdown/i18n modules, the Rune/native parity contract (`clients/rune`: desktop + mobile from one Rust codebase), the docs build-time pipeline, the preview compile-out factory, and the efficiency rules that keep the app network-free at the API level and snappy.
+Concise map of `clients/web` (Qwik 2 RC + Qwik Router SSR + Tailwind CSS 4): **product frontend wired to the local Go core by default (ConnectRPC + Centrifugo binary Protobuf + RustFS uploads), with a deterministic browser mock backend behind `VITE_CHAT_MODE=mock`**. Covers module boundaries, the pure core → adapter → view flow, proto-shaped mock API/auth contracts, auth/forum/documents/markdown/i18n modules, the Rune/native parity contract (`clients/rune`: desktop + mobile from one Rust codebase), the docs build-time pipeline, the preview compile-out factory, and the efficiency rules that keep the app network-free at the API level and snappy.
 
 Working/showcase title: **Fast Chat** ("chat, but fast"); the public design system remains **Chat Design System**.
 
@@ -10,9 +10,9 @@ Working/showcase title: **Fast Chat** ("chat, but fast"); the public design syst
 
 ```text
 fast-chat/
-  clients/web/       # Qwik web product frontend (complete against mock layer; primary deliverable today)
+  clients/web/       # Qwik web product frontend (real backend default; mock mode optional)
   clients/rune/      # Rune native desktop + mobile from one Rust codebase (platform targets/adapters; deferred)
-  server/            # Go core (stable) + later Zig extreme under same proto contract (real backend deferred)
+  cmd/core/ + internal/  # Go core (ConnectRPC + Centrifugo + Postgres/Kvrocks/RustFS); Zig extreme later under same proto contract
   proto/             # chat/v1 protobuf contract (RPC + realtime event payloads)
   docs/              # design/architecture docs (source of truth)
   design/            # tokens/Penpot/tooling; tooling builds tokens.css + tokens.rs
@@ -22,7 +22,7 @@ fast-chat/
 - **Split later only when a real reason appears:** separate owning teams, CI time/release cadence conflicts (especially mobile release blocking web/core), or access/permission boundaries (e.g. publishing `proto` as a versioned package) — not folder tidiness.
 - **Public design system stays separate:** published as a public mirror/export (tokens/design artifacts/docs, CC BY 4.0) with fresh history; private app/backend source stays closed.
 - **Native client = Rune for both desktop and mobile:** one codebase, platform targets/adapters; no separate second native client or per-platform Swift token output. Realtime integration uses Centrifugo binary Protobuf publications with shared `events.proto` payload types; RPC uses ConnectRPC/gRPC.
-- **Current mock-backed state:** all UI/state flows go through proto-shaped `ChatApi` contracts (`src/core/api/**`) and deterministic browser mock backends (`src/data/api/**`, `src/data/auth/**`; localStorage persistence, 12ms default latency, version/conflict/idempotency semantics, realtime event bus); no network calls. Preview/lab compile-out still applies. Future swap: ConnectRPC/gRPC + Centrifugo binary Proto publications (docs/02) without changing module boundaries.
+- **Current state:** all UI/state flows go through proto-shaped `ChatApi` contracts (`src/core/api/**`). Default real mode (`src/data/api/remote.ts`, `src/data/api/remote-auth.ts`, `src/data/chat/remote-bridge.ts`, `src/data/realtime/**`) calls the Go core over ConnectRPC and Centrifugo; `VITE_CHAT_MODE=mock` switches to deterministic browser mock backends (`src/data/api/mock-backend.ts`, `src/data/auth/**`; localStorage persistence, simulated latency, version/conflict/idempotency semantics, realtime event bus) with no network calls. Preview/lab compile-out still applies.
 
 ## 1. Module boundaries & hierarchy
 

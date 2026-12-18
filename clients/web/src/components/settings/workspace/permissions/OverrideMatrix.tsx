@@ -161,7 +161,7 @@ export const OverrideMatrix = component$<OverrideMatrixProps>((props) => {
                               )}
                             >
                               {OVERRIDE_VALUES.map((option) => (
-                                <option key={option} value={option}>
+                                <option key={option} value={option} selected={option === value}>
                                   {OVERRIDE_LABELS[option]}
                                 </option>
                               ))}

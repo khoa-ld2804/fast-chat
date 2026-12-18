@@ -19,11 +19,11 @@ export interface DeleteWorkspaceCardProps {
   onConfirm$: QRL<() => void>;
 }
 
-/** Owner-only delete request with typed workspace-name confirmation (mock only). */
+/** Owner-only delete flow with typed workspace-name confirmation (local mock backend). */
 export const DeleteWorkspaceCard = component$<DeleteWorkspaceCardProps>((props) => (
   <PanelCard
     title="Delete workspace"
-    description="Permanently remove the workspace, its channels and messages. This is a preview, so nothing is actually deleted."
+    description="Remove this workspace, its channels and stored settings from this browser."
   >
     {!props.confirming ? (
       <div class="flex flex-wrap items-center gap-2.5">
@@ -39,15 +39,15 @@ export const DeleteWorkspaceCard = component$<DeleteWorkspaceCardProps>((props) 
         </Button>
         <p class="m-0 max-w-[44ch] text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
           {props.isOwner
-            ? "You'll be asked to type the workspace name before the mock deletion step is confirmed."
+            ? "You'll be asked to type the workspace name before deletion is confirmed."
             : `Disabled while previewing ${ROLE_LABELS[props.actorRole]}. Only the Owner can request deletion.`}
         </p>
       </div>
     ) : (
       <div role="group" aria-label="Confirm workspace deletion" class={confirmBox}>
         <p class="m-0 text-[12.5px] leading-relaxed text-[var(--text-primary)]">
-          This is a preview: nothing will be deleted and no data leaves this browser. Confirming
-          only logs a mock deletion request in the audit log.
+          Confirming removes the workspace, its channels and its stored settings from this browser.
+          No data leaves this browser.
         </p>
         <Input
           label={`Type ${props.workspaceName} to confirm`}

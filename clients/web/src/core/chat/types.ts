@@ -30,6 +30,8 @@ export interface ChatAttachment {
   progress?: number;
   sizeBytes?: number;
   contentType?: string;
+  /** Remote download URL (real backend attachments). */
+  url?: string;
 }
 
 export interface ChatReaction {
@@ -41,6 +43,8 @@ export interface ChatReaction {
 export interface ChatReplyRef {
   author: string;
   text: string;
+  /** Optional selected phrase when replying to a specific excerpt. */
+  quote?: string;
 }
 
 export interface ChatThreadRef {
@@ -55,12 +59,18 @@ export interface ChatMessage {
   authorId: string;
   time: string;
   day?: string;
+  /** ISO timestamp from the real backend (search corpus, edits). */
+  createdAt?: string;
+  /** Monotonic room sequence from the real backend. */
+  roomSeq?: number;
   text: string;
   edited?: boolean;
   deleted?: boolean;
   pending?: boolean;
   failed?: boolean;
   replyTo?: ChatReplyRef | null;
+  /** Optional id of the parent message for thread replies from the backend. */
+  replyToId?: string;
   attachments?: ChatAttachment[];
   reactions?: ChatReaction[];
   thread?: ChatThreadRef | null;
@@ -93,6 +103,8 @@ export interface ChatWorkspace {
   name: string;
   initials: string;
   tone: Tone;
+  role?: "owner" | "admin" | "member";
+  memberCount?: number;
   unread?: boolean;
 }
 

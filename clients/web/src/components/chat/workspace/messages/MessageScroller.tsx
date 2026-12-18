@@ -42,6 +42,25 @@ function estimateRowHeight(row: MessageRowView): number {
   return height;
 }
 
+interface SelectionReply {
+  messageId: string;
+  quote: string;
+  top: number;
+  left: number;
+}
+
+function selectionQuote(raw: string): string {
+  const clean = raw.replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  return clean.length > 280 ? `${clean.slice(0, 279).trimEnd()}…` : clean;
+}
+
+function messageElementFor(node: Node | null): HTMLElement | null {
+  if (!node) return null;
+  const el = node instanceof Element ? node : node.parentElement;
+  return el?.closest<HTMLElement>("[data-mid]") ?? null;
+}
+
 export interface MessageScrollerProps {
   rows: MessageRowView[];
   currentUserId: string;
@@ -52,7 +71,7 @@ export interface MessageScrollerProps {
   icon: string;
   anchor: "top" | "bottom";
   onOpenThread$: QRL<(messageId: string) => void>;
-  onReply$?: QRL<(messageId: string) => void>;
+  onReply$?: QRL<(messageId: string, quote?: string) => void>;
   onReact$: QRL<(messageId: string, emoji: string) => void>;
   /* Additive product features (safe to omit). */
   onEdit$?: QRL<(messageId: string, text: string) => void>;
@@ -82,30 +101,86 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
   const picker = useSignal<{ id: string; top: number; left: number } | null>(
     null,
   );
+  const selectionReply = useSignal<SelectionReply | null>(null);
+
+  const hideSelectionReply = $(() => {
+    if (selectionReply.value) selectionReply.value = null;
+  });
+
+  const syncSelectionReply = $(() => {
+    if (!props.onReply$) return hideSelectionReply();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return hideSelectionReply();
+    const range = sel.getRangeAt(0);
+    const startEl = messageElementFor(range.startContainer);
+    const endEl = messageElementFor(range.endContainer);
+    const commonEl = messageElementFor(range.commonAncestorContainer);
+    const content = contentRef.value;
+    if (!startEl || startEl !== endEl || startEl !== commonEl || !content?.contains(startEl)) {
+      return hideSelectionReply();
+    }
+    const quote = selectionQuote(sel.toString());
+    const messageId = startEl.dataset.mid;
+    if (!quote || !messageId) return hideSelectionReply();
+    const rect = range.getBoundingClientRect();
+    const width = 176;
+    const left = Math.max(
+      8,
+      Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8),
+    );
+    const top =
+      rect.top - 40 >= 8
+        ? rect.top - 40
+        : Math.min(rect.bottom + 8, Math.max(8, window.innerHeight - 42));
+    selectionReply.value = {
+      messageId,
+      quote,
+      top: Math.max(8, Math.round(top)),
+      left: Math.round(left),
+    };
+  });
 
   useOnDocument(
     "pointerdown",
     $((event) => {
-      if (!picker.value) return;
       const target = event.target as Element | null;
+      if (
+        selectionReply.value &&
+        !target?.closest("[data-selection-reply]")
+      ) {
+        selectionReply.value = null;
+      }
+      if (!picker.value) return;
       if (target?.closest("[data-reaction-picker],[data-reaction-toggle],[data-emoji-popover]"))
         return;
       picker.value = null;
     }),
   );
 
+  useOnDocument("selectionchange", $(() => syncSelectionReply()));
+
   useOnDocument(
     "keydown",
     $((event) => {
-      if ((event as KeyboardEvent).key === "Escape" && picker.value)
-        picker.value = null;
+      if ((event as KeyboardEvent).key !== "Escape") return;
+      if (picker.value) picker.value = null;
+      if (selectionReply.value) selectionReply.value = null;
     }),
+  );
+
+  useOnDocument(
+    "scroll",
+    $(() => {
+      hideSelectionReply();
+    }),
+    { capture: true },
   );
 
   useOnDocument(
     "wheel",
     $(() => {
       if (picker.value) picker.value = null;
+      hideSelectionReply();
     }),
   );
 
@@ -113,6 +188,7 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
     "touchmove",
     $(() => {
       if (picker.value) picker.value = null;
+      hideSelectionReply();
     }),
   );
 
@@ -481,6 +557,39 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
             ))}
           </span>
           <span>{typingLabel}</span>
+        </div>
+      )}
+
+      {selectionReply.value && (
+        <div
+          class="fixed z-50"
+          style={{
+            top: `${selectionReply.value.top}px`,
+            left: `${selectionReply.value.left}px`,
+            maxWidth: "calc(100vw - 16px)",
+          }}
+        >
+          <button
+            type="button"
+            data-selection-reply
+            aria-label="Reply to selection"
+            title="Reply to selection"
+            onPointerDown$={(event) => event.preventDefault()}
+            onClick$={() => {
+              const active = selectionReply.value;
+              if (!active) return;
+              selectionReply.value = null;
+              window.getSelection()?.removeAllRanges();
+              props.onReply$?.(active.messageId, active.quote);
+            }}
+            class={cx(
+              "ui-pop-in inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--surface-1)] px-3 text-[11.5px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-2)] transition-colors duration-150 hover:bg-[var(--surface-2)]",
+              focusRing,
+            )}
+          >
+            <Icon name="reply" size={13} class="shrink-0 text-[var(--accent-text)]" />
+            <span class="truncate">Reply to selection</span>
+          </button>
         </div>
       )}
 

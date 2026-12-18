@@ -1,0 +1,60 @@
+{
+  "http_server": {
+    "address": "",
+    "port": 8000
+  },
+  "engine": {
+    "type": "memory"
+  },
+  "client": {
+    "token": {
+      "hmac_secret_key": "fastchat-dev-centrifugo-hmac-secret"
+    },
+    "allowed_origins": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      "http://100.117.199.126:5173",
+      "http://localhost:4173",
+      "http://127.0.0.1:4173",
+      "http://100.117.199.126:4173"
+    ]
+  },
+  "http_api": {
+    "key": "fastchat-dev-centrifugo-key"
+  },
+  "channel": {
+    "without_namespace": {
+      "allow_subscribe_for_client": false
+    },
+    "namespaces": [
+      {
+        "name": "room",
+        "presence": true,
+        "join_leave": true,
+        "history_size": 50,
+        "history_ttl": "5m",
+        "allow_subscribe_for_client": false,
+        "allow_presence_for_subscriber": true
+      },
+      {
+        "name": "user",
+        "presence": false,
+        "history_size": 20,
+        "history_ttl": "5m",
+        "allow_subscribe_for_client": false
+      }
+    ]
+  },
+  "grpc_api": {
+    "enabled": true,
+    "address": "0.0.0.0",
+    "port": 10000,
+    "key": "fastchat-dev-centrifugo-key"
+  },
+  "admin": {
+    "enabled": false
+  },
+  "log": {
+    "level": "info"
+  }
+}

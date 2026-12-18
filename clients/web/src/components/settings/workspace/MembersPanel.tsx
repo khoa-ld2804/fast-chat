@@ -8,12 +8,12 @@ import {
   type WorkspaceRole,
 } from "~/core/permissions";
 import {
-  saveWorkspaceState,
   usePreviewRole,
   useWorkspaceState,
 } from "~/data/permissions/qwik";
 import { currentUser } from "~/data/permissions/fixtures";
 import type { MutationFeedback } from "./shared";
+import { persistWorkspaceAccess } from "./persist";
 import { MembersPanelView } from "./MembersPanelView";
 import type { PanelProps } from "./shared";
 
@@ -26,7 +26,7 @@ export const MembersPanel = component$<PanelProps>((props) => {
     (member: WorkspaceMember, nextRole: WorkspaceRole): MutationFeedback => {
       const result = setMemberRole(state.value, role.value, member.id, nextRole);
       if (!result.ok) return { ok: false, error: result.error };
-      if (result.changed) state.value = saveWorkspaceState(result.state);
+      if (result.changed) state.value = persistWorkspaceAccess(result.state);
       return { ok: true, changed: result.changed };
     },
   );
@@ -34,21 +34,21 @@ export const MembersPanel = component$<PanelProps>((props) => {
   const remove = $((memberId: string): MutationFeedback => {
     const result = removeMember(state.value, role.value, memberId);
     if (!result.ok) return { ok: false, error: result.error };
-    state.value = saveWorkspaceState(result.state);
+    state.value = persistWorkspaceAccess(result.state);
     return { ok: true, changed: result.changed };
   });
 
   const invite = $((email: string, nextRole: WorkspaceRole): MutationFeedback => {
     const result = inviteMember(state.value, role.value, email, nextRole);
     if (!result.ok) return { ok: false, error: result.error };
-    state.value = saveWorkspaceState(result.state);
+    state.value = persistWorkspaceAccess(result.state);
     return { ok: true, changed: result.changed };
   });
 
   const revoke = $((inviteId: string): MutationFeedback => {
     const result = revokeInvite(state.value, role.value, inviteId);
     if (!result.ok) return { ok: false, error: result.error };
-    state.value = saveWorkspaceState(result.state);
+    state.value = persistWorkspaceAccess(result.state);
     return { ok: true, changed: result.changed };
   });
 

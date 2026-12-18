@@ -2,6 +2,7 @@
  * Field names are camelCase versions of proto/chat/v1/*.proto; timestamps are
  * ISO-8601 strings, int64 ms/seq remain numbers. Pure TS, no Qwik/DOM. */
 import type { AppearancePreferences } from "../appearance/preferences";
+import type { WorkspaceState } from "../permissions/types";
 
 export type { AppearancePreferences };
 
@@ -405,11 +406,15 @@ export interface CreateRoomRequest {
   topic?: string;
   memberIds?: string[];
   clientRequestId?: string;
+  /** Workspace scope (defaults to caller's active workspace when omitted). */
+  workspaceId?: string;
 }
 
 export interface ListRoomsRequest {
   pageSize?: number;
   cursor?: string;
+  /** Workspace filter (omitted = all caller rooms). */
+  workspaceId?: string;
 }
 
 export interface ListRoomsResponse {
@@ -469,6 +474,15 @@ export interface Reaction {
   emoji: string;
   count: number;
   mine?: boolean;
+}
+
+export interface ToggleMessageReactionRequest {
+  messageId: string;
+  emoji: string;
+}
+
+export interface ToggleMessageReactionResponse {
+  message: Message;
 }
 
 export interface Message {
@@ -881,7 +895,9 @@ export interface MessageApi {
   editMessage(req: EditMessageRequest): Promise<Message>;
   deleteMessage(req: DeleteMessageRequest): Promise<DeleteMessageResponse>;
   getHistory(req: GetHistoryRequest): Promise<GetHistoryResponse>;
-  /** Preview pin/unpin extension (client mock parity with chat store). */
+  /** Reaction toggle RPC (caller-accurate mine). */
+  toggleMessageReaction(req: ToggleMessageReactionRequest): Promise<ToggleMessageReactionResponse>;
+  /** Pin/unpin RPC (desired final state; idempotent). */
   pinMessage(req: PinMessageRequest): Promise<PinMessageResponse>;
 }
 
@@ -913,6 +929,126 @@ export interface RealtimeApi {
   getPresence(req: GetPresenceRequest): Promise<GetPresenceResponse>;
 }
 
+/* ---------------- workspaces (company/workspace directory extension) ---------------- */
+
+export type WorkspaceTone = "accent" | "success" | "warning" | "danger" | "neutral";
+export type WorkspaceChannelKind = "text" | "voice" | "forum" | "document" | "dm";
+
+export interface Workspace {
+  id: string;
+  name: string;
+  initials: string;
+  tone: WorkspaceTone;
+  domain: string;
+  inviteCode: string;
+  ownerId: string;
+  createdAt: string;
+  /** Caller's workspace role from WorkspaceService (owner/admin/member). */
+  role?: MemberRole;
+  memberCount?: number;
+  unread?: boolean;
+}
+
+export interface WorkspaceChannel {
+  id: string;
+  workspaceId: string;
+  name: string;
+  kind: WorkspaceChannelKind;
+  topic: string;
+  category: string;
+  memberIds: string[];
+  createdBy: string;
+  createdAt: string;
+  unread?: number;
+  mentions?: number;
+  muted?: boolean;
+}
+
+export interface WorkspaceDirectoryView {
+  workspaces: Workspace[];
+  activeWorkspaceId: string;
+  channels: WorkspaceChannel[];
+  /** Mock convenience: per-workspace member/role/invite/audit state (permissions shape). */
+  access?: Record<string, WorkspaceState>;
+}
+
+export interface GetWorkspaceAccessRequest {
+  workspaceId: string;
+}
+
+export interface UpdateWorkspaceAccessRequest {
+  workspaceId: string;
+  state: WorkspaceState;
+}
+
+export interface WorkspaceAccessResponse {
+  workspaceId: string;
+  state: WorkspaceState;
+}
+
+export interface WorkspaceMutationResponse extends WorkspaceDirectoryView {
+  workspace?: Workspace;
+  channel?: WorkspaceChannel;
+  created?: boolean;
+}
+
+export interface SelectWorkspaceRequest {
+  workspaceId: string;
+}
+
+export interface CreateWorkspaceRequest {
+  name: string;
+  initials?: string;
+  clientRequestId?: string;
+}
+
+export interface UpdateWorkspaceGeneralRequest {
+  workspaceId: string;
+  name: string;
+  icon: string;
+  domain: string;
+  inviteCode: string;
+}
+
+export interface RenameWorkspaceRequest {
+  workspaceId: string;
+  name: string;
+}
+
+export interface DeleteWorkspaceRequest {
+  workspaceId: string;
+}
+
+export interface CreateWorkspaceChannelRequest {
+  workspaceId: string;
+  name: string;
+  kind?: Exclude<WorkspaceChannelKind, "dm"> | "text" | "voice" | "forum" | "document";
+  topic?: string;
+  category?: string;
+  clientRequestId?: string;
+}
+
+export interface OpenWorkspaceDmRequest {
+  workspaceId: string;
+  userId: string;
+  userName?: string;
+  clientRequestId?: string;
+}
+
+export interface WorkspaceApi {
+  list(req?: EmptyResponse): Promise<WorkspaceDirectoryView>;
+  select(req: SelectWorkspaceRequest): Promise<WorkspaceDirectoryView>;
+  create(req: CreateWorkspaceRequest): Promise<WorkspaceMutationResponse>;
+  updateGeneral(req: UpdateWorkspaceGeneralRequest): Promise<WorkspaceMutationResponse>;
+  rename(req: RenameWorkspaceRequest): Promise<WorkspaceMutationResponse>;
+  deleteWorkspace(req: DeleteWorkspaceRequest): Promise<WorkspaceMutationResponse>;
+  createChannel(req: CreateWorkspaceChannelRequest): Promise<WorkspaceMutationResponse>;
+  openDirectMessage(req: OpenWorkspaceDmRequest): Promise<WorkspaceMutationResponse>;
+  getAccess(req: GetWorkspaceAccessRequest): Promise<WorkspaceAccessResponse>;
+  updateAccess(req: UpdateWorkspaceAccessRequest): Promise<WorkspaceAccessResponse>;
+  reset(req?: EmptyResponse): Promise<WorkspaceDirectoryView>;
+}
+
 /** Complete mockable client surface consumed by UI/data adapters. */
 export interface ChatApi {
   auth: AuthApi;
@@ -923,6 +1059,7 @@ export interface ChatApi {
   documents: DocumentApi;
   attachments: AttachmentApi;
   realtime: RealtimeApi;
+  workspaces: WorkspaceApi;
 }
 
 /** Alias used by transports/tests. */

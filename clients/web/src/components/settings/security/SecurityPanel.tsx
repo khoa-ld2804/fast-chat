@@ -168,8 +168,8 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
 
   /* --------------------------- helpers / refresh ------------------------- */
 
-  const refreshOverview = $(() => {
-    const result = authActions().getSecurityOverview();
+  const refreshOverview = $(async () => {
+    const result = await authActions().getSecurityOverview();
     if (result.ok) {
       data.overview.value = result.value;
       data.error.value = null;
@@ -262,7 +262,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     }
     state.busy = true;
     await Promise.resolve();
-    const result = authActions().changePassword(
+    const result = await authActions().changePassword(
       hasPassword ? state.current : "",
       state.next,
     );
@@ -304,7 +304,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     ui.totp.confirmError = undefined;
     ui.totp.confirmCode = "";
     await Promise.resolve();
-    const result = authActions().beginTotpEnrollment();
+    const result = await authActions().beginTotpEnrollment();
     ui.totp.confirmBusy = false;
     if (result.ok) {
       ui.totp.enrollment = result.value;
@@ -331,7 +331,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     ui.totp.confirmBusy = true;
     ui.totp.confirmError = undefined;
     await Promise.resolve();
-    const result = authActions().confirmTotpEnrollment(
+    const result = await authActions().confirmTotpEnrollment(
       enrollment.ceremonyId,
       ui.totp.confirmCode,
     );
@@ -427,8 +427,8 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     const kind = proof.kind;
     const result =
       kind === "disable"
-        ? authActions().disableTotp(proof.method, code)
-        : authActions().regenerateRecoveryCodes(proof.method, code);
+        ? await authActions().disableTotp(proof.method, code)
+        : await authActions().regenerateRecoveryCodes(proof.method, code);
     proof.busy = false;
     if (result.ok) {
       ui.totp.proof = null;
@@ -510,7 +510,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     }
     ui.passkeys.busy = true;
     await Promise.resolve();
-    const result = authActions().addPasskey(nameCheck.value);
+    const result = await authActions().addPasskey(nameCheck.value);
     ui.passkeys.busy = false;
     if (result.ok) {
       const added = result.value;
@@ -551,7 +551,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     if (!id || ui.passkeys.removeBusy) return;
     ui.passkeys.removeBusy = true;
     await Promise.resolve();
-    const result = authActions().removePasskey(id);
+    const result = await authActions().removePasskey(id);
     ui.passkeys.removeBusy = false;
     if (result.ok) {
       ui.passkeys.removingId = null;
@@ -585,7 +585,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     if (!id || ui.sessions.busy) return;
     ui.sessions.busy = true;
     await Promise.resolve();
-    const result = authActions().revokeSession(id);
+    const result = await authActions().revokeSession(id);
     ui.sessions.busy = false;
     if (result.ok) {
       ui.sessions.confirmRevokeId = null;
@@ -616,7 +616,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     if (ui.sessions.busy) return;
     ui.sessions.busy = true;
     await Promise.resolve();
-    const result = authActions().logoutAll();
+    const result = await authActions().logoutAll();
     ui.sessions.busy = false;
     ui.sessions.confirmLogoutAll = false;
     if (!result.ok) {
@@ -651,7 +651,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     const identity = data.overview.value?.identities.find(
       (entry) => entry.provider === providerId,
     );
-    const result = authActions().unlinkOidc(providerId);
+    const result = await authActions().unlinkOidc(providerId);
     ui.identities.busyProvider = null;
     if (result.ok) {
       ui.identities.unlinkingProvider = null;
@@ -678,7 +678,7 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     if (ui.identities.busyProvider !== null) return;
     ui.identities.busyProvider = provider.id;
     await Promise.resolve();
-    const result = authActions().linkOidc(provider.id);
+    const result = await authActions().linkOidc(provider.id);
     if (result.ok) {
       window.location.assign(result.value.startUrl);
       return;
@@ -765,14 +765,14 @@ export const SecurityPanel = component$<SecurityPanelProps>((props) => {
     await Promise.resolve();
     let result: { ok: true; value: unknown } | { ok: false; error: AuthError };
     if (method === "passkey") {
-      result = authActions().stepUpWithPasskey();
+      result = await authActions().stepUpWithPasskey();
     } else if (
       method === "password" ||
       method === "totp" ||
       method === "recovery_code"
     ) {
       const proof: StepUpProof = { method, code };
-      result = authActions().stepUp(proof);
+      result = await authActions().stepUp(proof);
     } else {
       result = { ok: false, error: { reason: "invalid_request" } };
     }

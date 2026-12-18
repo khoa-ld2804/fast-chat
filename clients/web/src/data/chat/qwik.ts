@@ -25,6 +25,12 @@ import {
   getMockApi,
   wireMockPreferences,
 } from "~/data/api/qwik";
+import { isRemoteMode } from "~/data/api/remote-config";
+import {
+  attachRemoteBridge,
+  hydrateChatFromRemote,
+  type ChatRemoteBridge,
+} from "./remote-bridge";
 import type {
   ChannelNotifyMode,
   ChatAttachment,
@@ -136,7 +142,7 @@ export interface ChatWorkspaceActions {
   onClearReply$: QRL<() => void>;
   onSendMessage$: QRL<(roomId: string, text: string, attachment?: ChatAttachment) => void>;
   onToggleReaction$: QRL<(messageId: string, emoji: string) => void>;
-  onSetReply$: QRL<(messageId: string) => void>;
+  onSetReply$: QRL<(messageId: string, quote?: string) => void>;
   onSendReply$: QRL<(parentId: string, text: string) => void>;
   onOpenThread$: QRL<(messageId: string) => void>;
   onShowThreadList$: QRL<() => void>;
@@ -185,7 +191,7 @@ export interface ChatWorkspaceActions {
   onClearDraft$: QRL<(roomId: string) => void>;
   onSetConnection$: QRL<(state: ConnectionState) => void>;
   onSetPresence$: QRL<(userId: string, presence: ChatUser["presence"], statusNote?: string) => void>;
-  onCreateWorkspace$: QRL<(name: string, id?: string) => void>;
+  onCreateWorkspace$: QRL<(name: string, initials?: string) => void>;
   onCreateRoom$: QRL<(name: string, options?: CreateRoomInput) => void>;
   onJoinRoom$: QRL<(roomId: string, userId?: string) => void>;
   onLeaveRoom$: QRL<(roomId: string, userId?: string) => void>;
@@ -217,6 +223,7 @@ function initOptions(props: ChatInitOptions): ChatInitOptions {
 function createWorkspaceStore(options: ChatInitOptions): ChatStore {
   return createChatStore({ ...options, seed: buildChatSeed(), ports: qwikPorts });
 }
+
 
 function snapshotView(view: ChatView): ChatWorkspaceViewData {
   return {
@@ -276,6 +283,7 @@ function snapshotView(view: ChatView): ChatWorkspaceViewData {
 interface StoreRuntime {
   store?: NoSerialize<ChatStore>;
   api?: NoSerialize<ChatApi>;
+  bridge?: NoSerialize<ChatRemoteBridge>;
 }
 
 /**
@@ -303,16 +311,33 @@ export function useChatWorkspace(
   useVisibleTask$(({ cleanup }) => {
     if (!isBrowser) return;
     const store = createWorkspaceStore(initOptions(props));
-    // Browser-only mock wiring: the API is a function graph and must never be
+    // Browser-only wiring: the API is a function graph and must never be
     // stored in serializable state; obtain the singleton inside this task.
     const api = runtime.api ?? getMockApi();
-    const apiSink: ChatApiSinkHandle | null = attachChatApiSink(store, api);
+    const remote = isRemoteMode();
+    const apiSink: ChatApiSinkHandle | null = remote ? null : attachChatApiSink(store, api);
     let disposed = false;
     runtime.store = noSerialize(store);
+    runtime.bridge = undefined;
     void ensureMockApiSession(api).then(() => {
       if (disposed) return;
       wireMockPreferences(api);
     });
+
+    if (remote) {
+      void hydrateChatFromRemote(store, api, () => disposed).then((result) => {
+        if (disposed || !result) return;
+        const bridge = attachRemoteBridge({
+          store,
+          api,
+          userId: result.userId,
+          roomIds: result.roomIds,
+        });
+        runtime.bridge = noSerialize(bridge);
+        const activeRoomId = store.getContext().activeRoomId;
+        if (activeRoomId) bridge.markRead(activeRoomId);
+      });
+    }
 
     // Plain baseline of what the proxy currently holds. The store wraps
     // `initial` in place, so keep a shallow copy of its values.
@@ -352,6 +377,8 @@ export function useChatWorkspace(
       disposed = true;
       batch.cancel();
       unsubscribe();
+      runtime.bridge?.dispose();
+      runtime.bridge = undefined;
       apiSink?.dispose();
       if (idleId !== null && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(idleId);
@@ -376,25 +403,54 @@ export function useChatWorkspace(
 
   const actions: ChatWorkspaceActions = {
     onClearReply$: $(() => runtime.store?.actions.clearReply()),
-    onSendMessage$: $((roomId: string, text: string, attachment?: ChatAttachment) =>
-      runtime.store?.actions.sendMessage(roomId, text, attachment),
+    onSendMessage$: $((roomId: string, text: string, attachment?: ChatAttachment) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.sendMessage(roomId, text, attachment);
+        return;
+      }
+      runtime.store?.actions.sendMessage(roomId, text, attachment);
+    }),
+    onToggleReaction$: $((messageId: string, emoji: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.toggleReaction(messageId, emoji);
+        return;
+      }
+      runtime.store?.actions.toggleReaction(messageId, emoji);
+    }),
+    onSetReply$: $((messageId: string, quote?: string) =>
+      runtime.store?.actions.setReply(messageId, quote),
     ),
-    onToggleReaction$: $((messageId: string, emoji: string) =>
-      runtime.store?.actions.toggleReaction(messageId, emoji),
-    ),
-    onSetReply$: $((messageId: string) => runtime.store?.actions.setReply(messageId)),
-    onSendReply$: $((parentId: string, text: string) => runtime.store?.actions.sendReply(parentId, text)),
+    onSendReply$: $((parentId: string, text: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.sendReply(parentId, text);
+        return;
+      }
+      runtime.store?.actions.sendReply(parentId, text);
+    }),
     onOpenThread$: $((messageId: string) => runtime.store?.actions.openThread(messageId)),
     onShowThreadList$: $(() => runtime.store?.actions.showThreadList()),
     onCloseThreads$: $(() => runtime.store?.actions.closeThreads()),
     onToggleThreads$: $(() => runtime.store?.actions.toggleThreads()),
     onToggleDetails$: $(() => runtime.store?.actions.toggleDetails()),
     onSelectThread$: $((parentId: string) => runtime.store?.actions.selectThread(parentId)),
-    onSelectRoom$: $((roomId: string) => runtime.store?.actions.selectRoom(roomId)),
+    onSelectRoom$: $((roomId: string) => {
+      runtime.store?.actions.selectRoom(roomId);
+      runtime.bridge?.selectRoom(roomId);
+    }),
     onSelectSearchResult$: $((result: ChatSearchResultView) =>
       runtime.store?.actions.selectSearchResult(result),
     ),
-    onSelectWorkspace$: $((workspaceId: string) => runtime.store?.actions.selectWorkspace(workspaceId)),
+    onSelectWorkspace$: $((workspaceId: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.selectWorkspace(workspaceId);
+        return;
+      }
+      runtime.store?.actions.selectWorkspace(workspaceId);
+    }),
     onSaveRoomTopic$: $((topic: string) => runtime.store?.actions.saveRoomTopic(topic)),
     onSetRoomNotify$: $((mode: ChannelNotifyMode) => runtime.store?.actions.setRoomNotify(mode)),
     onCopyChannelLink$: $(() => runtime.store?.actions.copyChannelLink()),
@@ -425,19 +481,50 @@ export function useChatWorkspace(
     onToast$: $((message: string) => runtime.store?.actions.toastFromSettings(message)),
     onDismissToast$: $(() => runtime.store?.actions.dismissToast()),
     onSearchFromSidebar$: $(() => runtime.store?.actions.searchFromSidebar()),
-    onEditMessage$: $((messageId: string, text: string) =>
-      runtime.store?.actions.editMessage(messageId, text),
-    ),
-    onDeleteMessage$: $((messageId: string) => runtime.store?.actions.deleteMessage(messageId)),
-    onTogglePin$: $((messageId: string) => runtime.store?.actions.togglePin(messageId)),
+    onEditMessage$: $((messageId: string, text: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.editMessage(messageId, text);
+        return;
+      }
+      runtime.store?.actions.editMessage(messageId, text);
+    }),
+    onDeleteMessage$: $((messageId: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.deleteMessage(messageId);
+        return;
+      }
+      runtime.store?.actions.deleteMessage(messageId);
+    }),
+    onTogglePin$: $((messageId: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.togglePin(messageId);
+        return;
+      }
+      runtime.store?.actions.togglePin(messageId);
+    }),
     onCopyMessageLink$: $((messageId: string) =>
       runtime.store?.actions.copyMessageLink(messageId),
     ),
-    onMarkRead$: $((roomId?: string) => runtime.store?.actions.markRead(roomId)),
+    onMarkRead$: $((roomId?: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        bridge.markRead(roomId);
+        return;
+      }
+      runtime.store?.actions.markRead(roomId);
+    }),
     onMarkUnread$: $((roomId?: string) => runtime.store?.actions.markUnread(roomId)),
-    onTypingChange$: $((roomId: string, typing: boolean) =>
-      runtime.store?.actions.setTyping(roomId, typing),
-    ),
+    onTypingChange$: $((roomId: string, typing: boolean) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.sendTyping(roomId, typing);
+        return;
+      }
+      runtime.store?.actions.setTyping(roomId, typing);
+    }),
     onSaveDraft$: $((roomId: string, text: string) =>
       runtime.store?.actions.saveDraft(roomId, text),
     ),
@@ -448,12 +535,22 @@ export function useChatWorkspace(
     onSetPresence$: $((userId: string, presence: ChatUser["presence"], statusNote?: string) =>
       runtime.store?.actions.setPresence(userId, presence, statusNote),
     ),
-    onCreateWorkspace$: $((name: string, id?: string) =>
-      runtime.store?.actions.createWorkspace(name, id),
-    ),
-    onCreateRoom$: $((name: string, options?: CreateRoomInput) =>
-      runtime.store?.actions.createRoom(name, options),
-    ),
+    onCreateWorkspace$: $((name: string, initials?: string) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.createWorkspace(name, initials);
+        return;
+      }
+      runtime.store?.actions.createWorkspace(name);
+    }),
+    onCreateRoom$: $((name: string, options?: CreateRoomInput) => {
+      const bridge = runtime.bridge;
+      if (bridge) {
+        void bridge.createRoom(name, options);
+        return;
+      }
+      runtime.store?.actions.createRoom(name, options);
+    }),
     onJoinRoom$: $((roomId: string, userId?: string) =>
       runtime.store?.actions.joinRoom(roomId, userId),
     ),

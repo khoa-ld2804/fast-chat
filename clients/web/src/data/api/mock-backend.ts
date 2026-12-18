@@ -20,6 +20,22 @@ import {
   validateTotpCode,
 } from "../../core/api/index.ts";
 import { normalizeAppearancePreferences } from "../../core/appearance/preferences.ts";
+import { normalizeWorkspaceState } from "../../core/permissions/seed.ts";
+import type { WorkspaceState } from "../../core/permissions/types.ts";
+import {
+  createChannel as createWorkspaceChannelOp,
+  createDefaultWorkspaceDirectory,
+  createWorkspace as createWorkspaceOp,
+  createWorkspaceAccessState,
+  deleteWorkspace as deleteWorkspaceOp,
+  findWorkspace as findWorkspaceRecord,
+  normalizeWorkspaceDirectory,
+  openDirectMessage as openWorkspaceDmOp,
+  renameWorkspace as renameWorkspaceOp,
+  selectWorkspace as selectWorkspaceOp,
+  updateWorkspaceGeneral as updateWorkspaceGeneralOp,
+  type WorkspaceDirectory,
+} from "../../core/workspace/index.ts";
 import type {
   ApiTransport,
 } from "../../core/api/client.ts";
@@ -84,10 +100,26 @@ import type {
   UpdateDocumentRequest,
   UpdateForumCommentRequest,
   UpdateForumPostRequest,
+  ToggleMessageReactionRequest,
+  ToggleMessageReactionResponse,
   UpdatePreferencesRequest,
   User,
   UserEvent,
   UserPreferences,
+  Workspace,
+  WorkspaceChannel,
+  WorkspaceDirectoryView,
+  WorkspaceMutationResponse,
+  SelectWorkspaceRequest,
+  CreateWorkspaceRequest,
+  UpdateWorkspaceGeneralRequest,
+  RenameWorkspaceRequest,
+  DeleteWorkspaceRequest,
+  CreateWorkspaceChannelRequest,
+  OpenWorkspaceDmRequest,
+  GetWorkspaceAccessRequest,
+  UpdateWorkspaceAccessRequest,
+  WorkspaceAccessResponse,
 } from "../../core/api/types.ts";
 
 export interface ApiStorage {
@@ -161,6 +193,10 @@ interface MockState {
   sessions: Record<string, StoredSession>;
   activeToken: string | null;
   rooms: Room[];
+  activeWorkspaceId: string;
+  workspaces: Workspace[];
+  channels: WorkspaceChannel[];
+  workspaceAccess: Record<string, WorkspaceState>;
   members: RoomMember[];
   messages: Record<string, Message[]>;
   readStates: Record<string, ReadState>;
@@ -521,6 +557,11 @@ function createSeedState(nowMs: number): MockState {
     };
   }
 
+  const workspaceDirectory = createDefaultWorkspaceDirectory();
+  const workspaceAccess: Record<string, WorkspaceState> = {};
+  for (const workspace of workspaceDirectory.workspaces) {
+    workspaceAccess[workspace.id] = createWorkspaceAccessState(workspace);
+  }
   return {
     schema: 1,
     seq,
@@ -530,6 +571,10 @@ function createSeedState(nowMs: number): MockState {
     sessions: {},
     activeToken: null,
     rooms,
+    activeWorkspaceId: workspaceDirectory.activeWorkspaceId,
+    workspaces: workspaceDirectory.workspaces,
+    channels: workspaceDirectory.channels,
+    workspaceAccess,
     members,
     messages,
     readStates,
@@ -594,6 +639,7 @@ export class MockChatBackend implements ChatApi {
   readonly documents: ChatApi["documents"];
   readonly attachments: ChatApi["attachments"];
   readonly realtime: ChatApi["realtime"];
+  readonly workspaces: ChatApi["workspaces"];
 
   constructor(options: MockBackendOptions = {}) {
     this.nowFn = options.now ?? defaultNow;
@@ -653,6 +699,7 @@ export class MockChatBackend implements ChatApi {
       editMessage: (req) => this.editMessage(req),
       deleteMessage: (req) => this.deleteMessage(req),
       getHistory: (req) => this.getHistory(req),
+      toggleMessageReaction: (req) => this.toggleMessageReaction(req),
       pinMessage: (req) => this.pinMessage(req),
     };
     this.forum = {
@@ -678,6 +725,19 @@ export class MockChatBackend implements ChatApi {
       subscribe: (rooms, onEvent) => this.subscribe(rooms, onEvent),
       sendTyping: (req) => this.sendTyping(req),
       getPresence: (req) => this.getPresence(req),
+    };
+    this.workspaces = {
+      list: () => this.listWorkspaces(),
+      select: (req) => this.selectWorkspace(req),
+      create: (req) => this.createWorkspace(req),
+      updateGeneral: (req) => this.updateWorkspaceGeneral(req),
+      rename: (req) => this.renameWorkspace(req),
+      deleteWorkspace: (req) => this.deleteWorkspace(req),
+      createChannel: (req) => this.createWorkspaceChannel(req),
+      openDirectMessage: (req) => this.openWorkspaceDirectMessage(req),
+      getAccess: (req) => this.getWorkspaceAccess(req),
+      updateAccess: (req) => this.updateWorkspaceAccess(req),
+      reset: () => this.resetWorkspaces(),
     };
   }
 
@@ -729,6 +789,310 @@ export class MockChatBackend implements ChatApi {
     return null;
   }
 
+  /* ---- workspaces (company directory extension) ---- */
+
+  private workspaceDirectory(): WorkspaceDirectory {
+    return {
+      schema: 1,
+      activeWorkspaceId: this.state.activeWorkspaceId,
+      workspaces: this.state.workspaces,
+      channels: this.state.channels,
+    };
+  }
+
+  private workspaceAccessView(): Record<string, WorkspaceState> {
+    const access: Record<string, WorkspaceState> = {};
+    for (const workspace of this.state.workspaces) {
+      access[workspace.id] =
+        this.state.workspaceAccess[workspace.id] ?? createWorkspaceAccessState(workspace);
+    }
+    return clone(access);
+  }
+
+  private workspaceView(): WorkspaceDirectoryView {
+    return {
+      workspaces: clone(this.state.workspaces),
+      activeWorkspaceId: this.state.activeWorkspaceId,
+      channels: clone(this.state.channels),
+      access: this.workspaceAccessView(),
+    };
+  }
+
+  private reconcileWorkspaceAccess(directory: WorkspaceDirectory): void {
+    const next: Record<string, WorkspaceState> = {};
+    for (const workspace of directory.workspaces) {
+      next[workspace.id] = createWorkspaceAccessState(
+        workspace,
+        this.state.workspaceAccess[workspace.id],
+      );
+    }
+    this.state.workspaceAccess = next;
+  }
+
+  private commitWorkspaceDirectory(
+    directory: WorkspaceDirectory,
+    extra: { workspace?: Workspace; channel?: WorkspaceChannel; created?: boolean } = {},
+  ): WorkspaceMutationResponse {
+    this.state.activeWorkspaceId = directory.activeWorkspaceId;
+    this.state.workspaces = directory.workspaces;
+    this.state.channels = directory.channels;
+    this.reconcileWorkspaceAccess(directory);
+    this.persist();
+    return {
+      ...this.workspaceView(),
+      ...(extra.workspace ? { workspace: clone(extra.workspace) } : {}),
+      ...(extra.channel ? { channel: clone(extra.channel) } : {}),
+      ...(extra.created !== undefined ? { created: extra.created } : {}),
+    };
+  }
+
+  private appendWorkspaceRoom(channel: WorkspaceChannel): void {
+    if (this.state.rooms.some((room) => room.id === channel.id)) return;
+    const kind: Room["kind"] =
+      channel.kind === "dm"
+        ? "direct"
+        : channel.kind === "forum"
+          ? "forum"
+          : channel.kind === "document"
+            ? "document"
+            : "group";
+    const now = this.nowMs();
+    const room: Room = {
+      id: channel.id,
+      kind,
+      name: channel.name,
+      topic: channel.topic,
+      ownerId: channel.createdBy,
+      lastSeq: 0,
+      lastActivityAtMs: now,
+      createdAt: channel.createdAt,
+      memberIds: [...channel.memberIds],
+    };
+    this.state.rooms.push(room);
+    for (const memberId of channel.memberIds) {
+      if (!this.state.users[memberId]) continue;
+      this.state.members.push({
+        roomId: room.id,
+        userId: memberId,
+        role: memberId === channel.createdBy ? "owner" : "member",
+        joinedAt: channel.createdAt,
+      });
+    }
+    this.state.readStates[`${room.id}:${channel.createdBy}`] = {
+      roomId: room.id,
+      userId: channel.createdBy,
+      lastReadSeq: 0,
+      updatedAt: iso(now),
+    };
+  }
+
+  async listWorkspaces(): Promise<WorkspaceDirectoryView> {
+    await this.arrive();
+    this.requireUserId();
+    return this.workspaceView();
+  }
+
+  async selectWorkspace(req: SelectWorkspaceRequest): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const result = selectWorkspaceOp(this.workspaceDirectory(), req?.workspaceId ?? "");
+    if (!result.ok) throw apiErrors.notFound(result.error);
+    if (!result.changed) {
+      return { ...this.workspaceView(), ...(result.workspace ? { workspace: clone(result.workspace) } : {}) };
+    }
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.workspace ? { workspace: result.workspace } : {}),
+      created: false,
+    });
+  }
+
+  async createWorkspace(req: CreateWorkspaceRequest): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    const userId = this.requireUserId();
+    const result = createWorkspaceOp(this.workspaceDirectory(), {
+      name: req?.name ?? "",
+      initials: req?.initials,
+      ownerId: userId,
+      createdAt: iso(this.nowMs()),
+    });
+    if (!result.ok) {
+      throw apiErrors.invalidArgument(result.error ?? "Invalid workspace", result.field);
+    }
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.workspace ? { workspace: result.workspace } : {}),
+      created: true,
+    });
+  }
+
+  async updateWorkspaceGeneral(
+    req: UpdateWorkspaceGeneralRequest,
+  ): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const result = updateWorkspaceGeneralOp(
+      this.workspaceDirectory(),
+      req?.workspaceId ?? "",
+      {
+        name: req?.name ?? "",
+        icon: req?.icon ?? "",
+        domain: req?.domain ?? "",
+        inviteCode: req?.inviteCode ?? "",
+      },
+    );
+    if (!result.ok) {
+      if (result.error === "That workspace no longer exists.") {
+        throw apiErrors.notFound(result.error);
+      }
+      throw apiErrors.invalidArgument(result.error ?? "Invalid workspace details", result.field);
+    }
+    if (!result.changed) {
+      return { ...this.workspaceView(), ...(result.workspace ? { workspace: clone(result.workspace) } : {}) };
+    }
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.workspace ? { workspace: result.workspace } : {}),
+    });
+  }
+
+  async renameWorkspace(req: RenameWorkspaceRequest): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const result = renameWorkspaceOp(this.workspaceDirectory(), req?.workspaceId ?? "", req?.name ?? "");
+    if (!result.ok) {
+      if (result.error === "That workspace no longer exists.") {
+        throw apiErrors.notFound(result.error);
+      }
+      throw apiErrors.invalidArgument(result.error ?? "Invalid workspace name", result.field);
+    }
+    if (!result.changed) {
+      return { ...this.workspaceView(), ...(result.workspace ? { workspace: clone(result.workspace) } : {}) };
+    }
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.workspace ? { workspace: result.workspace } : {}),
+    });
+  }
+
+  async deleteWorkspace(req: DeleteWorkspaceRequest): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const directory = this.workspaceDirectory();
+    const workspaceId = req?.workspaceId ?? "";
+    if (!findWorkspaceRecord(directory, workspaceId)) {
+      throw apiErrors.notFound("That workspace no longer exists.");
+    }
+    const result = deleteWorkspaceOp(directory, workspaceId);
+    if (!result.ok) {
+      throw apiErrors.invalidArgument(result.error ?? "Workspace can't be deleted", "workspaceId");
+    }
+    const removedRoomIds = new Set(
+      directory.channels
+        .filter((channel) => channel.workspaceId === workspaceId)
+        .map((channel) => channel.id),
+    );
+    this.state.rooms = this.state.rooms.filter((room) => !removedRoomIds.has(room.id));
+    this.state.members = this.state.members.filter((member) =>
+      this.state.rooms.some((room) => room.id === member.roomId),
+    );
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.workspace ? { workspace: result.workspace } : {}),
+    });
+  }
+
+  async createWorkspaceChannel(
+    req: CreateWorkspaceChannelRequest,
+  ): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    const userId = this.requireUserId();
+    const result = createWorkspaceChannelOp(
+      this.workspaceDirectory(),
+      req?.workspaceId ?? "",
+      {
+        name: req?.name ?? "",
+        kind: req?.kind,
+        topic: req?.topic,
+        category: req?.category,
+        createdBy: userId,
+        createdAt: iso(this.nowMs()),
+      },
+    );
+    if (!result.ok) {
+      if (result.error === "That workspace no longer exists.") {
+        throw apiErrors.notFound(result.error);
+      }
+      throw apiErrors.invalidArgument(result.error ?? "Invalid channel", result.field);
+    }
+    if (result.channel) this.appendWorkspaceRoom(result.channel);
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.channel ? { channel: result.channel } : {}),
+      created: true,
+    });
+  }
+
+  async resetWorkspaces(): Promise<WorkspaceDirectoryView> {
+    await this.arrive();
+    this.requireUserId();
+    const seeded = createDefaultWorkspaceDirectory();
+    this.state.activeWorkspaceId = seeded.activeWorkspaceId;
+    this.state.workspaces = seeded.workspaces;
+    this.state.channels = seeded.channels;
+    const access: Record<string, WorkspaceState> = {};
+    for (const workspace of seeded.workspaces) {
+      access[workspace.id] = createWorkspaceAccessState(workspace);
+    }
+    this.state.workspaceAccess = access;
+    this.persist();
+    return this.workspaceView();
+  }
+
+  async getWorkspaceAccess(req: GetWorkspaceAccessRequest): Promise<WorkspaceAccessResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const workspace = this.state.workspaces.find((item) => item.id === req?.workspaceId);
+    if (!workspace) throw apiErrors.notFound("That workspace no longer exists.");
+    const state =
+      this.state.workspaceAccess[workspace.id] ?? createWorkspaceAccessState(workspace);
+    return { workspaceId: workspace.id, state: clone(state) };
+  }
+
+  async updateWorkspaceAccess(req: UpdateWorkspaceAccessRequest): Promise<WorkspaceAccessResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const workspace = this.state.workspaces.find((item) => item.id === req?.workspaceId);
+    if (!workspace) throw apiErrors.notFound("That workspace no longer exists.");
+    if (!isRecord(req?.state)) {
+      throw apiErrors.invalidArgument("Workspace access state is required", "state");
+    }
+    const state = createWorkspaceAccessState(
+      workspace,
+      normalizeWorkspaceState(req.state as unknown as WorkspaceState),
+    );
+    this.state.workspaceAccess[workspace.id] = state;
+    this.persist();
+    return { workspaceId: workspace.id, state: clone(state) };
+  }
+
+  async openWorkspaceDirectMessage(
+    req: OpenWorkspaceDmRequest,
+  ): Promise<WorkspaceMutationResponse> {
+    await this.arrive();
+    this.requireUserId();
+    const result = openWorkspaceDmOp(this.workspaceDirectory(), req?.workspaceId ?? "", {
+      userId: req?.userId ?? "",
+      userName: req?.userName,
+      createdAt: iso(this.nowMs()),
+    });
+    if (!result.ok) {
+      if (result.error === "That workspace no longer exists.") {
+        throw apiErrors.notFound(result.error);
+      }
+      throw apiErrors.invalidArgument(result.error ?? "Invalid direct message", result.field);
+    }
+    if (result.changed && result.channel) this.appendWorkspaceRoom(result.channel);
+    return this.commitWorkspaceDirectory(result.directory, {
+      ...(result.channel ? { channel: result.channel } : {}),
+      created: result.changed === true,
+    });
+  }
+
   /* ---- infra ---- */
 
   private loadOrSeed(): MockState {
@@ -738,7 +1102,25 @@ export class MockChatBackend implements ChatApi {
         if (raw) {
           const parsed = JSON.parse(raw) as unknown;
           if (isRecord(parsed) && parsed.schema === 1 && isRecord(parsed.users)) {
-            return parsed as unknown as MockState;
+            const state = parsed as unknown as MockState;
+            const directory = normalizeWorkspaceDirectory({
+              activeWorkspaceId: state.activeWorkspaceId,
+              workspaces: state.workspaces,
+              channels: state.channels,
+            });
+            state.activeWorkspaceId = directory.activeWorkspaceId;
+            state.workspaces = directory.workspaces;
+            state.channels = directory.channels;
+            const rawAccess = isRecord(state.workspaceAccess) ? state.workspaceAccess : {};
+            const access: Record<string, WorkspaceState> = {};
+            for (const workspace of directory.workspaces) {
+              const candidate = rawAccess[workspace.id];
+              access[workspace.id] = isRecord(candidate)
+                ? createWorkspaceAccessState(workspace, candidate as unknown as WorkspaceState)
+                : createWorkspaceAccessState(workspace);
+            }
+            state.workspaceAccess = access;
+            return state;
           }
         }
       } catch {
@@ -1913,6 +2295,43 @@ export class MockChatBackend implements ChatApi {
     };
   }
 
+  async toggleMessageReaction(
+    req: ToggleMessageReactionRequest,
+  ): Promise<ToggleMessageReactionResponse> {
+    await this.arrive();
+    const userId = this.requireUserId();
+    const emoji = typeof req?.emoji === "string" ? req.emoji.trim() : "";
+    if (!emoji) throw apiErrors.invalidArgument("Invalid reaction emoji", "emoji");
+    const { message, room } = this.findMessage(req.messageId);
+    this.roomForMember(room.id, userId);
+    if (message.deletedAt) throw apiErrors.notFound("Message not found");
+    const reactions = (message.reactions ?? []).map((reaction) => ({ ...reaction }));
+    const existing = reactions.find((reaction) => reaction.emoji === emoji);
+    if (existing?.mine) {
+      existing.count -= 1;
+      existing.mine = false;
+      if (existing.count <= 0) {
+        const idx = reactions.indexOf(existing);
+        if (idx >= 0) reactions.splice(idx, 1);
+      }
+    } else if (existing) {
+      existing.count += 1;
+      existing.mine = true;
+    } else {
+      reactions.push({ emoji, count: 1, mine: true });
+    }
+    message.reactions = reactions;
+    const seq = this.nextRoomSeq(room);
+    this.publishRoom(room.id, {
+      type: "message_updated",
+      roomSeq: seq,
+      createdAtMs: this.nowMs(),
+      message: clone(message),
+    });
+    this.persist();
+    return { message: clone(message) };
+  }
+
   async pinMessage(req: PinMessageRequest): Promise<PinMessageResponse> {
     await this.arrive();
     const userId = this.requireUserId();
@@ -2535,10 +2954,32 @@ export function createMockTransport(backend: MockChatBackend): ApiTransport {
     "rooms.markRead": (input) => backend.markRead(input as { roomId: string; upToSeq: number }),
     "rooms.getReadStates": (input) =>
       backend.getReadStates(input as GetReadStatesRequest),
+    "workspaces.list": () => backend.listWorkspaces(),
+    "workspaces.select": (input) =>
+      backend.selectWorkspace(input as SelectWorkspaceRequest),
+    "workspaces.create": (input) =>
+      backend.createWorkspace(input as CreateWorkspaceRequest),
+    "workspaces.updateGeneral": (input) =>
+      backend.updateWorkspaceGeneral(input as UpdateWorkspaceGeneralRequest),
+    "workspaces.rename": (input) =>
+      backend.renameWorkspace(input as RenameWorkspaceRequest),
+    "workspaces.deleteWorkspace": (input) =>
+      backend.deleteWorkspace(input as DeleteWorkspaceRequest),
+    "workspaces.createChannel": (input) =>
+      backend.createWorkspaceChannel(input as CreateWorkspaceChannelRequest),
+    "workspaces.openDirectMessage": (input) =>
+      backend.openWorkspaceDirectMessage(input as OpenWorkspaceDmRequest),
+    "workspaces.getAccess": (input) =>
+      backend.getWorkspaceAccess(input as GetWorkspaceAccessRequest),
+    "workspaces.updateAccess": (input) =>
+      backend.updateWorkspaceAccess(input as UpdateWorkspaceAccessRequest),
+    "workspaces.reset": () => backend.resetWorkspaces(),
     "messages.sendMessage": (input) => backend.sendMessage(input as SendMessageRequest),
     "messages.editMessage": (input) => backend.editMessage(input as EditMessageRequest),
     "messages.deleteMessage": (input) => backend.deleteMessage(input as DeleteMessageRequest),
     "messages.getHistory": (input) => backend.getHistory(input as GetHistoryRequest),
+    "messages.toggleMessageReaction": (input) =>
+      backend.toggleMessageReaction(input as ToggleMessageReactionRequest),
     "messages.pinMessage": (input) => backend.pinMessage(input as PinMessageRequest),
     "forum.listForumPosts": (input) => backend.listForumPosts(input as ListForumPostsRequest),
     "forum.createForumPost": (input) => backend.createForumPost(input as CreateForumPostRequest),

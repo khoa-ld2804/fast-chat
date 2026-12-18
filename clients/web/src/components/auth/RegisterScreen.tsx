@@ -226,7 +226,7 @@ export const RegisterScreen = component$(() => {
     busy.value = true;
     const since = Date.now();
     await Promise.resolve();
-    const registered = authActions().register(result.value);
+    const registered = await authActions().register(result.value);
     busy.value = false;
     if (!registered.ok) {
       error.value = registered.error;
@@ -243,7 +243,7 @@ export const RegisterScreen = component$(() => {
     busy.value = true;
     const since = Date.now();
     await Promise.resolve();
-    const result = authActions().resendVerificationEmail(doneEmail.value);
+    const result = await authActions().resendVerificationEmail(doneEmail.value);
     busy.value = false;
     if (!result.ok) {
       error.value = result.error;
@@ -259,7 +259,7 @@ export const RegisterScreen = component$(() => {
     error.value = null;
     oidcBusy.value = providerId;
     await Promise.resolve();
-    const result = authActions().beginOidcAuth(providerId, "login");
+    const result = await authActions().beginOidcAuth(providerId, "login");
     if (!result.ok) {
       oidcBusy.value = null;
       error.value = result.error;

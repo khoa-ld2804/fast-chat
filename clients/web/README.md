@@ -1,8 +1,8 @@
 # Fast Chat — chat, but fast (Qwik Frontend)
 
-Working/showcase title (demo/portfolio only; not a trademark or business); the public design system remains **Chat Design System**. Qwik 2 RC + Qwik Router (SSR) + Tailwind CSS 4. **Product frontend feature-complete against a deterministic browser mock layer; real Go core/ConnectRPC + Centrifugo backend intentionally deferred** (swap later without changing UI/state boundaries). Editorial PC chat app, 10 themes (Discord/Slack/Linear/Mono/Notebook × light/dark), design lab, templates, docs site, PWA static shell, 6 locales (translated today: settings language/motion labels + design-lab specimens).
+Working/showcase title (demo/portfolio only; not a trademark or business); the public design system remains **Chat Design System**. Qwik 2 RC + Qwik Router (SSR) + Tailwind CSS 4. **Product frontend wired to the local Go core by default (ConnectRPC + Centrifugo binary Protobuf + RustFS uploads); deterministic browser mock backend available via `VITE_CHAT_MODE=mock`.** Editorial PC chat app, 10 themes (Discord/Slack/Linear/Mono/Notebook × light/dark), design lab, templates, docs site, PWA static shell, 6 locales (translated today: settings language/motion labels + design-lab specimens).
 
-**Repo & production architecture:** this app is `clients/web` in the single private monorepo `fast-chat` (no split for now; `clients/rune` is the Rune native desktop + mobile client from one Rust codebase; public design system is a separate public mirror/export, CC BY 4.0). All API/state flows today run through proto-shaped contracts (`src/core/api/**`) + deterministic browser mock backends (`src/data/api/**`, `src/data/auth/**`): `localStorage` persistence (`chat.mock.api.v1`, `chat.auth.v1`), 12ms simulated latency, version/conflict/idempotency semantics, realtime event bus; **no network calls**. Future production integration (deferred): ConnectRPC/gRPC-over-HTTP/2 (`connect-web`) for RPCs plus a Centrifugo binary Protobuf realtime client carrying raw `events.proto` payloads — no REST/JSON layer.
+**Repo & production architecture:** this app is `clients/web` in the single private monorepo `fast-chat` (no split for now; `clients/rune` is the Rune native desktop + mobile client from one Rust codebase; public design system is a separate public mirror/export, CC BY 4.0). All API/state flows run through proto-shaped contracts (`src/core/api/**`): real mode uses `src/data/api/remote.ts`, `remote-auth.ts`, `src/data/chat/remote-bridge.ts`, and `src/data/realtime/**`; `VITE_CHAT_MODE=mock` switches to deterministic browser mock backends (`src/data/api/**`, `src/data/auth/**`; `localStorage` persistence `chat.mock.api.v1`, `chat.auth.v1`, 12ms simulated latency, version/conflict/idempotency semantics, realtime event bus, no network calls). Production integration uses ConnectRPC/gRPC-over-HTTP/2 (`connect-web`) for RPCs plus the Centrifugo binary Protobuf realtime client carrying raw `events.proto` payloads — no REST/JSON layer.
 
 ```bash
 pnpm install
@@ -10,8 +10,8 @@ pnpm dev      # http://localhost:5173 (binds 0.0.0.0; tailnet allowed hosts conf
 pnpm build    # tsc + lint + client/preview builds
 pnpm build:preview  # preview-only entry points (VITE_CHAT_PREVIEW=1)
 
-# verification (current suite: 20 Node test files / 170 tests pass; Playwright
-# integration smoke reported 47/47 production + 6/6 preview)
+# verification (current suite: 28 Node test files / 240 tests pass; Playwright
+# integration smoke: final real-backend smoke covers workspace switch, reactions, pin/unpin)
 pnpm typecheck
 pnpm lint
 node --test $(find src -name '*.test.ts' | sort)
@@ -23,7 +23,7 @@ node --test $(find src -name '*.test.ts' | sort)
 
 ## Routes
 - `/` — protected PC chat workspace (auth guard redirects anonymous sessions to `/login/`; browser-seeded demo `alex@example.com` / `demo-password`): rooms (text/voice/forum/document), sending, replies, reactions, threads, channel details/config panel, ⌘K search, forum nested replies + votes, document read/edit/preview with revision conflict handling, Markdown editor, settings dialog (12 sections incl. Security: TOTP/recovery codes/passkeys/sessions/step-up), account menu
-- `/login`, `/register`, `/verify-email`, `/reset-password`, `/auth/callback` — SSR auth/session UX states (password, passkey, OIDC callback hash, TOTP MFA challenge, step-up, recovery, verify/reset tokens) on the mock auth backend
+- `/login`, `/register`, `/verify-email`, `/reset-password`, `/auth/callback` — SSR auth/session UX states (password, passkey, OIDC callback hash, TOTP MFA challenge, step-up, recovery, verify/reset tokens) on the real auth service (mock fallback in mock mode)
 - `/docs/`, `/docs/[slug]/` — build-time docs site (search, TOC, copy, theme, mobile drawer, prefetch)
 - `/design/` — design lab: appearance studio (palette cards + choose-only mode / corner radius / density presets persisted in `localStorage` `chat.design`), foundations, buttons/controls, inputs, data display, messaging, forum, teams, documents, markdown editor, stickers, overlays; Cursor states section hidden while native pointer is active
 - `/cursors/` — legacy preview route kept on disk unused (unlinked/unprefetched; still resolves 200): old `CursorStudio` is deferred/inactive, custom cursor runtime is not imported or rendered

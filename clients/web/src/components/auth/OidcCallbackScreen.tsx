@@ -205,7 +205,7 @@ export const OidcCallbackScreen = component$(() => {
     retrying.value = true;
     await Promise.resolve();
     const current = params.value;
-    const result = authActions().beginOidcAuth(
+    const result = await authActions().beginOidcAuth(
       current.providerId,
       current.intent,
     );
@@ -225,7 +225,7 @@ export const OidcCallbackScreen = component$(() => {
   // Process initial callback params and any subsequent client navigation to a
   // new callback fragment (retry or link intent reuses this route).
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track }) => {
+  useVisibleTask$(async ({ track }) => {
     if (!isBrowser) return;
     const hash = track(() => routeHash.value);
     if (hash === null) return;
@@ -249,7 +249,7 @@ export const OidcCallbackScreen = component$(() => {
       return;
     }
     phase.value = "working";
-    const result = authActions().exchangeOidcCallback(
+    const result = await authActions().exchangeOidcCallback(
       parsed.code,
       parsed.state,
     );

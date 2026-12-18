@@ -22,7 +22,7 @@ export interface MessageListProps {
   /** "bottom" keeps the latest message in view (live chat); "top" opens at the intro (gallery). */
   anchor?: "top" | "bottom";
   onOpenThread$: QRL<(messageId: string) => void>;
-  onReply$?: QRL<(messageId: string) => void>;
+  onReply$?: QRL<(messageId: string, quote?: string) => void>;
   onReact$: QRL<(messageId: string, emoji: string) => void>;
   /* Additive product features (safe to omit). */
   onEdit$?: QRL<(messageId: string, text: string) => void>;

@@ -1326,6 +1326,129 @@ test("profile save updates only user-dependent slices plus toast", () => {
   ]);
 });
 
+test("remote workspace hydration replaces seed catalog and clears stale workspace session", () => {
+  const { store } = harness();
+  assert.equal(store.getView().workspaceList.length, 4);
+
+  store.dispatch({
+    type: "workspaces/hydrateFromRemote",
+    activeWorkspaceId: "studio",
+    workspaces: [
+      { id: "chat", name: "Chat", initials: "C", tone: "accent", role: "owner", memberCount: 13 },
+      { id: "studio", name: "Studio", initials: "S", tone: "success", role: "owner", memberCount: 13 },
+    ],
+  });
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "studio",
+    resetSession: true,
+    rooms: [{ id: "studio-general", name: "general", kind: "text", topic: "Studio-wide" }],
+  });
+
+  let view = store.getView();
+  assert.deepEqual(view.workspaceList.map((workspace) => workspace.id), ["chat", "studio"]);
+  assert.equal(view.activeWorkspaceId, "studio");
+  assert.equal(view.activeWorkspaceName, "Studio");
+  assert.deepEqual(view.roomList.map((room) => room.id), ["studio-general"]);
+  assert.deepEqual(store.getContext().seed.categories.map((category) => category.label), ["Channels"]);
+  assert.equal(view.activeRoomId, "studio-general");
+  assert.equal(view.activeMessages.length, 0);
+  assert.equal(Object.keys(store.getContext().messagesByRoom).length, 0);
+
+  // Stale workspace room hydration is ignored.
+  const before = store.getContext();
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "chat",
+    rooms: [{ id: "general", name: "general", kind: "text" }],
+  });
+  assert.equal(store.getContext(), before);
+
+  // Switching active workspace to chat resets to its rooms without mock leftovers.
+  store.dispatch({
+    type: "workspaces/hydrateFromRemote",
+    activeWorkspaceId: "chat",
+    workspaces: [
+      { id: "chat", name: "Chat", initials: "C", tone: "accent" },
+      { id: "studio", name: "Studio", initials: "S", tone: "success" },
+    ],
+  });
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "chat",
+    resetSession: true,
+    rooms: [
+      { id: "general", name: "general", kind: "text" },
+      { id: "design-review", name: "design-review", kind: "forum" },
+      { id: "dm-maya", name: "Maya Chen", kind: "dm", userId: "maya" },
+    ],
+  });
+  view = store.getView();
+  assert.equal(view.activeWorkspaceId, "chat");
+  assert.equal(view.activeWorkspaceName, "Chat");
+  assert.deepEqual(view.roomList.map((room) => room.id), ["general", "design-review", "dm-maya"]);
+  assert.deepEqual(
+    store.getContext().seed.categories.map((category) => category.label),
+    ["Channels", "Forums", "Direct Messages"],
+  );
+  assert.equal(view.activeRoomId, "general");
+});
+
+test("room replace honors explicit active room, then prefers valid prior selection", () => {
+  const { store } = harness();
+  const workspaces = [
+    { id: "chat", name: "Chat", initials: "C", tone: "accent" as const },
+    { id: "studio", name: "Studio", initials: "S", tone: "success" as const },
+  ];
+  store.dispatch({ type: "workspaces/hydrateFromRemote", activeWorkspaceId: "studio", workspaces });
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "studio",
+    resetSession: true,
+    activeRoomId: "studio-backend",
+    rooms: [
+      { id: "studio-general", name: "general", kind: "text", topic: "Studio-wide" },
+      { id: "studio-backend", name: "backend", kind: "text" },
+    ],
+  });
+  // Explicit history-backed room wins over alphabetical/general default.
+  assert.equal(store.getView().activeRoomId, "studio-backend");
+
+  // Returning to chat with reset picks the explicit preferred room.
+  store.dispatch({ type: "workspaces/hydrateFromRemote", activeWorkspaceId: "chat", workspaces });
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "chat",
+    resetSession: true,
+    activeRoomId: "general",
+    rooms: [
+      { id: "announcements", name: "announcements", kind: "text" },
+      { id: "general", name: "general", kind: "text" },
+    ],
+  });
+  assert.equal(store.getView().activeRoomId, "general");
+
+  // Without reset, a still-valid active room is kept when no explicit room is given.
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "chat",
+    rooms: [
+      { id: "announcements", name: "announcements", kind: "text" },
+      { id: "general", name: "general", kind: "text" },
+    ],
+  });
+  assert.equal(store.getView().activeRoomId, "general");
+
+  // Stale prior room falls back to default instead of dangling.
+  store.dispatch({
+    type: "rooms/replaceActive",
+    workspaceId: "chat",
+    resetSession: true,
+    rooms: [{ id: "design-review", name: "design-review", kind: "forum" }],
+  });
+  assert.equal(store.getView().activeRoomId, "design-review");
+});
+
 test("consecutive dispatches produce the current view and two getView calls agree", () => {
   const { store } = harness();
   store.actions.openSidebar();

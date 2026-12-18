@@ -10,6 +10,8 @@ import {
   type QRL,
 } from "@qwik.dev/core";
 import type { SendModeId } from "~/lib/send-strategy";
+import { isRemoteMode } from "~/data/api/remote-config";
+import { uploadAttachment } from "~/data/uploads/upload";
 import type { CustomEmojiDef } from "~/core/markdown";
 import {
   ComposerAttachmentChip,
@@ -206,11 +208,14 @@ export const Composer = component$<ComposerProps>((props) => {
     notifyTyping(value);
   });
 
+  const uploadSeq = useSignal(0);
+
   const startUpload = $((file: FileLike) => {
     if (uploadTimer.value !== null) {
       window.clearInterval(uploadTimer.value);
       uploadTimer.value = null;
     }
+    const seq = ++uploadSeq.value;
     lastFile.value = file;
     const base = attachmentFromFile(file);
     if (!isAttachmentAllowed(file)) {
@@ -222,6 +227,23 @@ export const Composer = component$<ComposerProps>((props) => {
     attached.value = { ...base, status: "pending", progress: 0 };
     uploadPct.value = 0;
     uploadError.value = undefined;
+    if (isRemoteMode() && typeof File !== "undefined" && file instanceof File) {
+      const roomId = props.roomId;
+      void uploadAttachment(file, roomId)
+        .then((done) => {
+          if (uploadSeq.value !== seq) return;
+          attached.value = done;
+          uploadPct.value = 100;
+        })
+        .catch((error: unknown) => {
+          if (uploadSeq.value !== seq) return;
+          attached.value = { ...base, status: "failed" };
+          uploadPct.value = 0;
+          uploadError.value =
+            error instanceof Error && error.message ? error.message : "Upload failed";
+        });
+      return;
+    }
     uploadTimer.value = window.setInterval(() => {
       const current = attached.value;
       if (!current) {
@@ -258,6 +280,7 @@ export const Composer = component$<ComposerProps>((props) => {
   });
 
   const removeAttachment = $(() => {
+    uploadSeq.value += 1;
     if (uploadTimer.value !== null) {
       window.clearInterval(uploadTimer.value);
       uploadTimer.value = null;

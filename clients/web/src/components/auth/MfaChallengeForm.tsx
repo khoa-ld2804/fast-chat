@@ -270,7 +270,7 @@ export const MfaChallengeForm = component$<MfaChallengeFormProps>((props) => {
     busy.value = true;
     error.value = null;
     await Promise.resolve();
-    const result = authActions().completeMfa(
+    const result = await authActions().completeMfa(
       props.challenge.challengeToken,
       method.value,
       value,

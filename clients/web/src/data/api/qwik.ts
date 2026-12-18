@@ -21,6 +21,8 @@ import { createTransportClient } from "../../core/api/client";
 import type { ChatApi } from "../../core/api/types";
 import { configurePreferencesTransport } from "../appearance/preferences-sync";
 import { createChatPreferencesTransport } from "./preferences-transport";
+import { createRemoteChatApi } from "./remote";
+import { getAuthToken, isRemoteMode } from "./remote-config";
 import {
   createMockBackend,
   createMockTransport,
@@ -36,6 +38,7 @@ interface BrowserMockState {
 }
 
 let browserState: BrowserMockState | null = null;
+let remoteApi: ChatApi | null = null;
 
 function build(options: MockBackendOptions = {}): BrowserMockState {
   const backend = createMockBackend(options);
@@ -48,9 +51,23 @@ export function createFreshMockApi(options: MockBackendOptions = {}): ChatApi {
   return build(options).api;
 }
 
-/** Browser singleton; SSR gets a fresh instance per call. */
+/** Real ConnectRPC client singleton (browser only; fresh per SSR call). */
+export function createRealApi(): ChatApi {
+  if (!isBrowser) return createRemoteChatApi();
+  if (!remoteApi) remoteApi = createRemoteChatApi();
+  return remoteApi;
+}
+
+/** True when the app talks to the real backend (default in browser). */
+export function isRealApiMode(): boolean {
+  return isRemoteMode();
+}
+
+/** Active client for the current mode: real backend by default, mock when
+ * explicitly requested (`VITE_CHAT_MODE=mock` / `chat.api.mode=mock`). */
 export function getMockApi(options: MockBackendOptions = {}): ChatApi {
   if (!isBrowser) return createFreshMockApi(options);
+  if (isRemoteMode()) return createRealApi();
   if (!browserState) browserState = build(options);
   return browserState.api;
 }
@@ -63,6 +80,7 @@ export function getMockBackend(options: MockBackendOptions = {}): MockChatBacken
 
 export function resetBrowserMockApi(): void {
   browserState = null;
+  remoteApi = null;
 }
 
 /** Wire the shared appearance sync controller to the mock session API. */
@@ -78,6 +96,17 @@ export function wireMockPreferences(api: ChatApi): void {
  */
 export async function ensureMockApiSession(api: ChatApi): Promise<void> {
   if (!isBrowser) return;
+  if (isRemoteMode()) {
+    // Real backend: never auto-login the demo account. The auth controller
+    // owns the token; just validate it when present.
+    if (!getAuthToken()) return;
+    try {
+      await api.session.getMe();
+    } catch {
+      /* invalid/expired token is handled by the auth controller */
+    }
+    return;
+  }
   try {
     await api.session.getMe();
     return;

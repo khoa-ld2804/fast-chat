@@ -1,6 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
-import type { ChatAttachment, ChatReplyRef } from "../../primitives";
+import { cx, type ChatAttachment, type ChatReplyRef } from "../../primitives";
 
 export interface ComposerReplyContextProps {
   replyTo: ChatReplyRef;
@@ -9,13 +9,26 @@ export interface ComposerReplyContextProps {
 
 /** Reply preview bar shown above the composer input. */
 export const ComposerReplyContext = component$<ComposerReplyContextProps>((props) => {
+  const preview = props.replyTo.quote ? `“${props.replyTo.quote}”` : props.replyTo.text;
   return (
-    <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11.5px] text-[var(--text-tertiary)] sm:px-4 sm:py-1.5">
+    <div
+      class="flex min-w-0 items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 text-[11.5px] text-[var(--text-tertiary)] sm:px-4 sm:py-1.5"
+      data-composer-reply
+      data-reply-quote={props.replyTo.quote ? "true" : undefined}
+    >
       <Icon name="reply" size={12} class="shrink-0" />
-      <span class="shrink-0">
+      <span class="min-w-0 max-w-[48%] shrink-0 truncate">
         Replying to <span class="font-medium text-[var(--text-secondary)]">{props.replyTo.author}</span>
       </span>
-      <span class="min-w-0 flex-1 truncate">{props.replyTo.text}</span>
+      <span
+        class={cx(
+          "min-w-0 flex-1 truncate",
+          props.replyTo.quote && "text-[var(--text-secondary)]",
+        )}
+        title={preview}
+      >
+        {preview}
+      </span>
       <button
         type="button"
         title="Cancel reply"

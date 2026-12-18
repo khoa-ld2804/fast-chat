@@ -18,16 +18,32 @@ import {
 } from "~/core/auth/types";
 import {
   AUTH_TOKEN_KEY,
-  getAuthController,
+  createAuthController,
+  getAuthController as getMockAuthController,
+  type AnyAuthController,
   type AuthController,
 } from "./controller.ts";
 import { AUTH_STORAGE_KEY } from "./backend.ts";
+import { isRemoteMode } from "../api/remote-config.ts";
+import { createRemoteAuthController } from "../api/remote-auth.ts";
 
-export type { AuthController } from "./controller";
-export { createAuthController, getAuthController } from "./controller";
+export type { AnyAuthController, AuthController };
+export { createAuthController };
+
+let activeController: AnyAuthController | null = null;
+
+/** Browser singleton: real ConnectRPC backend by default, mock when forced. */
+export function getAuthController(): AnyAuthController {
+  if (!activeController) {
+    activeController = isRemoteMode()
+      ? createRemoteAuthController()
+      : getMockAuthController();
+  }
+  return activeController;
+}
 
 /** Auth controller singleton for imperative handlers in components. */
-export function authActions(): AuthController {
+export function authActions(): AnyAuthController {
   return getAuthController();
 }
 
@@ -92,7 +108,7 @@ export function useSecurityData(): SecurityData {
   const loading = useSignal(true);
 
   // eslint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ track }) => {
+  useVisibleTask$(({ track, cleanup }) => {
     if (!isBrowser) return;
     const current = track(() => snapshot.value);
     const client = getAuthController();
@@ -103,15 +119,21 @@ export function useSecurityData(): SecurityData {
       return;
     }
     if (overview.value === null) loading.value = true;
-    const result = client.getSecurityOverview();
-    if (result.ok) {
-      overview.value = result.value;
-      error.value = null;
-    } else {
-      overview.value = null;
-      error.value = result.error;
-    }
-    loading.value = false;
+    let cancelled = false;
+    void Promise.resolve(client.getSecurityOverview()).then((result) => {
+      if (cancelled) return;
+      if (result.ok) {
+        overview.value = result.value;
+        error.value = null;
+      } else {
+        overview.value = null;
+        error.value = result.error;
+      }
+      loading.value = false;
+    });
+    cleanup(() => {
+      cancelled = true;
+    });
   });
 
   return { snapshot, overview, error, loading };

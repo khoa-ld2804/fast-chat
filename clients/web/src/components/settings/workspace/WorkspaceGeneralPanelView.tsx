@@ -28,7 +28,7 @@ export interface WorkspaceGeneralPanelViewProps {
   onSave$: QRL<(draft: WorkspaceGeneralDraft) => MutationFeedback>;
 }
 
-/** Workspace name, icon, domain and invite link — editable in preview, persisted locally. */
+/** Workspace/company name, icon, domain and invite link — persisted per workspace. */
 export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewProps>((props) => {
   const name = useSignal(props.state.general.name);
   const icon = useSignal(props.state.general.icon);
@@ -81,7 +81,7 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
     <div class={cx("flex flex-col gap-5", props.class)}>
       <PanelHeader
         title="General"
-        description="Workspace name, icon and invite link. Changes save in this browser for the preview only."
+        description="Company/workspace name, icon, domain and invite link. Changes apply immediately across the app and persist in this browser."
       />
 
       {!editable.value ? (
@@ -210,7 +210,7 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
             </div>
             <p class="m-0 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
               {canShare.value
-                ? "Preview only: the link isn't live and doesn't leave this browser."
+                ? "Mock link: it isn't live and doesn't leave this browser."
                 : `Sharing invite links is restricted for ${ROLE_LABELS[props.role]}. Turn on “Share invite link” in Roles and permissions to preview it.`}
             </p>
           </div>
@@ -271,7 +271,7 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
                 }
                 if (result.changed) {
                   feedbackError.value = false;
-                  feedback.value = "Workspace details saved for this preview.";
+                  feedback.value = "Workspace details saved.";
                 } else {
                   feedbackError.value = false;
                   feedback.value = "No changes to save.";
@@ -283,8 +283,8 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
           </div>
         </div>
         <p class="m-0 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
-          Preview only: nothing is sent to a server. Use “Reset workspace preview” in Danger zone
-          to restore the original mock details.
+          Saved to the local mock backend in this browser. Use “Reset preview data” in Danger zone
+          to restore the original workspace details.
         </p>
       </div>
     </div>

@@ -147,6 +147,15 @@ html[data-radius="round"] {
   contain: layout style;
 }
 
+/* `contain: layout` makes every row its own stacking context, so an open
+   message-actions menu would paint under later rows unless its row is raised. */
+.msg-vrow:hover,
+.msg-vrow:focus-within,
+.msg-vrow:has([data-msg-menu]) {
+  position: relative;
+  z-index: 30;
+}
+
 .msg-lead {
   padding-top: calc(10px * clamp(0.72, var(--density-scale, 1), 1.5));
 }

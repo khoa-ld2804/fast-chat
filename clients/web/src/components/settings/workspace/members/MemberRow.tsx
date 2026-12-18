@@ -85,7 +85,7 @@ export const MemberRow = component$<MemberRowProps>((props) => {
                 class={cx(selectClass, "w-[118px]")}
               >
                 {props.allowedRoles.map((option) => (
-                  <option key={option} value={option}>
+                  <option key={option} value={option} selected={option === member.role}>
                     {ROLE_LABELS[option]}
                   </option>
                 ))}

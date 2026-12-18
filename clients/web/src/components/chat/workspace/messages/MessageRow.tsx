@@ -61,7 +61,7 @@ export interface MessageRowProps {
   pickerOpen: boolean;
   onTogglePicker$: QRL<(messageId: string, anchor: HTMLElement) => void>;
   onOpenThread$: QRL<(messageId: string) => void>;
-  onReply$?: QRL<(messageId: string) => void>;
+  onReply$?: QRL<(messageId: string, quote?: string) => void>;
   onReact$: QRL<(messageId: string, emoji: string) => void>;
   /* Additive message actions (safe to omit). */
   onEdit$?: QRL<(messageId: string, text: string) => void>;
@@ -245,13 +245,6 @@ export const MessageRow = component$<MessageRowProps>((props) => {
           onClick$={$((anchor: HTMLElement) => onTogglePicker$(m.id, anchor))}
         />
       </span>
-      {onReply$ && (
-        <HoverAction
-          icon="reply"
-          label="Reply"
-          onClick$={$(() => onReply$(m.id))}
-        />
-      )}
       <HoverAction
         icon="message-square"
         label="Reply in thread"
@@ -315,12 +308,38 @@ export const MessageRow = component$<MessageRowProps>((props) => {
     </div>
   );
 
+  const replyPreview = m.replyTo
+    ? m.replyTo.quote
+      ? `“${m.replyTo.quote}”`
+      : m.replyTo.text
+    : "";
   const replyRef = m.replyTo && (
-    <div class="msg-reply">
+    <div
+      class="msg-reply"
+      title={replyPreview}
+      data-reply-quote={m.replyTo.quote ? "true" : undefined}
+    >
       <Icon name="reply" size={11} class="shrink-0" />
       <span class="msg-reply-author">{m.replyTo.author}</span>
-      <span class="msg-reply-text">{m.replyTo.text}</span>
+      <span class="msg-reply-text">{replyPreview}</span>
     </div>
+  );
+
+  const quickReply = onReply$ && (
+    <button
+      type="button"
+      title="Reply"
+      aria-label="Reply"
+      data-quick-reply
+      onClick$={() => onReply$(m.id)}
+      class={cx(
+        "inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-current/20 px-1.5 text-[10.5px] font-medium leading-none text-current opacity-65 transition-opacity duration-150 hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:opacity-100 focus-visible:opacity-100",
+        focusRing,
+      )}
+    >
+      <Icon name="reply" size={12} />
+      <span class="hidden sm:inline">Reply</span>
+    </button>
   );
 
   const attachments = m.attachments && m.attachments.length > 0 && (
@@ -503,17 +522,20 @@ export const MessageRow = component$<MessageRowProps>((props) => {
                 </div>
               </div>
             ) : (
-              m.text && (
-                <div class="msg-text msg-rich-text whitespace-normal">
-                  <RichContent
-                    text={m.text}
-                    onAccent={isOwn}
-                    onMention$={props.onMention$}
-                    onChannel$={props.onChannel$}
-                    options={{ customEmoji: props.customEmojis ? [...props.customEmojis] : undefined }}
-                  />
-                </div>
-              )
+              <div class="flex min-w-0 items-start gap-1.5">
+                {quickReply}
+                {m.text && (
+                  <div class="msg-text msg-rich-text min-w-0 flex-1 whitespace-normal">
+                    <RichContent
+                      text={m.text}
+                      onAccent={isOwn}
+                      onMention$={props.onMention$}
+                      onChannel$={props.onChannel$}
+                      options={{ customEmoji: props.customEmojis ? [...props.customEmojis] : undefined }}
+                    />
+                  </div>
+                )}
+              </div>
             )}
           </div>
           {attachments}

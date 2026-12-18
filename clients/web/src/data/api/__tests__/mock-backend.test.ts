@@ -1030,6 +1030,43 @@ test("realtime subscribe lifecycle, typing, presence, read-state user events", a
   assert.equal(rawEvents.length, count);
 });
 
+test("message reactions toggle add/remove with mine; pin is desired-state", async () => {
+  const { backend } = makeBackend();
+  await loginDemo(backend);
+  const history = await backend.getHistory({ roomId: "design", limit: 200 });
+  const target = history.messages.find((message) => !message.deletedAt)!;
+  const initial = target.reactions ?? [];
+  const emoji = "🧪";
+  const before = initial.find((reaction) => reaction.emoji === emoji);
+  const added = await backend.toggleMessageReaction({ messageId: target.id, emoji });
+  const afterAdd = added.message.reactions?.find((reaction) => reaction.emoji === emoji);
+  assert.ok(afterAdd);
+  assert.equal(afterAdd.mine, true);
+  assert.equal(afterAdd.count, (before?.count ?? 0) + 1);
+
+  const removed = await backend.toggleMessageReaction({ messageId: target.id, emoji });
+  const afterRemove = removed.message.reactions?.find((reaction) => reaction.emoji === emoji);
+  if (before) {
+    assert.deepEqual(afterRemove, { ...before, mine: false });
+  } else {
+    assert.equal(afterRemove, undefined);
+  }
+
+  const pinned = await backend.pinMessage({ messageId: target.id, pinned: true });
+  assert.equal(pinned.message.pinned, true);
+  const pinnedAgain = await backend.pinMessage({ messageId: target.id, pinned: true });
+  assert.equal(pinnedAgain.message.pinned, true);
+  const unpinned = await backend.pinMessage({ messageId: target.id, pinned: false });
+  assert.equal(unpinned.message.pinned, false);
+  const reloaded = await backend.getHistory({ roomId: "design", limit: 200 });
+  assert.equal(reloaded.messages.find((message) => message.id === target.id)?.pinned, false);
+
+  await assert.rejects(
+    () => backend.toggleMessageReaction({ messageId: target.id, emoji: "   " }),
+    expectReason("invalid_argument"),
+  );
+});
+
 test("transport client over mock backend dispatches every nested service", async () => {
   const { backend } = makeBackend();
   const api = createTransportClient(createMockTransport(backend));
