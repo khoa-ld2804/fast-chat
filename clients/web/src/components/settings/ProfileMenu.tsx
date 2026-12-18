@@ -28,6 +28,10 @@ export interface ProfileMenuProps {
   onOpenSettings$: QRL<(section?: SettingsSectionId) => void>;
   onSignOut$: QRL<() => void>;
   onToast$?: QRL<(message: string) => void>;
+  /** Workspace switcher dialog (falls back to local note when omitted). */
+  onOpenWorkspaces$?: QRL<() => void>;
+  /** Mirrors presence into the live workspace directory. */
+  onPresenceChange$?: QRL<(presence: PresenceStatus, statusNote: string) => void>;
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -147,6 +151,7 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
 
   const setPresence = $((presence: PresenceStatus) => {
     updateSettings({ profile: { presence } });
+    props.onPresenceChange$?.(presence, settings.value.profile.statusNote ?? "");
   });
 
   const openSection = $((section: SettingsSectionId) => {
@@ -156,6 +161,12 @@ export const ProfileMenu = component$<ProfileMenuProps>((props) => {
   });
 
   const mockSwitch = $(() => {
+    if (props.onOpenWorkspaces$) {
+      dismissNow();
+      triggerRef.value?.focus();
+      props.onOpenWorkspaces$();
+      return;
+    }
     note.value = "Switching accounts or workspaces isn't part of this preview.";
     noteTone.value = "muted";
     props.onToast$?.("Account switching is a preview placeholder");

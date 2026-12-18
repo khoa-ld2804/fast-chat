@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import type { CustomEmojiDef } from "~/core/markdown";
 import { IconButton, type ChatMessage, type ChatThreadSummaryView, type ChatUser } from "./primitives";
 import { ThreadList } from "./workspace/thread/ThreadList";
 import { PanelShell } from "./workspace/thread/ThreadShell";
@@ -17,6 +18,9 @@ export interface ThreadPanelProps {
   onShowList$: QRL<() => void>;
   onSelectThread$: QRL<(parentId: string) => void>;
   onSendReply$: QRL<(text: string) => void>;
+  onMention$?: QRL<(name: string) => void>;
+  onChannel$?: QRL<(name: string) => void>;
+  customEmojis?: readonly CustomEmojiDef[];
 }
 
 export const ThreadPanel = component$<ThreadPanelProps>((props) => {
@@ -73,6 +77,9 @@ export const ThreadPanel = component$<ThreadPanelProps>((props) => {
       onClose$={onClose$}
       onShowList$={onShowList$}
       onSendReply$={props.onSendReply$}
+      onMention$={props.onMention$}
+      onChannel$={props.onChannel$}
+      customEmojis={props.customEmojis}
     />
   );
 });

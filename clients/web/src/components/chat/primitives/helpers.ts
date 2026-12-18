@@ -1,5 +1,6 @@
 /* Pure chat helpers and shared emoji set (no JSX, no state). */
 import type { PresenceState, Tone } from "./types";
+import type { ChatAttachment } from "./types";
 
 /** Shared lightweight emoji set for composer inserts and message reactions. */
 export const EMOJI = [
@@ -48,6 +49,35 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Accepted attachment size ceiling for the preview composer (25 MB). */
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+/** Builds an optimistic attachment descriptor from a picked/dropped/pasted file. */
+export function attachmentFromFile(
+  file: { name: string; type?: string; size: number },
+  id = `att-local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+): ChatAttachment {
+  const isImage = (file.type ?? "").startsWith("image/");
+  const isAudio = (file.type ?? "").startsWith("audio/");
+  const kind = isImage ? "image" : isAudio ? "voice" : "file";
+  const ext = file.name.includes(".") ? file.name.split(".").pop()!.toUpperCase().slice(0, 5) : "FILE";
+  return {
+    id,
+    kind,
+    name: file.name,
+    meta: `${ext} · ${formatBytes(file.size)}`,
+    status: "pending",
+    progress: 0,
+    sizeBytes: file.size,
+    contentType: file.type || undefined,
+  };
+}
+
+/** True when a file is a safe candidate for the mock upload queue. */
+export function isAttachmentAllowed(file: { size: number }): boolean {
+  return file.size >= 0 && file.size <= MAX_ATTACHMENT_BYTES;
 }
 
 /** Parses "9:41 AM" / "21:05" into minutes since midnight. */

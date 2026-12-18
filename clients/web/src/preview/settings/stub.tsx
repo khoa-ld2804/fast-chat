@@ -1,58 +1,78 @@
 import { component$ } from "@qwik.dev/core";
-import { Avatar } from "~/components/ui/Avatar";
-import { presenceLabel } from "~/components/chat/primitives";
-import type { ChatUser } from "~/components/chat/primitives";
+import { Icon } from "~/components/Icon";
+import { cx } from "~/components/ui/cx";
+import { SettingsDialog as ProductSettingsDialog } from "~/components/chat/SettingsDialog";
+import { ProfileMenu as ProductProfileMenu } from "~/components/settings/ProfileMenu";
+import { isSettingsSectionId as productIsSettingsSectionId } from "~/components/settings/sections";
 import type {
-  ProfileMenuProps,
   RailFooterControlsProps,
-  SettingsDialogProps,
   SettingsGearProps,
   SettingsModule,
   SettingsSectionId,
 } from "./contract";
 
-const NullDialog = component$<SettingsDialogProps>(() => null);
-const NullGear = component$<SettingsGearProps>(() => null);
-const NullRail = component$<RailFooterControlsProps>(() => null);
+/** Production bindings: real product settings, no preview-only lab links. */
+const SettingsGearImpl = component$<SettingsGearProps>((props) => (
+  <button
+    type="button"
+    title="Settings"
+    aria-label="Open settings"
+    aria-haspopup="dialog"
+    onClick$={() => props.onOpenSettings$()}
+    class={cx(
+      "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+      props.drawer ? "size-10" : "size-7",
+    )}
+  >
+    <Icon name="settings" size={15} />
+  </button>
+));
 
-const avatarPresence = (presence: ChatUser["presence"]): "online" | "away" | "busy" | "offline" =>
-  presence === "idle" ? "away" : presence === "dnd" ? "busy" : presence;
+const RailTooltip = ({ label }: { label: string }) => (
+  <span class="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 -translate-x-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2.5 py-1.5 text-[11.5px] text-[var(--text-primary)] opacity-0 shadow-[var(--shadow-2)] transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+    {label}
+  </span>
+);
 
-const StaticIdentityChip = component$<ProfileMenuProps>((props) => {
-  const { currentUser, micMuted } = props;
-  const statusLine = micMuted
-    ? "Microphone muted"
-    : (currentUser.statusNote ?? presenceLabel(currentUser.presence));
+const RailFooterControlsImpl = component$<RailFooterControlsProps>((props) => (
+  <div class="flex flex-col items-center gap-1.5">
+    <button
+      type="button"
+      title="Settings"
+      aria-label="Open settings"
+      aria-haspopup="dialog"
+      onClick$={() => props.onOpenSettings$()}
+      class="group relative flex size-8 items-center justify-center rounded-[8px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+    >
+      <Icon name="settings" size={16} />
+      <RailTooltip label="Settings" />
+    </button>
+    <a
+      href="/docs/"
+      title="Docs"
+      aria-label="Docs"
+      class="group relative flex size-8 items-center justify-center rounded-[8px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+    >
+      <Icon name="file-text" size={16} />
+      <RailTooltip label="Docs" />
+    </a>
+  </div>
+));
 
-  return (
-    <div class="relative min-w-0 flex-1">
-      <div class="flex w-full min-w-0 items-center gap-2.5 rounded-[var(--radius-sm)] py-1.5 text-left">
-        <Avatar
-          name={currentUser.name}
-          tone={currentUser.tone ?? "accent"}
-          size={30}
-          presence={avatarPresence(currentUser.presence)}
-          presenceRing="ring-[var(--surface-1)]"
-        />
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-[12.5px] font-medium leading-tight text-[var(--text-primary)]">
-            {currentUser.name}
-          </span>
-          <span class="mt-0.5 block truncate text-[11px] leading-tight text-[var(--text-tertiary)]">
-            {statusLine}
-          </span>
-        </span>
-      </div>
-    </div>
-  );
-});
+const impl = {
+  SettingsDialog: ProductSettingsDialog,
+  ProfileMenu: ProductProfileMenu,
+  SettingsGear: SettingsGearImpl,
+  RailFooterControls: RailFooterControlsImpl,
+  SETTINGS_DEFAULT_SECTION: "account" as SettingsSectionId,
+  isSettingsSectionId: productIsSettingsSectionId,
+  IS_PREVIEW_BUILD: false,
+} satisfies SettingsModule;
 
-export const SettingsDialog: SettingsModule["SettingsDialog"] = NullDialog;
-export const ProfileMenu: SettingsModule["ProfileMenu"] = StaticIdentityChip;
-export const SettingsGear: SettingsModule["SettingsGear"] = NullGear;
-export const RailFooterControls: SettingsModule["RailFooterControls"] = NullRail;
-export const SETTINGS_DEFAULT_SECTION: SettingsModule["SETTINGS_DEFAULT_SECTION"] =
-  "account" as SettingsSectionId;
-export const isSettingsSectionId: SettingsModule["isSettingsSectionId"] = (
-  _value: unknown,
-): _value is SettingsSectionId => false;
+export const SettingsDialog = impl.SettingsDialog;
+export const ProfileMenu = impl.ProfileMenu;
+export const SettingsGear = impl.SettingsGear;
+export const RailFooterControls = impl.RailFooterControls;
+export const SETTINGS_DEFAULT_SECTION = impl.SETTINGS_DEFAULT_SECTION;
+export const isSettingsSectionId = impl.isSettingsSectionId;
+export const IS_PREVIEW_BUILD = impl.IS_PREVIEW_BUILD;

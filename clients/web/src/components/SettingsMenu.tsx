@@ -43,7 +43,7 @@ const SEARCHABLE_CONTROL_GROUPS: readonly {
     {
       id: "layout",
       label: "Layout",
-      keywords: ["layout", "bubbles", "stream", "message"],
+      keywords: ["layout", "bubbles", "stream", "teams", "team", "message"],
     },
     {
       id: "composer",

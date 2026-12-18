@@ -392,9 +392,9 @@ needed for API (bearer). Security headers on auth pages: HSTS, `Referrer-Policy:
 
 ## 10. Auth UX states (theme-ready, accessible)
 
-Screens/states designed before frontend implementation (semantic tokens only, no raw colors; all 10
+Screens/states implemented in `clients/web` against the deterministic mock auth backend (routes `/login`, `/register`, `/verify-email`, `/reset-password`, `/auth/callback`; Security settings panel; demo seed `alex@example.com` / `demo-password`; real backend wiring deferred). Semantic tokens only, no raw colors; all 10
 web themes — Discord/Slack/Linear/Mono/Notebook × light/dark; Penpot artifact still has 8 until
-Notebook expansion; keyboard/focus/ARIA; reduced motion):
+Notebook expansion; keyboard/focus/ARIA; reduced motion:
 
 - Sign in (email+password, passkey button/conditional UI, OIDC provider buttons from
   `ListOidcProviders`, links to register/reset), inline validation errors from `ErrorInfo.reason`,

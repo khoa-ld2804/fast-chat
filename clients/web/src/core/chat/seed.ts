@@ -48,6 +48,9 @@ function mapPresence(p: MockPresence): PresenceState {
 function toRoomKind(kind: MockRoom["kind"]): ChatRoomKind {
   if (kind === "voice") return "voice";
   if (kind === "dm") return "dm";
+  const raw: string = kind;
+  if (raw === "forum") return "forum";
+  if (raw === "document") return "document";
   return "text";
 }
 

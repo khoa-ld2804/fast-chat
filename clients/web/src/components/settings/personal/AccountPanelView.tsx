@@ -253,11 +253,18 @@ export const AccountPanelView = component$<AccountPanelViewProps>((props) => {
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <Feedback message={feedback.value} />
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" size="sm" disabled={!dirty} onClick$={() => resetDraft()}>
+        <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <Button
+            class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
+            variant="ghost"
+            size="sm"
+            disabled={!dirty}
+            onClick$={() => resetDraft()}
+          >
             Discard changes
           </Button>
           <Button
+            class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
             variant="primary"
             size="sm"
             disabled={!dirty || !canSave}
@@ -268,12 +275,12 @@ export const AccountPanelView = component$<AccountPanelViewProps>((props) => {
         </div>
       </div>
 
-      <SettingsCard title="Session" description="Preview-only controls for this browser session.">
+      <SettingsCard title="Session" description="Controls for this browser session.">
         <SettingRow
           label="Sign out"
-          description="Ends this preview session and returns to the sign-in preview. Nothing is sent to a server."
+          description="Ends this local session and returns to the sign-in view. Nothing is sent to a server."
         >
-          <Button variant="secondary" size="sm" class="mt-0.5 shrink-0" onClick$={() => props.onSignOut$()}>
+          <Button variant="secondary" size="sm" class="mt-0.5 shrink-0 h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" onClick$={() => props.onSignOut$()}>
             Sign out
           </Button>
         </SettingRow>

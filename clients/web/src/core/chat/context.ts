@@ -11,6 +11,7 @@ import {
   type ChatSeed,
   type ChatThreadSummaryView,
   type ChatUser,
+  type ConnectionState,
   type RoomOverride,
   type SearchScope,
   type SettingsSectionId,
@@ -43,6 +44,9 @@ export interface ChatContext {
   replyTarget: ChatReplyRef | null;
   replyTargetId: string | null;
   toastMessage: string | null;
+  connectionState: ConnectionState;
+  draftsByRoom: Record<string, string>;
+  typingByRoom: Record<string, string[]>;
 }
 
 /** Resolve initial workspace state exactly like useWorkspaceModel. */
@@ -108,6 +112,9 @@ export function createInitialContext(seedInput: ChatSeed, options: ChatInitOptio
     replyTarget: null,
     replyTargetId: null,
     toastMessage: options.initialToast ?? null,
+    connectionState: "connected",
+    draftsByRoom: {},
+    typingByRoom: {},
   };
 }
 

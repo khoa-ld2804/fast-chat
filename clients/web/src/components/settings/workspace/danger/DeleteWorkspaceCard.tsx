@@ -28,6 +28,7 @@ export const DeleteWorkspaceCard = component$<DeleteWorkspaceCardProps>((props) 
     {!props.confirming ? (
       <div class="flex flex-wrap items-center gap-2.5">
         <Button
+          class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
           variant="danger"
           size="sm"
           disabled={!props.isOwner}
@@ -58,10 +59,11 @@ export const DeleteWorkspaceCard = component$<DeleteWorkspaceCardProps>((props) 
           class="max-w-[320px]"
         />
         <div class="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
+          <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
             Cancel
           </Button>
           <Button
+          class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
             variant="danger"
             size="sm"
             disabled={!props.nameMatches}

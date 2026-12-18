@@ -1,10 +1,12 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import type { CustomEmojiDef } from "~/core/markdown";
 import {
   parseClock,
   type ChatMessage,
   type ChatRoomKind,
   type ChatUser,
+  type ConnectionState,
 } from "./primitives";
 import { MessageScroller, type MessageRowView } from "./workspace/messages/MessageScroller";
 
@@ -22,6 +24,16 @@ export interface MessageListProps {
   onOpenThread$: QRL<(messageId: string) => void>;
   onReply$?: QRL<(messageId: string) => void>;
   onReact$: QRL<(messageId: string, emoji: string) => void>;
+  /* Additive product features (safe to omit). */
+  onEdit$?: QRL<(messageId: string, text: string) => void>;
+  onDelete$?: QRL<(messageId: string) => void>;
+  onPin$?: QRL<(messageId: string) => void>;
+  onCopyLink$?: QRL<(messageId: string) => void>;
+  onMention$?: QRL<(name: string) => void>;
+  onChannel$?: QRL<(name: string) => void>;
+  customEmojis?: readonly CustomEmojiDef[];
+  typingUsers?: readonly ChatUser[];
+  connectionState?: ConnectionState;
 }
 
 export const MessageList = component$<MessageListProps>((props) => {
@@ -31,7 +43,11 @@ export const MessageList = component$<MessageListProps>((props) => {
       ? "at-sign"
       : props.roomKind === "voice"
         ? "volume-2"
-        : "hash";
+        : props.roomKind === "forum"
+          ? "message-square"
+          : props.roomKind === "document"
+            ? "file-text"
+            : "hash";
 
   if (props.messages.length === 0) {
     return (
@@ -87,7 +103,11 @@ export const MessageList = component$<MessageListProps>((props) => {
       ? "Direct message"
       : props.roomKind === "voice"
         ? "Voice room"
-        : "Channel";
+        : props.roomKind === "forum"
+          ? "Forum"
+          : props.roomKind === "document"
+            ? "Document"
+            : "Channel";
 
   return (
     <MessageScroller
@@ -102,6 +122,15 @@ export const MessageList = component$<MessageListProps>((props) => {
       onOpenThread$={onOpenThread$}
       onReply$={onReply$}
       onReact$={onReact$}
+      onEdit$={props.onEdit$}
+      onDelete$={props.onDelete$}
+      onPin$={props.onPin$}
+      onCopyLink$={props.onCopyLink$}
+      onMention$={props.onMention$}
+      onChannel$={props.onChannel$}
+      customEmojis={props.customEmojis}
+      typingUsers={props.typingUsers}
+      connectionState={props.connectionState}
     />
   );
 });

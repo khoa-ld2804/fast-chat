@@ -12,6 +12,7 @@ export interface ChannelSettingsProps {
   notify: ChannelNotifyMode;
   onSetNotify$: QRL<(mode: ChannelNotifyMode) => void>;
   onCopyLink$: QRL<() => void>;
+  onInvite$?: QRL<() => void>;
   onLeave$: QRL<() => void>;
 }
 
@@ -111,6 +112,24 @@ export const ChannelSettings = component$<ChannelSettingsProps>((props) => {
           </span>
           <Icon name="chevron-right" size={13} class="shrink-0 text-[var(--text-tertiary)]" />
         </button>
+        {props.onInvite$ && (
+          <button
+            type="button"
+            onClick$={() => props.onInvite$?.()}
+            class={`mt-1.5 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-2.5 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] ${focusRing}`}
+          >
+            <Icon name="user-plus" size={14} class="shrink-0 text-[var(--accent-text)]" />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="text-[12.5px] leading-tight font-semibold text-[var(--text-primary)]">
+                Invite people
+              </span>
+              <span class="mt-0.5 truncate text-[10.5px] text-[var(--text-secondary)]">
+                Copy an invite link or pick members
+              </span>
+            </span>
+            <Icon name="chevron-right" size={13} class="shrink-0 text-[var(--text-tertiary)]" />
+          </button>
+        )}
       </section>
 
       <section aria-labelledby="channel-danger-label" class="border-t border-[var(--border-subtle)] pt-4">

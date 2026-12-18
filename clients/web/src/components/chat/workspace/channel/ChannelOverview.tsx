@@ -19,6 +19,7 @@ export interface ChannelOverviewProps {
   onOpenMembersTab$: QRL<() => void>;
   onOpenSearch$: QRL<() => void>;
   onCopyLink$: QRL<() => void>;
+  onInvite$?: QRL<() => void>;
 }
 
 export const ChannelOverview = component$<ChannelOverviewProps>((props) => {
@@ -175,11 +176,21 @@ export const ChannelOverview = component$<ChannelOverviewProps>((props) => {
         <button
           type="button"
           onClick$={() => props.onCopyLink$()}
-          class={`flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
+          class={`flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-1.5 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
         >
           <Icon name="copy" size={14} class="shrink-0 text-[var(--accent-text)]" />
           <span class="min-w-0 flex-1 truncate">Copy {props.roomNoun} link</span>
         </button>
+        {props.onInvite$ && (
+          <button
+            type="button"
+            onClick$={() => props.onInvite$?.()}
+            class={`flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-3 py-1.5 text-left text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--text-primary)] ${focusRing}`}
+          >
+            <Icon name="user-plus" size={14} class="shrink-0 text-[var(--accent-text)]" />
+            <span class="min-w-0 flex-1 truncate">Invite people</span>
+          </button>
+        )}
       </section>
     </div>
   );

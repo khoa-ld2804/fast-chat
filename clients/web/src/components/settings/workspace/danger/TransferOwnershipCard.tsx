@@ -57,6 +57,7 @@ export const TransferOwnershipCard = component$<TransferOwnershipCardProps>((pro
 
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <Button
+          class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
         variant="secondary"
         size="sm"
         disabled={!props.isOwner || !props.target}
@@ -88,10 +89,10 @@ export const TransferOwnershipCard = component$<TransferOwnershipCardProps>((pro
           undo it.
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
+          <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick$={() => props.onConfirm$()}>
+          <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="danger" size="sm" onClick$={() => props.onConfirm$()}>
             Confirm transfer
           </Button>
         </div>

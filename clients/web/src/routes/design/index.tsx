@@ -4,14 +4,19 @@ import { Link } from "@qwik.dev/router";
 import SettingsMenu from "~/components/SettingsMenu";
 import { LabControls } from "~/components/ui/LabControls";
 import { LabData } from "~/components/ui/LabData";
+import { LabDocuments } from "~/components/ui/LabDocuments";
 import { LabForum } from "~/components/ui/LabForum";
 import { LabFoundations } from "~/components/ui/LabFoundations";
 import { LabInputs } from "~/components/ui/LabInputs";
+import { LabMarkdownEditor } from "~/components/ui/LabMarkdownEditor";
 import { LabMessaging } from "~/components/ui/LabMessaging";
 import { LabOverlays } from "~/components/ui/LabOverlays";
 import { LabPalettes } from "~/components/ui/LabPalettes";
+import { LabStickers } from "~/components/ui/LabStickers";
 import { LabTeams } from "~/components/ui/LabTeams";
 import { currentUser, users } from "~/data/preview/fixtures";
+import { I18nProvider } from "~/data/i18n/qwik";
+import { LanguageSwitcher } from "~/data/i18n/LanguageSwitcher";
 import { GradientMark } from "~/components/ui/GradientMark";
 import { focusRing } from "~/components/ui/cx";
 
@@ -25,6 +30,9 @@ const SECTIONS = [
   { id: "teams", index: "07", title: "Teams", summary: "Your team right, others left" },
   // Cursor states lab entry hidden for now; native default cursor is active.
   { id: "overlays", index: "09", title: "Overlays & feedback", summary: "Dialog, toasts, tooltips" },
+  { id: "documents", index: "10", title: "Documents", summary: "Doc pages, reading, conflict states" },
+  { id: "markdown-editor", index: "11", title: "Markdown editor", summary: "Shared editor, blocks, safe preview" },
+  { id: "stickers", index: "12", title: "Stickers", summary: "Emoji, sticker packs, moderation" },
 ];
 export default component$(() => {
   const active = useSignal(SECTIONS[0]!.id);
@@ -43,6 +51,7 @@ export default component$(() => {
   );
 
   return (
+    <I18nProvider>
     <div class="min-h-screen overflow-x-clip bg-[var(--surface-0)] font-sans text-[13.5px] text-[var(--text-primary)] antialiased">
       <div class="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10 xl:px-14 2xl:px-16">
         <header class="pb-6 sm:pb-8">
@@ -59,13 +68,14 @@ export default component$(() => {
               </span>
               Back to workspace
             </Link>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <a
                 href="/docs/"
                 class={`inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] max-lg:min-h-10 max-lg:items-center max-lg:px-3.5 ${focusRing}`}
               >
                 Docs
               </a>
+              <LanguageSwitcher />
               <SettingsMenu />
             </div>
           </div>
@@ -85,8 +95,9 @@ export default component$(() => {
               </p>
               <p class="mt-4 max-w-[560px] text-[14px] leading-relaxed text-[var(--text-secondary)] sm:mt-5 sm:text-[14.5px]">
                 Specimens for the PC chat client: controls, inputs, data display, messaging, forum,
-                teams, cursor states and overlays. Everything below is live. Switch a tab, open
-                the dialog, type into the composer; Teams and cursor states are design previews.
+                teams, documents, Markdown editing, stickers and overlays. Everything below is
+                live. Switch the language, edit a document, try the editor toolbar and pick a
+                sticker; Teams and cursor states are design previews.
               </p>
             </div>
 
@@ -201,6 +212,9 @@ export default component$(() => {
             <LabForum />
             <LabTeams currentUser={currentUser} users={users} />
             <LabOverlays />
+            <LabDocuments />
+            <LabMarkdownEditor />
+            <LabStickers />
             <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-6 pb-2">
               <span class="font-display text-[15px] leading-none font-extrabold tracking-[-0.03em] text-[var(--text-primary)]">
                 Chat PC client / design lab
@@ -213,6 +227,7 @@ export default component$(() => {
         </div>
       </div>
     </div>
+    </I18nProvider>
   );
 });
 

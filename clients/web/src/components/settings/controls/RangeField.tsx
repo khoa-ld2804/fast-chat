@@ -105,12 +105,12 @@ export const RangeField = component$<RangeFieldProps>((props) => {
       <label class="sr-only" for={inputId}>
         Exact {props.label}
       </label>
-      <div class="range-field-value inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-1.5 focus-within:border-[var(--border-strong)]">
+      <div class="range-field-value inline-flex min-h-7 h-auto max-w-full shrink-0 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-1.5 py-0.5 focus-within:border-[var(--border-strong)]">
         <input
           id={inputId}
           type="number"
           inputMode="decimal"
-          class="w-[5.5ch] min-w-[44px] bg-transparent text-right text-[11.5px] font-semibold text-[var(--text-primary)] tabular-nums outline-none"
+          class="w-[5.5ch] min-w-[44px] max-w-[8ch] bg-transparent text-right text-[11.5px] font-semibold text-[var(--text-primary)] tabular-nums outline-none"
           aria-label={`Exact ${props.label}`}
           min={props.min}
           max={props.max}

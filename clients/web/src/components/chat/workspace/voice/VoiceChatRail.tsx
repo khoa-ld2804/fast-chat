@@ -3,9 +3,9 @@ import { Icon } from "~/components/Icon";
 import type { SendModeId } from "~/lib/send-strategy";
 import { AttachmentCard } from "../messages/AttachmentCard";
 import { Composer } from "../../Composer";
+import { RichContent } from "../../RichContent";
 import {
   Avatar,
-  RichText,
   type ChatAttachment,
   type ChatMessage,
   type ChatUser,
@@ -59,9 +59,9 @@ export const VoiceChatRail = component$<VoiceChatRailProps>((props) => {
                     </span>
                     <span class="font-mono text-[9px] tabular-nums text-[var(--text-secondary)]">{m.time}</span>
                   </div>
-                  <p class="m-0 mt-1 whitespace-pre-wrap break-words text-[12.5px] leading-[1.6] text-[var(--text-primary)]">
-                    <RichText text={m.text} />
-                  </p>
+                  <div class="mt-1 min-w-0 break-words text-[12.5px] leading-[1.6] text-[var(--text-primary)]">
+                    <RichContent text={m.text} />
+                  </div>
                   {m.attachments && m.attachments.length > 0 && (
                     <div class="mt-2 flex flex-col items-start gap-1.5">
                       {m.attachments.map((a) => (

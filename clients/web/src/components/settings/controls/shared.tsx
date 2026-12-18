@@ -6,7 +6,7 @@ export const sectionLabel =
 
 /** Full-width segmented button used inside a segmented group. */
 export const segButton =
-  "inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-[11px] font-semibold whitespace-nowrap transition-colors duration-150";
+  "inline-flex min-h-7 min-w-0 flex-1 basis-[88px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1 text-center text-[11px] font-semibold leading-tight whitespace-normal break-words transition-colors duration-150";
 
 export const segState = (active: boolean) =>
   cx(
@@ -18,16 +18,16 @@ export const segState = (active: boolean) =>
 
 /** Segmented group container (square-ish, never a pill). */
 export const segGroupClass =
-  "mt-2 flex items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5";
+  "mt-2 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-2)] p-0.5";
 
 /** Full-width switch row used by composer + bubble toggles. */
 export const switchRow =
-  "flex w-full items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-2 text-left transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
+  "flex w-full min-w-0 items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-2 text-left transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
 
 /** Compact square option chip used by corners/density pickers. */
 export const optionRowClass = (active: boolean) =>
   cx(
-    "flex h-7 w-full items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 text-[11px] font-semibold transition-colors duration-150",
+    "flex min-h-7 w-full min-w-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border px-2 py-1 text-center text-[11px] font-semibold leading-tight whitespace-normal break-words transition-colors duration-150",
     focusRing,
     active
       ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"

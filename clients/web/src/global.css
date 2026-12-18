@@ -435,6 +435,180 @@ html[data-messages="bubbles"]:is(
   max-width: 86%;
 }
 
+/* Teams layout shares bubble styles per side: your team right, other teams left.
+   Avatar hides on the right; every row keeps its meta row (self adds a You chip). */
+html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-row-inner {
+  flex-direction: row-reverse;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-avatar {
+  display: none;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-bubble {
+  max-width: 72%;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="left"] .msg-bubble {
+  display: inline-block;
+  max-width: 78%;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-thread {
+  justify-content: flex-end;
+}
+
+.msg-team {
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: max(7px, calc(var(--font-size-message, 13.5px) - 5.5px));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+html[data-messages="teams"] .msg-row[data-team-side="left"] .msg-meta {
+  padding-inline-start: 2px;
+}
+
+@media (max-width: 639px) {
+  html[data-messages="teams"] .msg-row[data-team-side="right"] .msg-bubble {
+    max-width: 86%;
+  }
+
+  html[data-messages="teams"] .msg-row[data-team-side="left"] .msg-bubble {
+    max-width: 88%;
+  }
+}
+
+/* Mine: solid */
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-team-side="right"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 65%, transparent);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
+  background-image: linear-gradient(
+    135deg,
+    var(--bubble-mine-bg) 0%,
+    color-mix(in oklab, var(--bubble-mine-bg) 88%, var(--accent-2)) 100%
+  );
+  color: var(--bubble-mine-fg);
+  box-shadow: none;
+}
+
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-team-side="right"] .msg-text,
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="solid"],
+  :not([data-bubbles-mine])[data-bubbles="solid"]:not([data-bubble-mine="off"])
+) .msg-row[data-team-side="right"] .msg-reply {
+  color: var(--bubble-mine-fg);
+}
+
+/* Mine: outline */
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="outline"],
+  :not([data-bubbles-mine])[data-bubbles="outline"]:not([data-bubble-mine="off"])
+) .msg-row[data-team-side="right"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+/* Mine: transparent */
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="transparent"],
+  :not([data-bubbles-mine])[data-bubbles="transparent"]:not([data-bubble-mine="off"])
+) .msg-row[data-team-side="right"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid color-mix(in srgb, var(--accent-border) 42%, transparent);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-tail) var(--bubble-r);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* Mine: none (also legacy bubbleMine="off") — right alignment, no bubble chrome */
+html[data-messages="teams"]:is(
+  [data-bubbles-mine="none"],
+  :not([data-bubbles-mine])[data-bubbles="none"],
+  :not([data-bubbles-mine])[data-bubble-mine="off"]
+) .msg-row[data-team-side="right"] .msg-bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  max-width: 86%;
+}
+
+/* Others: solid */
+html[data-messages="teams"]:is(
+  [data-bubbles-other="solid"],
+  :not([data-bubbles-other])[data-bubbles="solid"]
+) .msg-row[data-team-side="left"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
+  background: var(--bubble-other-bg);
+  color: var(--bubble-other-fg);
+}
+
+html[data-messages="teams"]:is(
+  [data-bubbles-other="solid"],
+  :not([data-bubbles-other])[data-bubbles="solid"]
+) .msg-row[data-team-side="left"] .msg-text {
+  color: var(--bubble-other-fg);
+}
+
+/* Others: outline */
+html[data-messages="teams"]:is(
+  [data-bubbles-other="outline"],
+  :not([data-bubbles-other])[data-bubbles="outline"]
+) .msg-row[data-team-side="left"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
+  background: transparent;
+}
+
+/* Others: transparent */
+html[data-messages="teams"]:is(
+  [data-bubbles-other="transparent"],
+  :not([data-bubbles-other])[data-bubbles="transparent"]
+) .msg-row[data-team-side="left"] .msg-bubble {
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border: 1px solid color-mix(in srgb, var(--border-strong) 55%, transparent);
+  border-radius: var(--bubble-r) var(--bubble-r) var(--bubble-r) var(--bubble-tail);
+  background: color-mix(in srgb, var(--surface-2) 30%, transparent);
+}
+
+/* Others: none — left alignment, no bubble chrome */
+html[data-messages="teams"]:is(
+  [data-bubbles-other="none"],
+  :not([data-bubbles-other])[data-bubbles="none"]
+) .msg-row[data-team-side="left"] .msg-bubble {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  max-width: 86%;
+}
+
 /* Bubbles already separate own messages by side + color — drop the redundant YOU chip */
 html[data-messages="bubbles"] .msg-you {
   display: none;

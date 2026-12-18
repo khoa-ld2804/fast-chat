@@ -29,6 +29,11 @@ export interface SidebarProps {
   onOpenSearch$: QRL<() => void>;
   onOpenThreads$: QRL<() => void>;
   onOpenMentions$: QRL<() => void>;
+  onOpenWorkspaces$?: QRL<() => void>;
+  onBrowseChannels$?: QRL<() => void>;
+  onCreateChannel$?: QRL<() => void>;
+  onCreateDm$?: QRL<() => void>;
+  onPresenceChange$?: QRL<(presence: ChatUser["presence"], statusNote: string) => void>;
   onToggleMic$: QRL<() => void>;
   onToggleDeafen$: QRL<() => void>;
   onOpenSettings$: QRL<(section?: SettingsSectionId) => void>;
@@ -63,6 +68,10 @@ export const Sidebar = component$<SidebarProps>((props) => {
         threadActive={props.threadActive}
         onOpenThreads$={props.onOpenThreads$}
         onOpenMentions$={props.onOpenMentions$}
+        onOpenWorkspaces$={props.onOpenWorkspaces$}
+        onBrowseChannels$={props.onBrowseChannels$}
+        onCreateChannel$={props.onCreateChannel$}
+        onCreateDm$={props.onCreateDm$}
       />
 
       <SidebarCategories
@@ -86,6 +95,8 @@ export const Sidebar = component$<SidebarProps>((props) => {
         onOpenSettings$={props.onOpenSettings$}
         onSignOut$={props.onSignOut$}
         onToast$={props.onToast$}
+        onOpenWorkspaces$={props.onOpenWorkspaces$}
+        onPresenceChange$={props.onPresenceChange$}
       />
     </aside>
   );

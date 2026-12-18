@@ -182,7 +182,7 @@ export const SettingsDialog = component$<SettingsDialogProps>((props) => {
           <section
             ref={contentRef}
             aria-label={`${active.label} settings`}
-            class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5"
+            class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5"
           >
             {section.value === "account" ? (
               <AccountPanel

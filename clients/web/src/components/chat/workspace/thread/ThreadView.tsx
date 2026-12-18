@@ -1,11 +1,12 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import type { SendModeId } from "~/lib/send-strategy";
+import type { CustomEmojiDef } from "~/core/markdown";
+import { RichContent } from "../../RichContent";
 import { AttachmentCard } from "../messages/AttachmentCard";
 import {
   Avatar,
   IconButton,
-  RichText,
   Spinner,
   cx,
   type ChatMessage,
@@ -24,6 +25,9 @@ export interface ThreadViewProps {
   onClose$: QRL<() => void>;
   onShowList$: QRL<() => void>;
   onSendReply$: QRL<(text: string) => void>;
+  onMention$?: QRL<(name: string) => void>;
+  onChannel$?: QRL<(name: string) => void>;
+  customEmojis?: readonly CustomEmojiDef[];
 }
 
 export const ThreadView = component$<ThreadViewProps>((props) => {
@@ -85,8 +89,13 @@ export const ThreadView = component$<ThreadViewProps>((props) => {
                   </span>
                 )}
               </div>
-              <div class="mt-1.5 whitespace-pre-wrap break-words text-[length:var(--font-size-message,13.5px)] leading-[1.65] text-[var(--text-primary)]">
-                <RichText text={parent.text} />
+              <div class="mt-1.5 break-words text-[length:var(--font-size-message,13.5px)] leading-[1.65] text-[var(--text-primary)]">
+                <RichContent
+                  text={parent.text}
+                  onMention$={props.onMention$}
+                  onChannel$={props.onChannel$}
+                  options={{ customEmoji: props.customEmojis ? [...props.customEmojis] : undefined }}
+                />
               </div>
               {parent.attachments && parent.attachments.length > 0 && (
                 <div class="mt-2.5 flex flex-col items-start gap-2">
@@ -145,8 +154,13 @@ export const ThreadView = component$<ThreadViewProps>((props) => {
                         This message was deleted
                       </p>
                     ) : (
-                      <div class="mt-0.5 whitespace-pre-wrap break-words text-[length:calc(var(--font-size-message,13.5px)_-_0.5px)] leading-[1.62] text-[var(--text-primary)]">
-                        <RichText text={reply.text} />
+                      <div class="mt-0.5 break-words text-[length:calc(var(--font-size-message,13.5px)_-_0.5px)] leading-[1.62] text-[var(--text-primary)]">
+                        <RichContent
+                          text={reply.text}
+                          onMention$={props.onMention$}
+                          onChannel$={props.onChannel$}
+                          options={{ customEmoji: props.customEmojis ? [...props.customEmojis] : undefined }}
+                        />
                       </div>
                     )}
                     {reply.attachments && reply.attachments.length > 0 && (

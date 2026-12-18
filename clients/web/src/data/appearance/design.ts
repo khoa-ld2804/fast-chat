@@ -48,12 +48,24 @@ export function applyDesignSettings(settings: DesignSettings): void {
 
 /** Reactive send-key preference; SSR-safe initial value is "enter". */
 export function useSendMode(): Signal<SendModeId> {
-  const sendMode = useSignal<SendModeId>("enter");
+  return useDesignSetting("sendMode", "enter");
+}
+
+/** Reactive message layout; SSR-safe initial value is bubbles. */
+export function useMessageLayout(): Signal<DesignSettings["messageLayout"]> {
+  return useDesignSetting("messageLayout", "bubbles");
+}
+
+function useDesignSetting<K extends "sendMode" | "messageLayout">(
+  key: K,
+  fallback: DesignSettings[K],
+): Signal<DesignSettings[K]> {
+  const value = useSignal<DesignSettings[K]>(fallback);
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
     if (!isBrowser) return;
     const sync = (next?: DesignSettings) => {
-      sendMode.value = (next ?? loadDesignSettings()).sendMode;
+      value.value = (next ?? loadDesignSettings())[key];
     };
     sync();
     const onSettings = (event: Event) => {
@@ -70,7 +82,7 @@ export function useSendMode(): Signal<SendModeId> {
       window.removeEventListener("storage", onStorage);
     });
   });
-  return sendMode;
+  return value;
 }
 
 /** Persist, apply immediately, and notify DesignTheme (other tabs stay in sync).

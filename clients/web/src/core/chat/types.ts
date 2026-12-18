@@ -14,12 +14,22 @@ export interface ChatUser {
   tone?: Tone;
 }
 
+export type ConnectionState = "connected" | "reconnecting" | "offline";
+
+export type AttachmentUploadStatus = "pending" | "ready" | "failed";
+
 export interface ChatAttachment {
   id: string;
   kind: "image" | "file" | "voice";
   name: string;
   meta?: string;
   duration?: string;
+  /** Upload lifecycle for optimistic local attachments (default ready for seeded files). */
+  status?: AttachmentUploadStatus;
+  /** Upload progress 0..100 while status is pending. */
+  progress?: number;
+  sizeBytes?: number;
+  contentType?: string;
 }
 
 export interface ChatReaction {
@@ -57,7 +67,7 @@ export interface ChatMessage {
   pinned?: boolean;
 }
 
-export type ChatRoomKind = "text" | "voice" | "dm";
+export type ChatRoomKind = "text" | "voice" | "dm" | "forum" | "document";
 
 export interface ChatRoom {
   id: string;
@@ -125,6 +135,7 @@ export type SettingsSectionId =
   | "composer"
   | "notifications"
   | "privacy"
+  | "security"
   | "advanced"
   | "general"
   | "members"
@@ -140,6 +151,7 @@ export const SETTINGS_SECTION_IDS: readonly SettingsSectionId[] = [
   "composer",
   "notifications",
   "privacy",
+  "security",
   "advanced",
   "general",
   "members",
@@ -155,6 +167,9 @@ export function isSettingsSectionId(value: unknown): value is SettingsSectionId 
 export interface RoomOverride {
   topic?: string;
   notify?: ChannelNotifyMode;
+  /** Effective unread/mention counts after local read-state mutations. */
+  unread?: number;
+  mentions?: number;
 }
 
 export interface ChatSeed {

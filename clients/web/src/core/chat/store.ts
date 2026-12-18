@@ -12,12 +12,18 @@ import {
   SETTINGS_DEFAULT_SECTION,
   type ChannelNotifyMode,
   type ChatAttachment,
+  type ChatCategory,
   type ChatInitOptions,
   type ChatMessage,
   type ChatRoom,
+  type ChatRoomKind,
   type ChatSearchResultView,
   type ChatSeed,
   type ChatThreadSummaryView,
+  type ChatUser,
+  type ChatWorkspace,
+  type ConnectionState,
+  type RoomOverride,
   type SearchScope,
   type SettingsSectionId,
 } from "./types";
@@ -25,6 +31,13 @@ import {
 export interface ChatStoreOptions extends ChatInitOptions {
   seed?: ChatSeed;
   ports?: Partial<ChatPorts>;
+}
+
+export interface CreateRoomInput {
+  kind?: ChatRoomKind;
+  topic?: string;
+  id?: string;
+  memberIds?: string[];
 }
 
 export interface ChatActions {
@@ -40,8 +53,26 @@ export interface ChatActions {
   toggleThreads(): void;
   toggleDetails(): void;
   selectThread(parentId: string): void;
+  editMessage(messageId: string, text: string): void;
+  deleteMessage(messageId: string): void;
+  togglePin(messageId: string): void;
+  copyMessageLink(messageId: string): void;
+  markRead(roomId?: string): void;
+  markUnread(roomId?: string): void;
+  clearUnread(): void;
+  updateAttachment(messageId: string, attachmentId: string, patch: Partial<ChatAttachment>): void;
+  setTyping(roomId: string, typing: boolean, userId?: string): void;
+  clearTyping(roomId: string): void;
+  setPresence(userId: string, presence: ChatUser["presence"], statusNote?: string): void;
+  saveDraft(roomId: string, text: string): void;
+  clearDraft(roomId: string): void;
+  setConnectionState(state: ConnectionState): void;
   /* rooms + voice */
   selectRoom(roomId: string): void;
+  createWorkspace(name: string, id?: string): void;
+  createRoom(name: string, options?: CreateRoomInput): void;
+  joinRoom(roomId: string, userId?: string): void;
+  leaveRoom(roomId: string, userId?: string): void;
   cancelRoomLoad(): void;
   selectSearchResult(result: ChatSearchResultView): void;
   selectWorkspace(workspaceId: string): void;
@@ -197,6 +228,130 @@ function openSettingsState(ctx: ChatContext, section?: SettingsSectionId): ChatC
   };
 }
 
+function findMessageLocation(
+  ctx: ChatContext,
+  messageId: string,
+): { message: ChatMessage; roomId: string; inReplies: boolean } | null {
+  for (const roomId of Object.keys(ctx.messagesByRoom)) {
+    const found = ctx.messagesByRoom[roomId]!.find((m) => m.id === messageId);
+    if (found) return { message: found, roomId, inReplies: false };
+  }
+  for (const parentId of Object.keys(ctx.repliesByParent)) {
+    const found = ctx.repliesByParent[parentId]!.find((m) => m.id === messageId);
+    if (found) {
+      for (const roomId of Object.keys(ctx.messagesByRoom)) {
+        if (ctx.messagesByRoom[roomId]!.some((m) => m.id === parentId)) {
+          return { message: found, roomId, inReplies: true };
+        }
+      }
+      return { message: found, roomId: ctx.activeRoomId ?? "", inReplies: true };
+    }
+  }
+  return null;
+}
+
+function updateMessageAnywhere(
+  ctx: ChatContext,
+  messageId: string,
+  updater: (message: ChatMessage) => ChatMessage | null,
+): ChatContext | null {
+  for (const roomId of Object.keys(ctx.messagesByRoom)) {
+    const list = ctx.messagesByRoom[roomId]!;
+    const idx = list.findIndex((m) => m.id === messageId);
+    if (idx < 0) continue;
+    const nextMessage = updater(list[idx]!);
+    if (!nextMessage || nextMessage === list[idx]) return null;
+    const nextList = list.slice();
+    nextList[idx] = nextMessage;
+    return {
+      ...ctx,
+      messagesByRoom: { ...ctx.messagesByRoom, [roomId]: nextList },
+    };
+  }
+  for (const parentId of Object.keys(ctx.repliesByParent)) {
+    const list = ctx.repliesByParent[parentId]!;
+    const idx = list.findIndex((m) => m.id === messageId);
+    if (idx < 0) continue;
+    const nextMessage = updater(list[idx]!);
+    if (!nextMessage || nextMessage === list[idx]) return null;
+    const nextList = list.slice();
+    nextList[idx] = nextMessage;
+    return {
+      ...ctx,
+      repliesByParent: { ...ctx.repliesByParent, [parentId]: nextList },
+    };
+  }
+  return null;
+}
+
+function slugify(value: string, fallback: string): string {
+  const slug = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || fallback;
+}
+
+function initialsFor(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
+  return `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase();
+}
+
+function effectiveOverride(
+  room: ChatRoom,
+  override: RoomOverride | undefined,
+): { unread: number; mentions: number } {
+  return {
+    unread: override?.unread !== undefined ? override.unread : (room.unread ?? 0),
+    mentions: override?.mentions !== undefined ? override.mentions : (room.mentions ?? 0),
+  };
+}
+
+function categoryLabelForKind(kind: ChatRoomKind): string {
+  if (kind === "dm") return "Direct Messages";
+  if (kind === "forum") return "Forums";
+  if (kind === "document") return "Documents";
+  return "Channels";
+}
+
+function addRoomToCategories(
+  categories: ChatCategory[],
+  room: ChatRoom,
+): ChatCategory[] {
+  const label = categoryLabelForKind(room.kind);
+  const idx = categories.findIndex((c) => c.label === label);
+  if (idx >= 0) {
+    return categories.map((c, i) => (i === idx ? { ...c, rooms: [...c.rooms, room] } : c));
+  }
+  return [...categories, { id: `cat-${categories.length}`, label, rooms: [room] }];
+}
+
+function withUpdatedCategories(
+  categories: ChatCategory[],
+  room: ChatRoom,
+): ChatCategory[] {
+  return categories.map((category) => {
+    if (!category.rooms.some((r) => r.id === room.id)) return category;
+    return {
+      ...category,
+      rooms: category.rooms.map((r) => (r.id === room.id ? room : r)),
+    };
+  });
+}
+
+function removeRoomFromCategories(
+  categories: ChatCategory[],
+  roomId: string,
+): ChatCategory[] {
+  return categories.map((category) => {
+    if (!category.rooms.some((r) => r.id === roomId)) return category;
+    return { ...category, rooms: category.rooms.filter((r) => r.id !== roomId) };
+  });
+}
+
 function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatContext {
   switch (event.type) {
     /* ---------------- conversation ---------------- */
@@ -217,12 +372,29 @@ function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatConte
         attachments: event.attachment ? [event.attachment] : undefined,
       };
       const roomId = event.roomId;
+      let draftsByRoom = ctx.draftsByRoom;
+      if (Object.prototype.hasOwnProperty.call(ctx.draftsByRoom, roomId)) {
+        const nextDrafts = { ...ctx.draftsByRoom };
+        delete nextDrafts[roomId];
+        draftsByRoom = nextDrafts;
+      }
+      let typingByRoom = ctx.typingByRoom;
+      const typers = ctx.typingByRoom[roomId];
+      if (typers && typers.includes(me.id)) {
+        const remaining = typers.filter((id) => id !== me.id);
+        const nextTyping = { ...ctx.typingByRoom };
+        if (remaining.length > 0) nextTyping[roomId] = remaining;
+        else delete nextTyping[roomId];
+        typingByRoom = nextTyping;
+      }
       return {
         ...ctx,
         messagesByRoom: {
           ...ctx.messagesByRoom,
           [roomId]: [...(ctx.messagesByRoom[roomId] ?? []), message],
         },
+        draftsByRoom,
+        typingByRoom,
         replyTarget: null,
         replyTargetId: null,
       };
@@ -425,6 +597,192 @@ function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatConte
       return next;
     }
 
+    /* ---------------- message lifecycle, read state, typing, presence, drafts ---------------- */
+    case "conversation/editMessage": {
+      if (!event.text.trim()) return ctx;
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) => {
+        if (m.deleted || m.text === event.text) return null;
+        return { ...m, text: event.text, edited: true };
+      });
+      return next ?? ctx;
+    }
+
+    case "conversation/deleteMessage": {
+      const location = findMessageLocation(ctx, event.messageId);
+      if (!location || location.message.deleted) return ctx;
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) => ({
+        ...m,
+        text: "",
+        deleted: true,
+        edited: false,
+        pinned: false,
+        attachments: undefined,
+        reactions: undefined,
+        replyTo: null,
+      }));
+      if (!next) return ctx;
+      return { ...next, toastMessage: "Message deleted" };
+    }
+
+    case "conversation/togglePin": {
+      const location = findMessageLocation(ctx, event.messageId);
+      if (!location || location.message.deleted) return ctx;
+      const pinned = !location.message.pinned;
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) =>
+        m.deleted ? null : { ...m, pinned },
+      );
+      if (!next) return ctx;
+      return { ...next, toastMessage: pinned ? "Message pinned" : "Message unpinned" };
+    }
+
+    case "conversation/copyMessageLink": {
+      if (!findMessageLocation(ctx, event.messageId)) return ctx;
+      return { ...ctx, toastMessage: "Message link copied" };
+    }
+
+    case "conversation/markRead": {
+      const roomId = event.roomId ?? ctx.activeRoomId;
+      if (!roomId) return ctx;
+      const room = findRoom(ctx.seed, roomId);
+      if (!room) return ctx;
+      const current = effectiveOverride(room, ctx.roomOverrides[roomId]);
+      if (current.unread === 0 && current.mentions === 0) return ctx;
+      return {
+        ...ctx,
+        roomOverrides: {
+          ...ctx.roomOverrides,
+          [roomId]: { ...ctx.roomOverrides[roomId], unread: 0, mentions: 0 },
+        },
+      };
+    }
+
+    case "conversation/markUnread": {
+      const roomId = event.roomId ?? ctx.activeRoomId;
+      if (!roomId) return ctx;
+      const room = findRoom(ctx.seed, roomId);
+      if (!room) return ctx;
+      const current = effectiveOverride(room, ctx.roomOverrides[roomId]);
+      if (current.unread > 0) return ctx;
+      return {
+        ...ctx,
+        roomOverrides: {
+          ...ctx.roomOverrides,
+          [roomId]: { ...ctx.roomOverrides[roomId], unread: 1 },
+        },
+      };
+    }
+
+    case "conversation/clearUnread": {
+      const nextOverrides = { ...ctx.roomOverrides };
+      let changed = false;
+      for (const room of ctx.seed.rooms) {
+        const current = effectiveOverride(room, ctx.roomOverrides[room.id]);
+        if (current.unread === 0 && current.mentions === 0) continue;
+        nextOverrides[room.id] = { ...ctx.roomOverrides[room.id], unread: 0, mentions: 0 };
+        changed = true;
+      }
+      return changed ? { ...ctx, roomOverrides: nextOverrides } : ctx;
+    }
+
+    case "attachment/update": {
+      const next = updateMessageAnywhere(ctx, event.messageId, (m) => {
+        if (!m.attachments) return null;
+        const idx = m.attachments.findIndex((a) => a.id === event.attachmentId);
+        if (idx < 0) return null;
+        const existing = m.attachments[idx]!;
+        const merged: ChatAttachment = { ...existing };
+        if (event.patch.kind !== undefined) merged.kind = event.patch.kind;
+        if (event.patch.name !== undefined) merged.name = event.patch.name;
+        if (event.patch.meta !== undefined) merged.meta = event.patch.meta;
+        if (event.patch.duration !== undefined) merged.duration = event.patch.duration;
+        if (event.patch.status !== undefined) merged.status = event.patch.status;
+        if (event.patch.progress !== undefined) {
+          merged.progress = Math.max(0, Math.min(100, event.patch.progress));
+        }
+        if (event.patch.sizeBytes !== undefined) merged.sizeBytes = event.patch.sizeBytes;
+        if (event.patch.contentType !== undefined) {
+          merged.contentType = event.patch.contentType;
+        }
+        let changed = false;
+        for (const key of Object.keys(merged) as (keyof ChatAttachment)[]) {
+          if (merged[key] !== existing[key]) {
+            changed = true;
+            break;
+          }
+        }
+        if (!changed) return null;
+        const attachments = m.attachments.slice();
+        attachments[idx] = merged;
+        return { ...m, attachments };
+      });
+      return next ?? ctx;
+    }
+
+    case "typing/set": {
+      if (!findRoom(ctx.seed, event.roomId)) return ctx;
+      const userId = event.userId ?? ctx.seed.currentUser.id;
+      const list = ctx.typingByRoom[event.roomId] ?? [];
+      const has = list.includes(userId);
+      if (event.typing === has) return ctx;
+      const nextList = event.typing ? [...list, userId] : list.filter((id) => id !== userId);
+      const nextTyping = { ...ctx.typingByRoom };
+      if (nextList.length > 0) nextTyping[event.roomId] = nextList;
+      else delete nextTyping[event.roomId];
+      return { ...ctx, typingByRoom: nextTyping };
+    }
+
+    case "typing/clearRoom": {
+      if (!ctx.typingByRoom[event.roomId]) return ctx;
+      const nextTyping = { ...ctx.typingByRoom };
+      delete nextTyping[event.roomId];
+      return { ...ctx, typingByRoom: nextTyping };
+    }
+
+    case "presence/set": {
+      const user = ctx.users[event.userId];
+      if (!user) return ctx;
+      if (
+        user.presence === event.presence &&
+        (event.statusNote === undefined || user.statusNote === event.statusNote)
+      ) {
+        return ctx;
+      }
+      const nextUser = {
+        ...user,
+        presence: event.presence,
+        ...(event.statusNote !== undefined ? { statusNote: event.statusNote } : {}),
+      };
+      return { ...ctx, users: { ...ctx.users, [event.userId]: nextUser } };
+    }
+
+    case "composer/saveDraft": {
+      if (!findRoom(ctx.seed, event.roomId)) return ctx;
+      const has = Object.prototype.hasOwnProperty.call(ctx.draftsByRoom, event.roomId);
+      if (has && ctx.draftsByRoom[event.roomId] === event.text) return ctx;
+      if (!has && event.text === "") return ctx;
+      if (event.text === "") {
+        const nextDrafts = { ...ctx.draftsByRoom };
+        delete nextDrafts[event.roomId];
+        return { ...ctx, draftsByRoom: nextDrafts };
+      }
+      return {
+        ...ctx,
+        draftsByRoom: { ...ctx.draftsByRoom, [event.roomId]: event.text },
+      };
+    }
+
+    case "composer/clearDraft": {
+      if (!Object.prototype.hasOwnProperty.call(ctx.draftsByRoom, event.roomId)) return ctx;
+      const nextDrafts = { ...ctx.draftsByRoom };
+      delete nextDrafts[event.roomId];
+      return { ...ctx, draftsByRoom: nextDrafts };
+    }
+
+    case "connection/set":
+      return ctx.connectionState === event.state
+        ? ctx
+        : { ...ctx, connectionState: event.state };
+
     /* ---------------- rooms + voice ---------------- */
     case "room/select":
       return applySelectRoom(ctx, event.roomId);
@@ -458,6 +816,148 @@ function reduce(ctx: ChatContext, event: ChatEvent, ports: ChatPorts): ChatConte
         ...ctx,
         activeWorkspaceId: event.workspaceId,
         toastMessage: ws ? `Switched to ${ws.name}` : ctx.toastMessage,
+      };
+    }
+
+    case "workspace/create": {
+      const name = event.name.trim();
+      if (!name) return ctx;
+      let id = (event.id?.trim() || slugify(name, "workspace")).trim();
+      if (!id) return ctx;
+      if (ctx.seed.workspaces.some((w) => w.id === id)) {
+        if (event.id) return ctx;
+        let suffix = 2;
+        while (ctx.seed.workspaces.some((w) => w.id === `${id}-${suffix}`)) suffix++;
+        id = `${id}-${suffix}`;
+      }
+      const workspace: ChatWorkspace = {
+        id,
+        name,
+        initials: initialsFor(name),
+        tone: "neutral",
+      };
+      return {
+        ...ctx,
+        seed: { ...ctx.seed, workspaces: [...ctx.seed.workspaces, workspace] },
+        activeWorkspaceId: id,
+        toastMessage: `Created workspace ${name}`,
+      };
+    }
+
+    case "room/create": {
+      const name = event.name.trim().replace(/^#+/, "").trim();
+      if (!name) return ctx;
+      const kind: ChatRoomKind = event.kind ?? "text";
+      if (!["text", "voice", "dm", "forum", "document"].includes(kind)) return ctx;
+      let id = (event.id?.trim() || slugify(name, "room")).trim();
+      if (!id) return ctx;
+      if (ctx.seed.rooms.some((r) => r.id === id)) {
+        if (event.id) return ctx;
+        let suffix = 2;
+        while (ctx.seed.rooms.some((r) => r.id === `${id}-${suffix}`)) suffix++;
+        id = `${id}-${suffix}`;
+      }
+      const meId = ctx.seed.currentUser.id;
+      const requested = event.memberIds ?? [];
+      const memberIds: string[] = [];
+      for (const memberId of [meId, ...requested]) {
+        if (memberId && !memberIds.includes(memberId)) memberIds.push(memberId);
+      }
+      const room: ChatRoom = {
+        id,
+        name,
+        kind,
+        ...(event.topic ? { topic: event.topic } : {}),
+        memberIds,
+        memberCount: memberIds.length,
+      };
+      const nextSeed: ChatSeed = {
+        ...ctx.seed,
+        rooms: [...ctx.seed.rooms, room],
+        categories: addRoomToCategories(ctx.seed.categories, room),
+      };
+      return {
+        ...ctx,
+        seed: nextSeed,
+        activeRoomId: room.id,
+        connectedVoiceRoomId: kind === "voice" ? room.id : ctx.connectedVoiceRoomId,
+        pendingRoomId: null,
+        activeThreadParentId: null,
+        replyTarget: null,
+        replyTargetId: null,
+        detailsOpen: false,
+        toastMessage: `Created #${name}`,
+      };
+    }
+
+    case "room/join": {
+      const room = findRoom(ctx.seed, event.roomId);
+      if (!room) return ctx;
+      const userId = event.userId ?? ctx.seed.currentUser.id;
+      if (!room.memberIds || room.memberIds.includes(userId)) return ctx;
+      const memberIds = [...room.memberIds, userId];
+      const updated: ChatRoom = {
+        ...room,
+        memberIds,
+        memberCount: memberIds.length,
+      };
+      return {
+        ...ctx,
+        seed: {
+          ...ctx.seed,
+          rooms: ctx.seed.rooms.map((r) => (r.id === room.id ? updated : r)),
+          categories: withUpdatedCategories(ctx.seed.categories, updated),
+        },
+        toastMessage:
+          userId === ctx.seed.currentUser.id ? `Joined #${room.name}` : ctx.toastMessage,
+      };
+    }
+
+    case "room/leaveRoom": {
+      const room = findRoom(ctx.seed, event.roomId);
+      if (!room || !room.memberIds || !room.memberIds.includes(event.userId ?? ctx.seed.currentUser.id)) {
+        return ctx;
+      }
+      const userId = event.userId ?? ctx.seed.currentUser.id;
+      const remaining = room.memberIds.filter((id) => id !== userId);
+      const removed = remaining.length === 0;
+      const updated: ChatRoom = {
+        ...room,
+        memberIds: remaining,
+        memberCount: remaining.length,
+      };
+      const rooms = removed
+        ? ctx.seed.rooms.filter((r) => r.id !== room.id)
+        : ctx.seed.rooms.map((r) => (r.id === room.id ? updated : r));
+      const categories = removed
+        ? removeRoomFromCategories(ctx.seed.categories, room.id)
+        : withUpdatedCategories(ctx.seed.categories, updated);
+      let messagesByRoom = ctx.messagesByRoom;
+      if (removed && Object.prototype.hasOwnProperty.call(messagesByRoom, room.id)) {
+        const nextMessages = { ...messagesByRoom };
+        delete nextMessages[room.id];
+        messagesByRoom = nextMessages;
+      }
+      const seed: ChatSeed = { ...ctx.seed, rooms, categories };
+      const leavingSelf = userId === ctx.seed.currentUser.id;
+      const leavingCurrent = leavingSelf && ctx.activeRoomId === room.id;
+      const fallback = leavingCurrent
+        ? (seed.rooms.find((r) => r.id === "design") ?? seed.rooms[0] ?? null)
+        : null;
+      return {
+        ...ctx,
+        seed,
+        messagesByRoom,
+        activeRoomId: leavingCurrent ? (fallback?.id ?? null) : ctx.activeRoomId,
+        pendingRoomId: leavingSelf && ctx.pendingRoomId === room.id ? null : ctx.pendingRoomId,
+        activeThreadParentId: leavingCurrent ? null : ctx.activeThreadParentId,
+        replyTarget: leavingCurrent ? null : ctx.replyTarget,
+        replyTargetId: leavingCurrent ? null : ctx.replyTargetId,
+        connectedVoiceRoomId:
+          ctx.connectedVoiceRoomId === room.id && leavingSelf
+            ? null
+            : ctx.connectedVoiceRoomId,
+        toastMessage: leavingSelf ? `Left #${room.name}` : ctx.toastMessage,
       };
     }
 
@@ -662,12 +1162,12 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
     }
   };
 
-  const writeChannelLink = (room: ChatRoom) => {
+  const writeLinkFragment = (fragment: string) => {
     try {
       const href = ports.url.getHref();
       if (!href) return;
       const url = new URL(href);
-      const link = `${url.origin}${url.pathname}#${room.id}`;
+      const link = `${url.origin}${url.pathname}#${fragment}`;
       const result = ports.clipboard.writeText(link);
       if (result && typeof (result as Promise<void>).catch === "function") {
         void (result as Promise<void>).catch(() => undefined);
@@ -675,6 +1175,10 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
     } catch {
       /* URL/clipboard can be unavailable. */
     }
+  };
+
+  const writeChannelLink = (room: ChatRoom) => {
+    writeLinkFragment(room.id);
   };
 
   const scheduleLoadCommit = (roomId: string, toast?: string) => {
@@ -707,6 +1211,11 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
         if (room) writeChannelLink(room);
         break;
       }
+      case "conversation/copyMessageLink": {
+        const location = findMessageLocation(next, event.messageId);
+        if (location) writeLinkFragment(`${location.roomId}/message/${event.messageId}`);
+        break;
+      }
       case "room/select":
       case "sidebar/selectRoom": {
         clearLoadTimer();
@@ -726,6 +1235,8 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
       case "conversation/selectThread":
       case "room/leaveVoice":
       case "room/loadCommit":
+      case "room/create":
+      case "room/leaveRoom":
         clearLoadTimer();
         break;
     }
@@ -749,7 +1260,38 @@ export function createChatStore(options: ChatStoreOptions = {}): ChatStore {
     toggleThreads: () => dispatch({ type: "conversation/toggleThreads" }),
     toggleDetails: () => dispatch({ type: "conversation/toggleDetails" }),
     selectThread: (parentId) => dispatch({ type: "conversation/selectThread", parentId }),
+    editMessage: (messageId, text) =>
+      dispatch({ type: "conversation/editMessage", messageId, text }),
+    deleteMessage: (messageId) => dispatch({ type: "conversation/deleteMessage", messageId }),
+    togglePin: (messageId) => dispatch({ type: "conversation/togglePin", messageId }),
+    copyMessageLink: (messageId) =>
+      dispatch({ type: "conversation/copyMessageLink", messageId }),
+    markRead: (roomId) => dispatch({ type: "conversation/markRead", roomId }),
+    markUnread: (roomId) => dispatch({ type: "conversation/markUnread", roomId }),
+    clearUnread: () => dispatch({ type: "conversation/clearUnread" }),
+    updateAttachment: (messageId, attachmentId, patch) =>
+      dispatch({ type: "attachment/update", messageId, attachmentId, patch }),
+    setTyping: (roomId, typing, userId) =>
+      dispatch({ type: "typing/set", roomId, typing, userId }),
+    clearTyping: (roomId) => dispatch({ type: "typing/clearRoom", roomId }),
+    setPresence: (userId, presence, statusNote) =>
+      dispatch({ type: "presence/set", userId, presence, statusNote }),
+    saveDraft: (roomId, text) => dispatch({ type: "composer/saveDraft", roomId, text }),
+    clearDraft: (roomId) => dispatch({ type: "composer/clearDraft", roomId }),
+    setConnectionState: (state) => dispatch({ type: "connection/set", state }),
     selectRoom: (roomId) => dispatch({ type: "room/select", roomId }),
+    createWorkspace: (name, id) => dispatch({ type: "workspace/create", name, id }),
+    createRoom: (name, options = {}) =>
+      dispatch({
+        type: "room/create",
+        name,
+        kind: options.kind,
+        topic: options.topic,
+        id: options.id,
+        memberIds: options.memberIds,
+      }),
+    joinRoom: (roomId, userId) => dispatch({ type: "room/join", roomId, userId }),
+    leaveRoom: (roomId, userId) => dispatch({ type: "room/leaveRoom", roomId, userId }),
     cancelRoomLoad: () => {
       clearLoadTimer();
       dispatch({ type: "room/loadCancel" });

@@ -83,6 +83,7 @@ const impl = {
   RailFooterControls: RailFooterControlsImpl,
   SETTINGS_DEFAULT_SECTION: "account" as SettingsSectionId,
   isSettingsSectionId: previewIsSettingsSectionId,
+  IS_PREVIEW_BUILD: true,
 } satisfies SettingsModule;
 
 export const SettingsDialog = impl.SettingsDialog;
@@ -91,3 +92,4 @@ export const SettingsGear = impl.SettingsGear;
 export const RailFooterControls = impl.RailFooterControls;
 export const SETTINGS_DEFAULT_SECTION = impl.SETTINGS_DEFAULT_SECTION;
 export const isSettingsSectionId = impl.isSettingsSectionId;
+export const IS_PREVIEW_BUILD = impl.IS_PREVIEW_BUILD;

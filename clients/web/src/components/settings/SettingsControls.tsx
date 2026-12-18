@@ -94,7 +94,7 @@ export const SettingsControls = component$<SettingsControlsProps>((props) => {
         <ComposerSection sendMode={sendMode.value} onChange$={chooseSendMode$} />
       )}
 
-      {has("bubbles") && messageLayout.value === "bubbles" && (
+      {has("bubbles") && messageLayout.value !== "stream" && (
         <BubbleSection
           bubbleStyleMine={bubbleStyleMine.value}
           bubbleStyleOther={bubbleStyleOther.value}

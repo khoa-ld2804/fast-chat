@@ -1,4 +1,4 @@
-import { $, component$, type QRL } from "@qwik.dev/core";
+import { $, component$, useSignal, type QRL } from "@qwik.dev/core";
 import { SettingsDialog } from "~/preview-settings";
 import { ChannelPanel } from "./ChannelPanel";
 import { ChatHeader } from "./ChatHeader";
@@ -23,11 +23,20 @@ import {
   type ChatUser,
   type ChatVoiceParticipant,
   type ChatWorkspace,
+  type ConnectionState,
   type EmptyStateRoom,
   type SearchScope,
   type SettingsSectionId,
 } from "./primitives";
 import type { WorkspaceTemplate } from "./workspace/types";
+import { ChannelBrowserDialog } from "./workspace/sidebar/ChannelBrowserDialog";
+import { CreateChannelDialog } from "./workspace/sidebar/CreateChannelDialog";
+import { InviteDialog } from "./workspace/sidebar/InviteDialog";
+import { NewDmDialog } from "./workspace/sidebar/NewDmDialog";
+import { WorkspaceCreateDialog } from "./workspace/sidebar/WorkspaceCreateDialog";
+import { WorkspaceMenuDialog } from "./workspace/sidebar/WorkspaceMenuDialog";
+import { DocumentRoom } from "./workspace/documents/DocumentRoom";
+import { ForumRoom } from "./workspace/forum/ForumRoom";
 
 /** Plain serializable view-model rendered by the workspace composition. */
 export interface WorkspaceViewState {
@@ -70,6 +79,17 @@ export interface WorkspaceViewState {
   recentRooms: EmptyStateRoom[];
   designRoom: ChatRoom | undefined;
   mayaDmRoom: ChatRoom | undefined;
+  connectionState: ConnectionState;
+  draftsByRoom: Record<string, string>;
+  activeDraft: string;
+  typingByRoom: Record<string, string[]>;
+  activeTypingUserIds: string[];
+  activeTypingUsers: ChatUser[];
+  activePinnedMessages: ChatMessage[];
+  activePinnedIds: string[];
+  unreadByRoom: Record<string, number>;
+  unreadCount: number;
+  unreadMentions: number;
 }
 
 export interface WorkspaceViewProps {
@@ -115,7 +135,36 @@ export interface WorkspaceViewProps {
   onToast$: QRL<(message: string) => void>;
   onDismissToast$: QRL<() => void>;
   onSearchFromSidebar$: QRL<() => void>;
+  /* Workspace management (optional so the shell degrades cleanly if an action is absent). */
+  onCreateWorkspace$?: QRL<(name: string) => void>;
+  onCreateRoom$?: QRL<
+    (
+      name: string,
+      options: { kind?: import("./primitives").ChatRoomKind; topic?: string; memberIds?: string[] },
+    ) => void
+  >;
+  onJoinRoom$?: QRL<(roomId: string) => void>;
+  onLeaveRoom$?: QRL<(roomId: string) => void>;
+  /* Product-complete message + presence actions (optional). */
+  onEditMessage$?: QRL<(messageId: string, text: string) => void>;
+  onDeleteMessage$?: QRL<(messageId: string) => void>;
+  onTogglePin$?: QRL<(messageId: string) => void>;
+  onCopyMessageLink$?: QRL<(messageId: string) => void>;
+  onMarkRead$?: QRL<(roomId?: string) => void>;
+  onTypingChange$?: QRL<(roomId: string, typing: boolean) => void>;
+  onSaveDraft$?: QRL<(roomId: string, text: string) => void>;
+  onClearDraft$?: QRL<(roomId: string) => void>;
+  onSetPresence$?: QRL<(userId: string, presence: ChatUser["presence"], statusNote?: string) => void>;
 }
+
+type WorkspaceOverlay =
+  | "workspace-menu"
+  | "workspace-create"
+  | "browse"
+  | "create-channel"
+  | "create-dm"
+  | "invite"
+  | null;
 
 /** Pure presentational workspace composition: markup + prop injection only. */
 export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
@@ -124,6 +173,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
     template,
     onSelectWorkspace$,
     onSelectRoom$,
+    onMarkRead$,
     onSelectSearchResult$,
     onSaveRoomTopic$,
     onSetRoomNotify$,
@@ -163,7 +213,6 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
     onDismissToast$,
     onSearchFromSidebar$,
   } = props;
-
   const {
     SEED,
     live,
@@ -204,7 +253,67 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
     recentRooms,
     designRoom,
     mayaDmRoom,
+    connectionState,
+    activeDraft,
+    activeTypingUsers,
+    activePinnedIds,
+    unreadByRoom,
+    unreadMentions,
   } = view;
+
+  const categoriesView = SEED.categories
+    .map((category) => ({
+      ...category,
+      rooms: category.rooms
+        .filter(
+          (candidate) =>
+            !candidate.memberIds || candidate.memberIds.includes(currentUser.id),
+        )
+        .map((candidate) => {
+          const unread = unreadByRoom[candidate.id] ?? 0;
+          return {
+            ...candidate,
+            unread,
+            mentions: unread > 0 ? candidate.mentions : 0,
+          };
+        }),
+    }))
+    .filter((category) => category.rooms.length > 0);
+  const mentionTotal = unreadMentions ?? SEED.mentionCount;
+
+  const overlay = useSignal<WorkspaceOverlay>(null);
+  const inviteTarget = useSignal<"panel" | "voice">("panel");
+
+  const openRoom = $((roomId: string) => {
+    onSelectRoom$(roomId);
+    onMarkRead$?.(roomId);
+  });
+  const typingChange$ = $((typing: boolean) => {
+    if (!activeRoomId) return;
+    props.onTypingChange$?.(activeRoomId, typing);
+  });
+  const openWorkspaceMenu = $(() => {
+    overlay.value = "workspace-menu";
+  });
+  const setMyPresence = $((presence: ChatUser["presence"], statusNote: string) => {
+    props.onSetPresence$?.(currentUser.id, presence, statusNote);
+  });
+  const draftChange$ = $((text: string) => {
+    if (!activeRoomId) return;
+    props.onSaveDraft$?.(activeRoomId, text);
+  });
+  const copyMessageLink$ = $((messageId: string) => {
+    props.onCopyMessageLink$?.(messageId);
+  });
+  const togglePin$ = $((messageId: string) => {
+    props.onTogglePin$?.(messageId);
+  });
+  const deleteMessage$ = $((messageId: string) => {
+    props.onDeleteMessage$?.(messageId);
+  });
+  const editMessage$ = $((messageId: string, text: string) => {
+    props.onEditMessage$?.(messageId, text);
+  });
 
   const pendingRoomLabel = pendingRoomInfo
     ? pendingRoomInfo.kind === "dm"
@@ -215,8 +324,77 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
   const threadPanelOpen = threadOpen && room !== null && !showVoice;
   const detailsPanelOpen = detailsOpen && room !== null && !showVoice && !threadPanelOpen;
 
-  const addWorkspace = $(() => onToast$("Workspace creation isn't part of this preview"));
-  const inviteToVoice = $(() => onToast$("Invites aren't part of this preview"));
+  const openRoomFromModal = $((roomId: string) => {
+    overlay.value = null;
+    onSelectRoom$(roomId);
+    onMarkRead$?.(roomId);
+  });
+  const selectFromSidebar = $((roomId: string) => {
+    onSelectFromSidebar$(roomId);
+    onMarkRead$?.(roomId);
+  });
+  const createWorkspace = $((name: string) => {
+    overlay.value = null;
+    if (props.onCreateWorkspace$) {
+      props.onCreateWorkspace$(name);
+    } else {
+      onToast$(`Workspace creation isn't wired yet — ${name}`);
+    }
+  });
+  const createChannel = $((name: string, topic: string, kind: "text" | "voice" | "forum" | "document") => {
+    overlay.value = null;
+    if (props.onCreateRoom$) {
+      props.onCreateRoom$(name, { kind, topic });
+    } else {
+      onToast$(`Channel creation isn't wired yet — #${name}`);
+    }
+  });
+  const createDm = $((userId: string) => {
+    overlay.value = null;
+    const user = usersView[userId];
+    if (!user) return;
+    const existing = SEED.categories
+      .flatMap((category) => category.rooms)
+      .find(
+        (candidate) =>
+          candidate.kind === "dm" &&
+          (candidate.userId === userId ||
+            (candidate.memberIds?.includes(userId) && candidate.name === user.name)),
+      );
+    if (existing) {
+      onSelectRoom$(existing.id);
+      onMarkRead$?.(existing.id);
+      return;
+    }
+    if (props.onCreateRoom$) {
+      props.onCreateRoom$(user.name, {
+        kind: "dm",
+        memberIds: [currentUser.id, userId],
+      });
+    } else {
+      onToast$(`Direct messages aren't wired yet — ${user.name}`);
+    }
+  });
+  const joinRoom = $((roomId: string) => {
+    if (props.onJoinRoom$) props.onJoinRoom$(roomId);
+    overlay.value = null;
+    onSelectRoom$(roomId);
+    onMarkRead$?.(roomId);
+  });
+  const leaveChannel = $(() => {
+    if (!activeRoomId) return;
+    if (props.onLeaveRoom$) props.onLeaveRoom$(activeRoomId);
+    else onLeaveChannel$();
+  });
+  const openInvite = $((target: "panel" | "voice") => {
+    inviteTarget.value = target;
+    overlay.value = "invite";
+  });
+  const inviteRoom = inviteTarget.value === "voice" ? voiceRoom ?? room : room;
+  const existingChannelNames = SEED.categories
+    .flatMap((category) => category.rooms)
+    .filter((candidate) => candidate.kind !== "dm")
+    .map((candidate) => candidate.name);
   const sendVoiceMessage = $((text: string, attachment?: ChatAttachment) => {
     if (connectedVoiceRoomId) onSendMessage$(connectedVoiceRoomId, text, attachment);
   });
@@ -236,13 +414,15 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
           workspaces={workspaceList}
           activeWorkspaceId={activeWorkspaceId}
           onSelectWorkspace$={onSelectWorkspace$}
-          onAddWorkspace$={addWorkspace}
+          onAddWorkspace$={$(() => {
+            overlay.value = "workspace-create";
+          })}
           onOpenSettings$={onOpenSettings$}
         />
 
         <Sidebar
           workspaceName={activeWorkspaceName}
-          categories={SEED.categories}
+          categories={categoriesView}
           users={usersView}
           currentUser={currentUser}
           activeRoomId={activeRoomId}
@@ -250,14 +430,25 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
           connectedVoiceRoomId={connectedVoiceRoomId}
           voiceParticipants={voiceParticipants}
           threadCount={threadsView.length}
-          mentionCount={SEED.mentionCount}
+          mentionCount={mentionTotal}
           threadActive={threadOpen && !showVoice}
           micMuted={micMuted}
           deafened={deafened}
-          onSelectRoom$={onSelectRoom$}
+          onSelectRoom$={openRoom}
           onOpenSearch$={onOpenSearch$}
           onOpenThreads$={onShowThreadList$}
           onOpenMentions$={onOpenMentions$}
+          onOpenWorkspaces$={openWorkspaceMenu}
+          onPresenceChange$={setMyPresence}
+          onBrowseChannels$={$(() => {
+            overlay.value = "browse";
+          })}
+          onCreateChannel$={$(() => {
+            overlay.value = "create-channel";
+          })}
+          onCreateDm$={$(() => {
+            overlay.value = "create-dm";
+          })}
           onToggleMic$={onToggleMic$}
           onToggleDeafen$={onToggleDeafen$}
           onOpenSettings$={onOpenSettings$}
@@ -306,9 +497,18 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
             onToggleMic$={onToggleMic$}
             onToggleDeafen$={onToggleDeafen$}
             onLeave$={onLeaveVoice$}
-            onInvite$={inviteToVoice}
+            onInvite$={$(() => openInvite("voice"))}
             onSendChat$={sendVoiceMessage}
           />
+        ) : room && room.kind === "forum" ? (
+          <ForumRoom
+            roomId={room.id}
+            roomLabel={room.name}
+            viewerId={currentUser.id}
+            viewerName={currentUser.name}
+          />
+        ) : room && room.kind === "document" ? (
+          <DocumentRoom roomId={room.id} viewerName={currentUser.name} canEdit />
         ) : room ? (
           <div class="flex min-h-0 min-w-0 flex-1">
             <div class="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -317,7 +517,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
                 kind={room.kind}
                 topic={room.topic}
                 memberCount={room.memberCount}
-                pinnedCount={room.kind === "dm" ? 0 : SEED.pinnedCount}
+                pinnedCount={room.kind === "dm" ? 0 : activePinnedIds.length}
                 threadOpen={threadOpen}
                 detailsOpen={detailsPanelOpen}
                 dmPresence={
@@ -340,12 +540,22 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
                 onOpenThread$={onOpenThread$}
                 onReply$={onSetReply$}
                 onReact$={onToggleReaction$}
+                onEdit$={editMessage$}
+                onDelete$={deleteMessage$}
+                onPin$={togglePin$}
+                onCopyLink$={copyMessageLink$}
+                typingUsers={activeTypingUsers}
+                connectionState={connectionState}
               />
 
               <Composer
                 roomName={room.name}
                 roomKind={room.kind}
+                roomId={room.id}
                 replyTo={replyTarget}
+                draft={activeDraft}
+                onDraftChange$={draftChange$}
+                onTypingChange$={typingChange$}
                 onCancelReply$={onClearReply$}
                 onSend$={sendRoomMessage}
               />
@@ -372,14 +582,15 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
                 room={room}
                 members={activeRoomMembers}
                 currentUserId={currentUser.id}
-                pinnedCount={room.kind === "dm" ? 0 : SEED.pinnedCount}
+                pinnedCount={room.kind === "dm" ? 0 : activePinnedIds.length}
                 notify={activeRoomNotify}
                 onClose$={onToggleDetails$}
                 onSaveTopic$={onSaveRoomTopic$}
                 onSetNotify$={onSetRoomNotify$}
                 onOpenSearch$={onOpenSearch$}
                 onCopyLink$={onCopyChannelLink$}
-                onLeave$={onLeaveChannel$}
+                onInvite$={$(() => openInvite("panel"))}
+                onLeave$={leaveChannel}
               />
             )}
           </div>
@@ -396,7 +607,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
                 : undefined
             }
             recentRooms={recentRooms}
-            onOpenRoom$={onSelectRoom$}
+            onOpenRoom$={openRoom}
             onOpenSearch$={onOpenSearch$}
           />
         )}
@@ -420,7 +631,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
             <Sidebar
               drawer
               workspaceName={activeWorkspaceName}
-              categories={SEED.categories}
+              categories={categoriesView}
               users={usersView}
               currentUser={currentUser}
               activeRoomId={activeRoomId}
@@ -428,14 +639,25 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
               connectedVoiceRoomId={connectedVoiceRoomId}
               voiceParticipants={voiceParticipants}
               threadCount={threadsView.length}
-              mentionCount={SEED.mentionCount}
+              mentionCount={mentionTotal}
               threadActive={threadOpen && !showVoice}
               micMuted={micMuted}
               deafened={deafened}
-              onSelectRoom$={onSelectFromSidebar$}
+              onSelectRoom$={selectFromSidebar}
               onOpenSearch$={onSearchFromSidebar$}
               onOpenThreads$={onThreadsFromSidebar$}
               onOpenMentions$={onMentionsFromSidebar$}
+              onOpenWorkspaces$={openWorkspaceMenu}
+              onPresenceChange$={setMyPresence}
+              onBrowseChannels$={$(() => {
+                overlay.value = "browse";
+              })}
+              onCreateChannel$={$(() => {
+                overlay.value = "create-channel";
+              })}
+              onCreateDm$={$(() => {
+                overlay.value = "create-dm";
+              })}
               onToggleMic$={onToggleMic$}
               onToggleDeafen$={onToggleDeafen$}
               onOpenSettings$={onSettingsFromSidebar$}
@@ -470,6 +692,90 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
           onClose$={onCloseSettings$}
           onSignOut$={onSignOut$}
           onToast$={onToast$}
+        />
+      )}
+
+      {overlay.value === "workspace-menu" && (
+        <WorkspaceMenuDialog
+          workspaces={workspaceList}
+          activeWorkspaceId={activeWorkspaceId}
+          activeWorkspaceName={activeWorkspaceName}
+          onSelectWorkspace$={onSelectWorkspace$}
+          onCreateWorkspace$={$(() => {
+            overlay.value = "workspace-create";
+          })}
+          onOpenSettings$={onOpenSettings$}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
+        />
+      )}
+
+      {overlay.value === "workspace-create" && (
+        <WorkspaceCreateDialog
+          workspaces={workspaceList}
+          onCreate$={createWorkspace}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
+        />
+      )}
+
+      {overlay.value === "browse" && (
+        <ChannelBrowserDialog
+          workspaceName={activeWorkspaceName}
+          rooms={SEED.categories.flatMap((category) => category.rooms)}
+          currentUser={currentUser}
+          activeRoomId={activeRoomId}
+          onOpenRoom$={openRoomFromModal}
+          onJoinRoom$={joinRoom}
+          onCreateChannel$={$(() => {
+            overlay.value = "create-channel";
+          })}
+          onCreateDm$={$(() => {
+            overlay.value = "create-dm";
+          })}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
+        />
+      )}
+
+      {overlay.value === "create-channel" && (
+        <CreateChannelDialog
+          workspaceName={activeWorkspaceName}
+          existingNames={existingChannelNames}
+          onCreate$={createChannel}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
+        />
+      )}
+
+      {overlay.value === "create-dm" && (
+        <NewDmDialog
+          workspaceName={activeWorkspaceName}
+          currentUser={currentUser}
+          users={usersView}
+          rooms={SEED.categories.flatMap((category) => category.rooms)}
+          onOpenRoom$={openRoomFromModal}
+          onCreateDm$={createDm}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
+        />
+      )}
+
+      {overlay.value === "invite" && inviteRoom && (
+        <InviteDialog
+          workspaceName={activeWorkspaceName}
+          room={inviteRoom}
+          users={usersView}
+          currentUserId={currentUser.id}
+          onToast$={onToast$}
+          onClose$={$(() => {
+            overlay.value = null;
+          })}
         />
       )}
 

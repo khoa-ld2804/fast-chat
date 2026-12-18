@@ -73,6 +73,9 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
   // overlay can play its fade-out before the host removes it.
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
+    if (props.autoFocus) {
+      inputRef.value?.focus();
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (!autoFocus && !panelRef.value?.contains(document.activeElement)) return;
@@ -149,6 +152,24 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
         role="dialog"
         aria-modal="true"
         aria-label="Search messages"
+        onKeyDown$={(e) => {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const idx = SCOPES.findIndex((s) => s.id === props.scope);
+            const next = SCOPES[(idx + 1) % SCOPES.length]!;
+            onScopeChange$(next.id);
+            selected.value = 0;
+            return;
+          }
+          if ((e.metaKey || e.ctrlKey) && /^[1-3]$/.test(e.key)) {
+            e.preventDefault();
+            const next = SCOPES[Number(e.key) - 1];
+            if (next) {
+              onScopeChange$(next.id);
+              selected.value = 0;
+            }
+          }
+        }}
         class="flex max-h-[min(640px,82%)] w-full max-w-[612px] flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[var(--shadow-2)] max-md:max-h-full max-md:max-w-none"
       >
         {/* Query */}
@@ -236,6 +257,9 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  aria-keyshortcuts={`${SCOPES.indexOf(s) + 1}`}
+                  title={`${s.label} (Tab or Ctrl/⌘ ${SCOPES.indexOf(s) + 1})`}
+                  data-search-scope={s.id}
                   onClick$={() => {
                     onScopeChange$(s.id);
                     selected.value = 0;
@@ -278,6 +302,10 @@ export const SearchOverlay = component$<SearchOverlayProps>((props) => {
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
               Move
+            </span>
+            <span class="flex items-center gap-1.5">
+              <Kbd>Tab</Kbd>
+              Scope
             </span>
             <span class="flex items-center gap-1.5">
               <Kbd>↵</Kbd>

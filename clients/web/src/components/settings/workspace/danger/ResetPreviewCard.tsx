@@ -18,7 +18,7 @@ export const ResetPreviewCard = component$<ResetPreviewCardProps>((props) => (
   >
     {!props.confirming ? (
       <div class="flex flex-wrap items-center gap-2.5">
-        <Button variant="secondary" size="sm" onClick$={() => props.onStart$()}>
+        <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="secondary" size="sm" onClick$={() => props.onStart$()}>
           Reset workspace preview
         </Button>
         <p class="m-0 max-w-[44ch] text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">
@@ -32,10 +32,10 @@ export const ResetPreviewCard = component$<ResetPreviewCardProps>((props) => (
           invites and audit log?
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
+          <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="ghost" size="sm" onClick$={() => props.onCancel$()}>
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick$={() => props.onConfirm$()}>
+          <Button class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight" variant="danger" size="sm" onClick$={() => props.onConfirm$()}>
             Reset everything
           </Button>
         </div>

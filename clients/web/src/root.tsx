@@ -7,9 +7,11 @@ import {
   useQwikRouter,
 } from "@qwik.dev/router";
 import { PREVIEW_BOOT_SCRIPT, PREFETCH_PATHS, PreviewRuntime } from "~/preview-runtime";
+import { PwaRegister } from "~/components/PwaRegister";
 import { RoutePrefetch } from "~/components/RoutePrefetch";
 import { SmoothWheel } from "~/components/SmoothWheel";
 import { SPECULATION_RULES } from "~/lib/route-prefetch";
+import { I18nProvider } from "~/data/i18n/qwik";
 
 import "./global.css";
 
@@ -62,6 +64,12 @@ export default component$(() => {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#141821" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F1F3F8" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Fast Chat" />
         <style dangerouslySetInnerHTML={CRITICAL_CANVAS_CSS} />
         <script dangerouslySetInnerHTML={PREVIEW_BOOT_SCRIPT} />
         <script type="speculationrules" dangerouslySetInnerHTML={SPECULATION_RULES} />
@@ -72,10 +80,13 @@ export default component$(() => {
         <link rel="canonical" href={url.href} />
       </head>
       <body class="bg-surface-0 text-text-primary font-sans antialiased min-h-dvh">
-        <PreviewRuntime />
-        <SmoothWheel />
-        <RoutePrefetch paths={PREFETCH_PATHS} />
-        <RouterOutlet />
+        <I18nProvider>
+          <PreviewRuntime />
+          <PwaRegister />
+          <SmoothWheel />
+          <RoutePrefetch paths={PREFETCH_PATHS} />
+          <RouterOutlet />
+        </I18nProvider>
       </body>
     </>
   );

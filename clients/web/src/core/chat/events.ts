@@ -3,7 +3,10 @@
 import type {
   ChannelNotifyMode,
   ChatAttachment,
+  ChatRoomKind,
   ChatSearchResultView,
+  ConnectionState,
+  PresenceState,
   SearchScope,
   SettingsSectionId,
 } from "./types";
@@ -26,12 +29,38 @@ export type ChatEvent =
   | { type: "conversation/toggleThreads" }
   | { type: "conversation/toggleDetails" }
   | { type: "conversation/selectThread"; parentId: string }
+  /* message lifecycle + read state + drafts + presence */
+  | { type: "conversation/editMessage"; messageId: string; text: string }
+  | { type: "conversation/deleteMessage"; messageId: string }
+  | { type: "conversation/togglePin"; messageId: string }
+  | { type: "conversation/copyMessageLink"; messageId: string }
+  | { type: "conversation/markRead"; roomId?: string }
+  | { type: "conversation/markUnread"; roomId?: string }
+  | { type: "conversation/clearUnread" }
+  | { type: "attachment/update"; messageId: string; attachmentId: string; patch: Partial<ChatAttachment> }
+  | { type: "typing/set"; roomId: string; userId?: string; typing: boolean }
+  | { type: "typing/clearRoom"; roomId: string }
+  | { type: "presence/set"; userId: string; presence: PresenceState; statusNote?: string }
+  | { type: "composer/saveDraft"; roomId: string; text: string }
+  | { type: "composer/clearDraft"; roomId: string }
+  | { type: "connection/set"; state: ConnectionState }
   /* rooms + voice */
   | { type: "room/select"; roomId: string }
   | { type: "room/loadCommit"; roomId: string; toast?: string }
   | { type: "room/loadCancel" }
   | { type: "room/searchResult"; result: ChatSearchResultView }
   | { type: "room/workspaceSelect"; workspaceId: string }
+  | { type: "workspace/create"; name: string; id?: string }
+  | {
+      type: "room/create";
+      name: string;
+      kind?: ChatRoomKind;
+      topic?: string;
+      id?: string;
+      memberIds?: string[];
+    }
+  | { type: "room/join"; roomId: string; userId?: string }
+  | { type: "room/leaveRoom"; roomId: string; userId?: string }
   | { type: "room/topicSave"; topic: string }
   | { type: "room/notifySet"; mode: ChannelNotifyMode }
   | { type: "room/copyLink" }

@@ -28,11 +28,14 @@ export interface SettingsModule {
   RailFooterControls: RailFooterControlsComponent;
   SETTINGS_DEFAULT_SECTION: SettingsSectionId;
   isSettingsSectionId: (value: unknown) => value is SettingsSectionId;
+  /** True only when preview/lab routes are compiled into this build. */
+  IS_PREVIEW_BUILD: boolean;
 }
 
 /**
  * Runtime bindings supplied by build-time alias:
- * `VITE_CHAT_PREVIEW=1` -> `./preview.tsx`, production build -> `./stub.tsx`.
+ * `VITE_CHAT_PREVIEW=1` -> `./preview.tsx` (adds lab links), production build
+ * -> `./stub.tsx` (same real settings UI, no preview-only links).
  */
 export declare const SettingsDialog: SettingsDialogComponent;
 export declare const ProfileMenu: ProfileMenuComponent;
@@ -40,3 +43,4 @@ export declare const SettingsGear: SettingsGearComponent;
 export declare const RailFooterControls: RailFooterControlsComponent;
 export declare const SETTINGS_DEFAULT_SECTION: SettingsSectionId;
 export declare const isSettingsSectionId: (value: unknown) => value is SettingsSectionId;
+export declare const IS_PREVIEW_BUILD: boolean;

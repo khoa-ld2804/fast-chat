@@ -12,6 +12,10 @@ export interface SidebarMastheadProps {
   threadActive: boolean;
   onOpenThreads$: QRL<() => void>;
   onOpenMentions$: QRL<() => void>;
+  onOpenWorkspaces$?: QRL<() => void>;
+  onBrowseChannels$?: QRL<() => void>;
+  onCreateChannel$?: QRL<() => void>;
+  onCreateDm$?: QRL<() => void>;
 }
 
 /** Workspace masthead, quiet search trigger and the Threads/Mentions shortcuts. */
@@ -25,9 +29,12 @@ export const SidebarHeader = component$<SidebarMastheadProps>((props) => {
       <div class="flex h-[var(--header-h)] shrink-0 items-center px-3">
         <button
           type="button"
-          title={`${props.workspaceName} workspace`}
+          title={`${props.workspaceName} workspace — switch or create`}
+          aria-label={`${props.workspaceName} workspace menu`}
+          aria-haspopup="dialog"
+          onClick$={() => props.onOpenWorkspaces$?.()}
           class={cx(
-            "flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-sm)] py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+            "flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-sm)] py-1 text-left transition-colors duration-150 hover:bg-[var(--surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
             props.drawer && "min-h-10",
           )}
         >
@@ -75,6 +82,49 @@ export const SidebarHeader = component$<SidebarMastheadProps>((props) => {
           <Kbd class="border-transparent px-0">⌘K</Kbd>
         </button>
       </div>
+
+      {(props.onBrowseChannels$ || props.onCreateChannel$ || props.onCreateDm$) && (
+        <div class="mt-2 flex items-center gap-1 px-3">
+          <button
+            type="button"
+            onClick$={() => props.onBrowseChannels$?.()}
+            aria-haspopup="dialog"
+            class={cx(
+              "flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] border border-transparent px-1.5 text-left text-[11.5px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-subtle)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+              props.drawer ? "h-9" : "h-7",
+            )}
+          >
+            <Icon name="list-filter" size={13} class="shrink-0 text-[var(--text-tertiary)]" />
+            <span class="min-w-0 flex-1 truncate">Browse channels</span>
+          </button>
+          <button
+            type="button"
+            title="Create channel"
+            aria-label="Create channel"
+            aria-haspopup="dialog"
+            onClick$={() => props.onCreateChannel$?.()}
+            class={cx(
+              "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+              props.drawer ? "size-9" : "size-7",
+            )}
+          >
+            <Icon name="plus" size={14} />
+          </button>
+          <button
+            type="button"
+            title="New direct message"
+            aria-label="New direct message"
+            aria-haspopup="dialog"
+            onClick$={() => props.onCreateDm$?.()}
+            class={cx(
+              "inline-flex shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+              props.drawer ? "size-9" : "size-7",
+            )}
+          >
+            <Icon name="message-square" size={13} />
+          </button>
+        </div>
+      )}
 
       {/* Compact quick nav */}
       <nav aria-label="Shortcuts" class="mt-1.5 px-1.5">

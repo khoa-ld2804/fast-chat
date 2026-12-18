@@ -1,5 +1,6 @@
-import { component$, useContextProvider } from "@qwik.dev/core";
+import { $, component$, isBrowser, useContextProvider } from "@qwik.dev/core";
 import { useSendMode } from "~/data/appearance/qwik";
+import { authActions } from "~/data/auth/qwik";
 import { useChatWorkspace } from "~/data/chat/qwik";
 import { SendModeContext } from "./Composer";
 import { WorkspaceView } from "./WorkspaceView";
@@ -13,6 +14,13 @@ export const Workspace = component$<WorkspaceProps>((props) => {
   const sendMode = useSendMode();
   useContextProvider(SendModeContext, sendMode);
   const { actions } = workspace;
+
+  /** End both the preview workspace state and the real mock auth session. */
+  const signOut$ = $(() => {
+    actions.onSignOut$();
+    authActions().logout();
+    if (isBrowser) window.location.assign("/login/");
+  });
 
   return (
     <WorkspaceView
@@ -48,7 +56,7 @@ export const Workspace = component$<WorkspaceProps>((props) => {
       onCloseSettings$={actions.onCloseSettings$}
       onSyncSettingsSection$={actions.onSyncSettingsSection$}
       onSaveSettings$={actions.onSaveSettings$}
-      onSignOut$={actions.onSignOut$}
+      onSignOut$={signOut$}
       onOpenSidebar$={actions.onOpenSidebar$}
       onCloseSidebar$={actions.onCloseSidebar$}
       onSelectFromSidebar$={actions.onSelectFromSidebar$}
@@ -58,6 +66,19 @@ export const Workspace = component$<WorkspaceProps>((props) => {
       onToast$={actions.onToast$}
       onDismissToast$={actions.onDismissToast$}
       onSearchFromSidebar$={actions.onSearchFromSidebar$}
+      onCreateWorkspace$={actions.onCreateWorkspace$}
+      onCreateRoom$={actions.onCreateRoom$}
+      onJoinRoom$={actions.onJoinRoom$}
+      onLeaveRoom$={actions.onLeaveRoom$}
+      onEditMessage$={actions.onEditMessage$}
+      onDeleteMessage$={actions.onDeleteMessage$}
+      onTogglePin$={actions.onTogglePin$}
+      onCopyMessageLink$={actions.onCopyMessageLink$}
+      onMarkRead$={actions.onMarkRead$}
+      onTypingChange$={actions.onTypingChange$}
+      onSaveDraft$={actions.onSaveDraft$}
+      onClearDraft$={actions.onClearDraft$}
+      onSetPresence$={actions.onSetPresence$}
     />
   );
 });

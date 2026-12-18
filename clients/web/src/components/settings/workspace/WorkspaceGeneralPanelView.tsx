@@ -236,7 +236,7 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
       <div class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <StatusLine message={feedback.value} tone={feedbackError.value ? "error" : "ok"} />
-          <div class="flex shrink-0 items-center gap-2">
+          <div class="flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -255,6 +255,7 @@ export const WorkspaceGeneralPanelView = component$<WorkspaceGeneralPanelViewPro
             <Button
               variant="primary"
               size="sm"
+              class="h-auto! min-h-8 max-w-full shrink! whitespace-normal! py-1 text-center leading-tight"
               disabled={!editable.value || !dirty.value || hasErrors.value}
               onClick$={async () => {
                 const result = await props.onSave$({

@@ -110,15 +110,13 @@ export const ProfileMenuPanel = component$<ProfileMenuPanelProps>((props) => {
         <button
           type="button"
           role="menuitem"
-          title="Switch workspace or account"
+          title="Switch or create a workspace"
           onClick$={() => props.onMockSwitch$()}
           class={cx(menuItem, "text-[var(--text-primary)] hover:bg-[var(--surface-2)]")}
         >
           <Icon name="users" size={14} class="shrink-0 text-[var(--text-tertiary)]" />
-          <span class="flex-1 truncate">Switch workspace or account</span>
-          <span class="shrink-0 rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-[9px] text-[var(--text-tertiary)]">
-            mock
-          </span>
+          <span class="flex-1 truncate">Switch workspace</span>
+          <Icon name="chevron-right" size={12} class="shrink-0 text-[var(--text-tertiary)]" />
         </button>
         <button
           type="button"

@@ -167,7 +167,15 @@ export const SidebarRoomRow = component$<SidebarRoomRowProps>((props) => {
     >
       {active && !pending && <ActiveBar />}
       <Icon
-        name={room.id === "announcements" ? "bell" : "hash"}
+        name={
+          room.id === "announcements"
+            ? "bell"
+            : room.kind === "forum"
+              ? "message-square"
+              : room.kind === "document"
+                ? "file-text"
+                : "hash"
+        }
         size={13}
         class={cx(
           "shrink-0",

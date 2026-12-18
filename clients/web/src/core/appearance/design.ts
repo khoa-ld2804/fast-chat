@@ -1,6 +1,6 @@
 export type RadiusId = "sharp" | "soft" | "round";
 export type DensityId = "compact" | "comfortable" | "roomy";
-export type MessageLayoutId = "bubbles" | "stream";
+export type MessageLayoutId = "bubbles" | "stream" | "teams";
 export type BubbleStyleId = "solid" | "outline" | "transparent" | "none";
 export type BubbleTargetId = "mine" | "other";
 export type LanguageId = "en" | "vi" | "ja" | "es" | "fr" | "zh";
@@ -56,6 +56,12 @@ export const MESSAGE_LAYOUT_OPTIONS = [
     label: "Flat stream",
     hint: "One column",
     blurb: "Every message in one left-aligned column",
+  },
+  {
+    id: "teams",
+    label: "Teams",
+    hint: "By team",
+    blurb: "Your team on the right, other teams on the left",
   },
 ] as const;
 

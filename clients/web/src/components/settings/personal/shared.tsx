@@ -77,13 +77,13 @@ export const SettingRow = component$<{
 }>((props) => (
   <div
     class={cx(
-      "flex gap-3 border-b border-[var(--border-subtle)] py-3 first:pt-0 last:border-b-0 last:pb-0",
-      props.stacked ? "flex-col" : "items-start justify-between gap-4",
+      "flex min-w-0 flex-wrap gap-x-3 gap-y-2 border-b border-[var(--border-subtle)] py-3 first:pt-0 last:border-b-0 last:pb-0",
+      props.stacked ? "flex-col" : "items-start justify-between gap-x-4",
       props.class,
     )}
   >
-    <div class="min-w-0">
-      <div class="text-[12.5px] font-semibold leading-tight text-[var(--text-primary)]">
+    <div class="min-w-0 max-w-full">
+      <div class="text-[12.5px] font-semibold leading-tight break-words text-[var(--text-primary)]">
         {props.label}
       </div>
       {props.description ? (

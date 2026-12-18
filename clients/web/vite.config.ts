@@ -77,11 +77,11 @@ function syncProdRoutesMirror(): string {
   return PROD_ROUTES_ROOT;
 }
 
+/** Preview-only sources whose utilities must not enter production CSS.
+ * Product settings components are real settings UI now, so they are scanned. */
 const TAILWIND_PREVIEW_EXCLUDES = [
   "./preview",
-  "./components/settings",
   "./components/SettingsMenu.tsx",
-  "./components/chat/SettingsDialog.tsx",
   "./components/chat/TemplateGallery.tsx",
   "./components/ui/CursorStudio.tsx",
   "./components/ui/Lab*.tsx",

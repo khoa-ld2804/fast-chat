@@ -75,7 +75,7 @@ export const PrivacyPanelView = component$<PrivacyPanelViewProps>((props) => {
             aria-label="Who can message you"
             value={props.privacy.dmPolicy}
             onChange$={(_, el) => props.onDmPolicy$(el.value)}
-            class={cx(selectClass, "mt-0.5 w-auto min-w-[164px] shrink-0")}
+            class={cx(selectClass, "mt-0.5 w-auto min-w-0 max-w-full shrink-0 sm:min-w-[164px]")}
           >
             {DM_POLICY_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -86,12 +86,39 @@ export const PrivacyPanelView = component$<PrivacyPanelViewProps>((props) => {
         </SettingRow>
       </SettingsCard>
 
-      <SettingsCard title="Safety" description="Preview-only safeguards.">
+      <SettingsCard title="Safety">
         <SettingRow
           label="Reports and blocks"
-          description="In the full app, reports go to workspace moderators and blocks hide messages in both directions. Neither is wired into this mock preview yet."
+          description="Reports go to workspace moderators and blocks hide messages in both directions. Moderation queue and blocking controls are local mock states in this build."
         />
       </SettingsCard>
+
+      <section
+        class="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-4"
+        aria-label="Privacy preview"
+      >
+        <h3 class="m-0 font-display text-[14px] font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+          What others see right now
+        </h3>
+        <ul class="m-0 mt-2.5 flex list-none flex-col gap-1.5 p-0 text-[11.5px] leading-snug text-[var(--text-secondary)]">
+          <li>
+            {props.privacy.readReceipts
+              ? "Read receipts are on — people can see when you've read their messages."
+              : "Read receipts are off — your read state stays private."}
+          </li>
+          <li>
+            {props.privacy.typingIndicators
+              ? "Typing indicators are on — others see the typing dots while you reply."
+              : "Typing indicators are off — the typing dots stay hidden."}
+          </li>
+          <li>
+            {props.privacy.showPresence
+              ? "Your presence and status note are visible in member lists."
+              : "Your presence shows as offline; your status note stays hidden."}
+          </li>
+          <li>{dmHint.value}</li>
+        </ul>
+      </section>
     </div>
   );
 });

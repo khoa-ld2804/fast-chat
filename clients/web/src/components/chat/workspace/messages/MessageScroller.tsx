@@ -6,9 +6,15 @@ import {
   useVisibleTask$,
   type QRL,
 } from "@qwik.dev/core";
+import { Icon } from "~/components/Icon";
+import { cx, focusRing } from "~/components/ui/cx";
+import { useMessageLayout } from "~/data/appearance/design";
+import { teamLabelFor, teamForUser, teamSideFor } from "~/core/appearance/teams";
+import type { CustomEmojiDef } from "~/core/markdown";
 import type {
   ChatMessage,
   ChatRoomKind,
+  ConnectionState,
   ChatUser,
 } from "../../primitives";
 import { DayDivider, MessageRow } from "./MessageRow";
@@ -32,6 +38,7 @@ function estimateRowHeight(row: MessageRowView): number {
   if (m.reactions?.length) height += 26;
   if (m.thread) height += 22;
   if ((m.text?.length ?? 0) > 92) height += 22;
+  if (m.text?.includes("```")) height += 76;
   return height;
 }
 
@@ -47,6 +54,16 @@ export interface MessageScrollerProps {
   onOpenThread$: QRL<(messageId: string) => void>;
   onReply$?: QRL<(messageId: string) => void>;
   onReact$: QRL<(messageId: string, emoji: string) => void>;
+  /* Additive product features (safe to omit). */
+  onEdit$?: QRL<(messageId: string, text: string) => void>;
+  onDelete$?: QRL<(messageId: string) => void>;
+  onPin$?: QRL<(messageId: string) => void>;
+  onCopyLink$?: QRL<(messageId: string) => void>;
+  onMention$?: QRL<(name: string) => void>;
+  onChannel$?: QRL<(name: string) => void>;
+  customEmojis?: readonly CustomEmojiDef[];
+  typingUsers?: readonly ChatUser[];
+  connectionState?: ConnectionState;
 }
 
 /**
@@ -71,7 +88,7 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
     $((event) => {
       if (!picker.value) return;
       const target = event.target as Element | null;
-      if (target?.closest("[data-reaction-picker],[data-reaction-toggle]"))
+      if (target?.closest("[data-reaction-picker],[data-reaction-toggle],[data-emoji-popover]"))
         return;
       picker.value = null;
     }),
@@ -99,6 +116,8 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
     }),
   );
 
+  const messageLayout = useMessageLayout();
+  const teams = messageLayout.value === "teams";
   const rows = props.rows;
   const count = rows.length;
   const measured = heights.value;
@@ -268,8 +287,8 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
       return;
     }
     const rect = anchor.getBoundingClientRect();
-    const width = 228;
-    const height = 200;
+    const width = 304;
+    const height = 388;
     const left = Math.max(
       8,
       Math.min(rect.right - width, window.innerWidth - width - 8),
@@ -289,8 +308,66 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
     .filter((r) => r.mine)
     .map((r) => r.emoji);
 
+  const pinnedRow = rows.find((row) => row.message.pinned && !row.message.deleted);
+  const typers = props.typingUsers ?? [];
+  const typingLabel =
+    typers.length === 0
+      ? ""
+      : typers.length === 1
+        ? `${typers[0]!.name} is typing…`
+        : typers.length === 2
+          ? `${typers[0]!.name} and ${typers[1]!.name} are typing…`
+          : `${typers[0]!.name} and ${typers.length - 1} others are typing…`;
+  const connection = props.connectionState ?? "connected";
+
+  const jumpToPinned = $(() => {
+    const id = pinnedRow?.message.id;
+    if (!id) return;
+    const el = document.getElementById(`msg-${id}`);
+    if (el) {
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      if (!reduce && typeof el.animate === "function") {
+        el.animate(
+          [
+            { backgroundColor: "color-mix(in srgb, var(--accent) 18%, transparent)" },
+            { backgroundColor: "transparent" },
+          ],
+          { duration: 1100, easing: "ease-out" },
+        );
+      }
+    }
+  });
+
   return (
     <>
+      {connection !== "connected" && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-connection-banner={connection}
+          class={cx(
+            "flex shrink-0 items-center justify-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium",
+            connection === "offline"
+              ? "border-[var(--warning-border,var(--border-subtle))] bg-[var(--warning-soft,var(--surface-2))] text-[var(--warning)]"
+              : "border-[var(--border-subtle)] bg-[var(--surface-2)] text-[var(--text-secondary)]",
+          )}
+        >
+          {connection === "reconnecting" ? (
+            <span
+              class="inline-block size-2.5 animate-spin rounded-full border-[1.5px] border-current border-t-transparent"
+              aria-hidden="true"
+            />
+          ) : (
+            <Icon name="alert-circle" size={12} aria-hidden="true" />
+          )}
+          <span>
+            {connection === "offline"
+              ? "You're offline — showing recent messages"
+              : "Reconnecting… new messages may be delayed"}
+          </span>
+        </div>
+      )}
       <div
         ref={scrollRef}
         class="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-transparent"
@@ -322,6 +399,24 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
                   ? `The beginning of your correspondence with ${props.roomName}.`
                   : `The beginning of ${props.roomName}.`)}
             </p>
+            {pinnedRow && (
+              <button
+                type="button"
+                data-pinned-banner
+                onClick$={jumpToPinned}
+                title="Jump to pinned message"
+                class={cx(
+                  "mt-2 flex w-full max-w-[520px] items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-1)] px-2.5 py-1.5 text-left text-[11px] text-[var(--text-secondary)] transition-colors duration-150 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]",
+                  focusRing,
+                )}
+              >
+                <Icon name="pin" size={12} class="shrink-0 text-[var(--accent-text)]" />
+                <span class="shrink-0 font-semibold text-[var(--accent-text)]">Pinned</span>
+                <span class="min-w-0 flex-1 truncate">
+                  {pinnedRow.message.text.replace(/[*_`~#>]/g, "").slice(0, 120) || "Pinned message"}
+                </span>
+              </button>
+            )}
           </div>
 
           {topPad > 0 && (
@@ -339,12 +434,27 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
                 message={row.message}
                 author={row.author}
                 isOwn={row.message.authorId === props.currentUserId}
-                grouped={row.grouped}
+                grouped={teams ? false : row.grouped}
+                teamSide={
+                  teams ? teamSideFor(row.message.authorId, props.currentUserId) : undefined
+                }
+                teamLabel={
+                  teams
+                    ? teamLabelFor(teamForUser(row.message.authorId)) ?? undefined
+                    : undefined
+                }
                 pickerOpen={activePicker?.id === row.message.id}
                 onTogglePicker$={togglePicker}
                 onOpenThread$={props.onOpenThread$}
                 onReply$={props.onReply$}
                 onReact$={props.onReact$}
+                onEdit$={props.onEdit$}
+                onDelete$={props.onDelete$}
+                onPin$={props.onPin$}
+                onCopyLink$={props.onCopyLink$}
+                onMention$={props.onMention$}
+                onChannel$={props.onChannel$}
+                customEmojis={props.customEmojis}
               />
             </div>
           ))}
@@ -355,6 +465,25 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
         </div>
       </div>
 
+      {typers.length > 0 && (
+        <div
+          data-typing-indicator
+          aria-live="polite"
+          class="flex h-6 shrink-0 items-center gap-1.5 px-4 text-[11px] text-[var(--text-secondary)]"
+        >
+          <span class="inline-flex items-end gap-0.5" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                class="inline-block size-1 animate-bounce rounded-full bg-[var(--accent)]"
+                style={{ animationDelay: `${i * 0.14}s`, animationDuration: "0.9s" }}
+              />
+            ))}
+          </span>
+          <span>{typingLabel}</span>
+        </div>
+      )}
+
       {activePicker && (
         <ReactionPicker
           messageId={activePicker.id}
@@ -362,6 +491,10 @@ export const MessageScroller = component$<MessageScrollerProps>((props) => {
           left={activePicker.left}
           mineEmojis={mineEmojis}
           onReact$={props.onReact$}
+          customEmojis={props.customEmojis}
+          onClose$={() => {
+            picker.value = null;
+          }}
         />
       )}
     </>

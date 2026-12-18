@@ -14,6 +14,7 @@ export { cx };
 export { Kbd } from "~/components/ui/Kbd";
 export type * from "./types";
 export * from "./helpers";
+export { RichContent } from "../RichContent";
 
 /* ------------------------------------------------------------------ */
 /* Presentational primitives — thin adapters over components/ui/*       */
@@ -178,8 +179,8 @@ export const Toast = component$<{
     class={cx(
       "pointer-events-none z-[70] w-[min(360px,calc(100vw-2rem))]",
       props.contained
-        ? "absolute right-6 bottom-6 max-md:right-4 max-md:bottom-[92px]"
-        : "fixed right-6 bottom-6 max-md:right-4 max-md:bottom-[92px]",
+        ? "absolute right-6 bottom-[184px] max-md:right-4 max-md:bottom-[196px]"
+        : "fixed right-6 bottom-6 max-md:right-4 max-md:bottom-[196px]",
       props.class,
     )}
   >

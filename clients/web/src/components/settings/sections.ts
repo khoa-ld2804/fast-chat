@@ -8,6 +8,7 @@ export type SettingsSectionId =
   | "composer"
   | "notifications"
   | "privacy"
+  | "security"
   | "advanced"
   | "general"
   | "members"
@@ -85,6 +86,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
       "layout",
       "bubbles",
       "stream",
+      "teams",
+      "team",
       "timestamps",
       "composer",
       "font",
@@ -113,6 +116,27 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     description: "Read receipts, typing indicators, presence and who can message you.",
     icon: "lock",
     keywords: ["read receipts", "typing", "presence", "direct messages", "safety", "block"],
+  },
+  {
+    id: "security",
+    group: "personal",
+    label: "Security",
+    description: "Passkeys, two-factor authentication, recovery codes and active sessions.",
+    icon: "lock",
+    keywords: [
+      "security",
+      "passkey",
+      "passkeys",
+      "mfa",
+      "2fa",
+      "totp",
+      "authenticator",
+      "recovery codes",
+      "sessions",
+      "devices",
+      "password",
+      "sign in",
+    ],
   },
   {
     id: "advanced",

@@ -8,7 +8,7 @@ export interface LayoutSectionProps {
   onChange$: QRL<(layout: MessageLayoutId) => void>;
 }
 
-/** Message layout picker (bubbles vs flat stream) with tiny structural previews. */
+/** Message layout picker (bubbles, flat stream, teams) with tiny structural previews. */
 export const LayoutSection = component$<LayoutSectionProps>((props) => (
   <div>
     <h4 class={sectionLabel}>Message layout</h4>
@@ -16,6 +16,7 @@ export const LayoutSection = component$<LayoutSectionProps>((props) => (
       {MESSAGE_LAYOUT_OPTIONS.map((option) => {
         const active = props.messageLayout === option.id;
         const isBubbles = option.id === "bubbles";
+        const isTeams = option.id === "teams";
         return (
           <button
             key={option.id}
@@ -24,7 +25,8 @@ export const LayoutSection = component$<LayoutSectionProps>((props) => (
             title={option.blurb}
             onClick$={() => props.onChange$(option.id)}
             class={cx(
-              "flex items-center gap-2 rounded-[var(--radius-md)] border px-2 py-1.5 text-left transition-colors duration-150",
+              "flex min-w-0 items-center gap-2 rounded-[var(--radius-md)] border px-2 py-1.5 text-left transition-colors duration-150",
+              isTeams && "col-span-2",
               focusRing,
               active
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
@@ -46,6 +48,12 @@ export const LayoutSection = component$<LayoutSectionProps>((props) => (
                   <span class="block h-[5px] w-5 self-end rounded-[2px] bg-[var(--accent)]" />
                   <span class="block h-[5px] w-4 self-start rounded-[2px] bg-[var(--text-tertiary)] opacity-70" />
                 </>
+              ) : isTeams ? (
+                <>
+                  <span class="block h-[5px] w-5 self-start rounded-[2px] bg-[var(--text-tertiary)] opacity-70" />
+                  <span class="block h-[5px] w-5 self-end rounded-[2px] bg-[var(--accent)]" />
+                  <span class="block h-[5px] w-4 self-end rounded-[2px] bg-[var(--accent)] opacity-60" />
+                </>
               ) : (
                 <>
                   <span class="flex items-center gap-1">
@@ -60,8 +68,15 @@ export const LayoutSection = component$<LayoutSectionProps>((props) => (
               )}
             </span>
             <span class="min-w-0">
-              <span class="block text-[11.5px] font-semibold leading-tight">{option.label}</span>
-              <span class="mt-0.5 block text-[9px] leading-tight">{option.hint}</span>
+              <span class="block text-[11.5px] font-semibold leading-tight break-words">
+                {option.label}
+              </span>
+              <span class="mt-0.5 block text-[9px] leading-tight break-words">{option.hint}</span>
+              {isTeams && (
+                <span class="mt-0.5 block text-[9px] leading-tight text-[var(--text-tertiary)]">
+                  Your team right · other teams left
+                </span>
+              )}
             </span>
           </button>
         );

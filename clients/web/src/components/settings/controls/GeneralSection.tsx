@@ -1,6 +1,7 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { cx } from "~/components/ui/cx";
 import { LANGUAGE_OPTIONS, type LanguageId } from "~/core/appearance/design";
+import { useT } from "~/data/i18n/qwik";
 import { SwitchPill, sectionLabel } from "./shared";
 
 export interface GeneralSectionProps {
@@ -20,22 +21,24 @@ const displaySwitch =
   "flex min-h-9 items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-1.5 text-left transition-colors duration-150 hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]";
 
 /** Language picker plus timestamps / reduce-motion switches. */
-export const GeneralSection = component$<GeneralSectionProps>((props) => (
+export const GeneralSection = component$<GeneralSectionProps>((props) => {
+  const t = useT();
+  return (
   <>
     {props.showLanguage && (
       <div>
-        <h4 class={sectionLabel}>Language</h4>
+        <h4 class={sectionLabel}>{t("settings.language")}</h4>
         <label class="mt-2 flex min-h-9 items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-0)] px-2.5 py-1.5">
           <span class="min-w-0">
             <span class="block text-[11.5px] font-semibold leading-tight text-[var(--text-primary)]">
-              Interface language
+              {t("settings.language")}
             </span>
             <span class="mt-0.5 block text-[9.5px] leading-tight text-[var(--text-tertiary)]">
-              Saved for later; interface text is English-only for now
+              {t("settings.languageHint")}
             </span>
           </span>
           <select
-            aria-label="Interface language"
+            aria-label={t("settings.language")}
             value={props.language}
             onChange$={(_, el) => props.onChangeLanguage$(el.value as LanguageId)}
             class={cx(
@@ -86,10 +89,10 @@ export const GeneralSection = component$<GeneralSectionProps>((props) => (
             >
               <span class="min-w-0">
                 <span class="block text-[11.5px] font-semibold leading-tight text-[var(--text-primary)]">
-                  Reduce motion
+                  {t("settings.reduceMotion")}
                 </span>
                 <span class="mt-0.5 block text-[9.5px] leading-snug text-[var(--text-tertiary)]">
-                  Skip fades, transitions and theme cross-fades
+                  {t("settings.reduceMotionHint")}
                 </span>
               </span>
               <SwitchPill on={props.reduceMotion} />
@@ -99,4 +102,5 @@ export const GeneralSection = component$<GeneralSectionProps>((props) => (
       </div>
     )}
   </>
-));
+  );
+});

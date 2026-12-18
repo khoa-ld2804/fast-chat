@@ -17,7 +17,14 @@ import { changedKeys, createBatcher } from "~/data/reactive";
 import { defaultClock, defaultScheduler, type ChatPorts, type ClipboardPort, type UrlPort } from "~/core/chat/ports";
 import { buildChatSeed } from "~/core/chat/seed";
 import type { ChatView } from "~/core/chat/selectors";
-import { createChatStore, type ChatStore } from "~/core/chat/store";
+import { createChatStore, type ChatStore, type CreateRoomInput } from "~/core/chat/store";
+import type { ChatApi } from "~/core/api/types";
+import { attachChatApiSink, type ChatApiSinkHandle } from "~/data/api/chat-sink";
+import {
+  ensureMockApiSession,
+  getMockApi,
+  wireMockPreferences,
+} from "~/data/api/qwik";
 import type {
   ChannelNotifyMode,
   ChatAttachment,
@@ -31,6 +38,7 @@ import type {
   ChatUser,
   ChatVoiceParticipant,
   ChatWorkspace,
+  ConnectionState,
   EmptyStateRoom,
   SearchScope,
   SettingsSectionId,
@@ -110,6 +118,18 @@ export interface ChatWorkspaceViewData {
   recentRooms: EmptyStateRoom[];
   designRoom: ChatRoom | undefined;
   mayaDmRoom: ChatRoom | undefined;
+  /* Product-complete additive slices (connection, drafts, typing, pins, unread). */
+  connectionState: ConnectionState;
+  draftsByRoom: Record<string, string>;
+  activeDraft: string;
+  typingByRoom: Record<string, string[]>;
+  activeTypingUserIds: string[];
+  activeTypingUsers: ChatUser[];
+  activePinnedMessages: ChatMessage[];
+  activePinnedIds: string[];
+  unreadByRoom: Record<string, number>;
+  unreadCount: number;
+  unreadMentions: number;
 }
 
 export interface ChatWorkspaceActions {
@@ -153,11 +173,32 @@ export interface ChatWorkspaceActions {
   onToast$: QRL<(message: string) => void>;
   onDismissToast$: QRL<() => void>;
   onSearchFromSidebar$: QRL<() => void>;
+  /* Product-complete actions (messages, presence/typing, workspaces/rooms). */
+  onEditMessage$: QRL<(messageId: string, text: string) => void>;
+  onDeleteMessage$: QRL<(messageId: string) => void>;
+  onTogglePin$: QRL<(messageId: string) => void>;
+  onCopyMessageLink$: QRL<(messageId: string) => void>;
+  onMarkRead$: QRL<(roomId?: string) => void>;
+  onMarkUnread$: QRL<(roomId?: string) => void>;
+  onTypingChange$: QRL<(roomId: string, typing: boolean) => void>;
+  onSaveDraft$: QRL<(roomId: string, text: string) => void>;
+  onClearDraft$: QRL<(roomId: string) => void>;
+  onSetConnection$: QRL<(state: ConnectionState) => void>;
+  onSetPresence$: QRL<(userId: string, presence: ChatUser["presence"], statusNote?: string) => void>;
+  onCreateWorkspace$: QRL<(name: string, id?: string) => void>;
+  onCreateRoom$: QRL<(name: string, options?: CreateRoomInput) => void>;
+  onJoinRoom$: QRL<(roomId: string, userId?: string) => void>;
+  onLeaveRoom$: QRL<(roomId: string, userId?: string) => void>;
 }
 
 export interface ChatWorkspaceAdapter {
   view: ChatWorkspaceViewData;
   actions: ChatWorkspaceActions;
+}
+
+/** Optional adapter wiring; `api` enables fire-and-forget mock API mirroring. */
+export interface ChatWorkspaceAdapterOptions extends ChatInitOptions {
+  api?: ChatApi;
 }
 
 function initOptions(props: ChatInitOptions): ChatInitOptions {
@@ -218,11 +259,23 @@ function snapshotView(view: ChatView): ChatWorkspaceViewData {
     recentRooms: view.recentRooms,
     designRoom: view.designRoom,
     mayaDmRoom: view.mayaDmRoom,
+    connectionState: view.connectionState,
+    draftsByRoom: view.draftsByRoom,
+    activeDraft: view.activeDraft,
+    typingByRoom: view.typingByRoom,
+    activeTypingUserIds: view.activeTypingUserIds,
+    activeTypingUsers: view.activeTypingUsers,
+    activePinnedMessages: view.activePinnedMessages,
+    activePinnedIds: view.activePinnedIds,
+    unreadByRoom: view.unreadByRoom,
+    unreadCount: view.unreadCount,
+    unreadMentions: view.unreadMentions,
   };
 }
 
 interface StoreRuntime {
   store?: NoSerialize<ChatStore>;
+  api?: NoSerialize<ChatApi>;
 }
 
 /**
@@ -231,7 +284,10 @@ interface StoreRuntime {
  * the live store, wires URL/clipboard ports, keyboard + popstate listeners and
  * nav-warm lifecycle.
  */
-export function useChatWorkspace(props: ChatInitOptions): ChatWorkspaceAdapter {
+export function useChatWorkspace(
+  props: ChatInitOptions,
+  options: { api?: ChatApi } = {},
+): ChatWorkspaceAdapter {
   const initial = useConstant(() => {
     const store = createWorkspaceStore(initOptions(props));
     const data = snapshotView(store.getView());
@@ -239,13 +295,24 @@ export function useChatWorkspace(props: ChatInitOptions): ChatWorkspaceAdapter {
     return data;
   });
   const view = useStore<ChatWorkspaceViewData>(initial);
-  const runtime = useStore<StoreRuntime>({});
+  const runtime = useStore<StoreRuntime>(
+    options.api ? { api: noSerialize(options.api) } : {},
+  );
 
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
     if (!isBrowser) return;
     const store = createWorkspaceStore(initOptions(props));
+    // Browser-only mock wiring: the API is a function graph and must never be
+    // stored in serializable state; obtain the singleton inside this task.
+    const api = runtime.api ?? getMockApi();
+    const apiSink: ChatApiSinkHandle | null = attachChatApiSink(store, api);
+    let disposed = false;
     runtime.store = noSerialize(store);
+    void ensureMockApiSession(api).then(() => {
+      if (disposed) return;
+      wireMockPreferences(api);
+    });
 
     // Plain baseline of what the proxy currently holds. The store wraps
     // `initial` in place, so keep a shallow copy of its values.
@@ -282,8 +349,10 @@ export function useChatWorkspace(props: ChatInitOptions): ChatWorkspaceAdapter {
     }
 
     cleanup(() => {
+      disposed = true;
       batch.cancel();
       unsubscribe();
+      apiSink?.dispose();
       if (idleId !== null && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(idleId);
       }
@@ -356,6 +425,41 @@ export function useChatWorkspace(props: ChatInitOptions): ChatWorkspaceAdapter {
     onToast$: $((message: string) => runtime.store?.actions.toastFromSettings(message)),
     onDismissToast$: $(() => runtime.store?.actions.dismissToast()),
     onSearchFromSidebar$: $(() => runtime.store?.actions.searchFromSidebar()),
+    onEditMessage$: $((messageId: string, text: string) =>
+      runtime.store?.actions.editMessage(messageId, text),
+    ),
+    onDeleteMessage$: $((messageId: string) => runtime.store?.actions.deleteMessage(messageId)),
+    onTogglePin$: $((messageId: string) => runtime.store?.actions.togglePin(messageId)),
+    onCopyMessageLink$: $((messageId: string) =>
+      runtime.store?.actions.copyMessageLink(messageId),
+    ),
+    onMarkRead$: $((roomId?: string) => runtime.store?.actions.markRead(roomId)),
+    onMarkUnread$: $((roomId?: string) => runtime.store?.actions.markUnread(roomId)),
+    onTypingChange$: $((roomId: string, typing: boolean) =>
+      runtime.store?.actions.setTyping(roomId, typing),
+    ),
+    onSaveDraft$: $((roomId: string, text: string) =>
+      runtime.store?.actions.saveDraft(roomId, text),
+    ),
+    onClearDraft$: $((roomId: string) => runtime.store?.actions.clearDraft(roomId)),
+    onSetConnection$: $((state: ConnectionState) =>
+      runtime.store?.actions.setConnectionState(state),
+    ),
+    onSetPresence$: $((userId: string, presence: ChatUser["presence"], statusNote?: string) =>
+      runtime.store?.actions.setPresence(userId, presence, statusNote),
+    ),
+    onCreateWorkspace$: $((name: string, id?: string) =>
+      runtime.store?.actions.createWorkspace(name, id),
+    ),
+    onCreateRoom$: $((name: string, options?: CreateRoomInput) =>
+      runtime.store?.actions.createRoom(name, options),
+    ),
+    onJoinRoom$: $((roomId: string, userId?: string) =>
+      runtime.store?.actions.joinRoom(roomId, userId),
+    ),
+    onLeaveRoom$: $((roomId: string, userId?: string) =>
+      runtime.store?.actions.leaveRoom(roomId, userId),
+    ),
   };
 
   return { view, actions };

@@ -19,6 +19,7 @@ export interface ChannelPanelProps {
   onSetNotify$: QRL<(mode: ChannelNotifyMode) => void>;
   onOpenSearch$: QRL<() => void>;
   onCopyLink$: QRL<() => void>;
+  onInvite$?: QRL<() => void>;
   onLeave$: QRL<() => void>;
 }
 
@@ -169,6 +170,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
             onOpenMembersTab$={openMembersTab}
             onOpenSearch$={props.onOpenSearch$}
             onCopyLink$={props.onCopyLink$}
+            onInvite$={!isDm ? props.onInvite$ : undefined}
           />
         )}
 
@@ -190,6 +192,7 @@ export const ChannelPanel = component$<ChannelPanelProps>((props) => {
             notify={props.notify}
             onSetNotify$={props.onSetNotify$}
             onCopyLink$={props.onCopyLink$}
+            onInvite$={!isDm ? props.onInvite$ : undefined}
             onLeave$={props.onLeave$}
           />
         )}

@@ -76,6 +76,18 @@ export interface ChatView {
   threadCount: number;
   mentionCount: number;
   pinnedCount: number;
+  /* Product-complete additive slices (stable refs across unrelated dispatches). */
+  connectionState: ChatContext["connectionState"];
+  draftsByRoom: Record<string, string>;
+  activeDraft: string;
+  typingByRoom: Record<string, string[]>;
+  activeTypingUserIds: string[];
+  activeTypingUsers: ChatUser[];
+  activePinnedMessages: ChatMessage[];
+  activePinnedIds: string[];
+  unreadByRoom: Record<string, number>;
+  unreadCount: number;
+  unreadMentions: number;
 }
 
 type RoomOverrides = ChatContext["roomOverrides"];
@@ -85,6 +97,7 @@ type UsersStore = Record<string, ChatUser>;
 /* Stable empty slices so unrelated dispatches don't churn array refs. */
 const EMPTY_MESSAGES = Object.freeze([]) as unknown as ChatMessage[];
 const EMPTY_USERS = Object.freeze([]) as unknown as ChatUser[];
+const EMPTY_STRINGS = Object.freeze([]) as unknown as string[];
 
 interface SeedSlices {
   roomList: ChatRoom[];
@@ -163,6 +176,8 @@ const activeRoomFor = memoize(
       if (override.topic !== undefined) room.topic = override.topic;
       if (override.notify === "none") room.muted = true;
       else if (override.notify === "all" || override.notify === "mentions") room.muted = false;
+      if (override.unread !== undefined) room.unread = override.unread;
+      if (override.mentions !== undefined) room.mentions = override.mentions;
     }
     return room;
   },
@@ -173,6 +188,85 @@ const pendingRoomFor = memoize((seed: ChatSeed, pendingRoomId: string | null): C
   const room = seed.rooms.find((r) => r.id === pendingRoomId);
   return room ? cloneRoom(room) : null;
 });
+
+const pinnedMessagesFor = memoize(
+  (activeRoomId: string | null, messagesByRoom: MessagesByRoom): ChatMessage[] => {
+    if (!activeRoomId) return EMPTY_MESSAGES;
+    const list = messagesByRoom[activeRoomId];
+    if (!list || list.length === 0) return EMPTY_MESSAGES;
+    const pinned = list.filter((m) => m.pinned && !m.deleted);
+    return pinned.length > 0 ? pinned.map(cloneMessage) : EMPTY_MESSAGES;
+  },
+);
+
+const pinnedIdsFor = memoize(
+  (activeRoomId: string | null, messagesByRoom: MessagesByRoom): string[] => {
+    if (!activeRoomId) return EMPTY_STRINGS;
+    const list = messagesByRoom[activeRoomId];
+    if (!list || list.length === 0) return EMPTY_STRINGS;
+    const ids: string[] = [];
+    for (const m of list) if (m.pinned && !m.deleted) ids.push(m.id);
+    return ids.length > 0 ? ids : EMPTY_STRINGS;
+  },
+);
+
+const activeTypingUserIdsFor = memoize(
+  (activeRoomId: string | null, typingByRoom: Record<string, string[]>): string[] => {
+    if (!activeRoomId) return EMPTY_STRINGS;
+    const ids = typingByRoom[activeRoomId];
+    return ids && ids.length > 0 ? ids : EMPTY_STRINGS;
+  },
+);
+
+const typingUsersFor = memoize(
+  (
+    activeRoomId: string | null,
+    typingByRoom: Record<string, string[]>,
+    users: UsersStore,
+  ): ChatUser[] => {
+    if (!activeRoomId) return EMPTY_USERS;
+    const ids = typingByRoom[activeRoomId];
+    if (!ids || ids.length === 0) return EMPTY_USERS;
+    const out: ChatUser[] = [];
+    for (const id of ids) {
+      const user = users[id];
+      if (user) out.push(cloneUser(user));
+    }
+    return out.length > 0 ? out : EMPTY_USERS;
+  },
+);
+
+const unreadByRoomFor = memoize(
+  (seed: ChatSeed, roomOverrides: RoomOverrides): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const room of seed.rooms) {
+      const override = roomOverrides[room.id];
+      const unread =
+        override?.unread !== undefined ? override.unread : (room.unread ?? 0);
+      if (unread > 0) out[room.id] = unread;
+    }
+    return out;
+  },
+);
+
+const unreadTotalFor = memoize((unreadByRoom: Record<string, number>): number => {
+  let total = 0;
+  for (const value of Object.values(unreadByRoom)) total += value;
+  return total;
+});
+
+const unreadMentionsFor = memoize(
+  (seed: ChatSeed, roomOverrides: RoomOverrides): number => {
+    let total = 0;
+    for (const room of seed.rooms) {
+      const override = roomOverrides[room.id];
+      const mentions =
+        override?.mentions !== undefined ? override.mentions : (room.mentions ?? 0);
+      if (mentions > 0) total += mentions;
+    }
+    return total;
+  },
+);
 
 const activeRoomNotifyFor = memoize(
   (
@@ -332,6 +426,41 @@ export function recentRoomsOf(ctx: ChatContext): EmptyStateRoom[] {
   return seedSlicesFor(ctx.seed).recentRooms;
 }
 
+export function activePinnedMessagesOf(ctx: ChatContext): ChatMessage[] {
+  return pinnedMessagesFor(ctx.activeRoomId, ctx.messagesByRoom);
+}
+
+export function activePinnedIdsOf(ctx: ChatContext): string[] {
+  return pinnedIdsFor(ctx.activeRoomId, ctx.messagesByRoom);
+}
+
+export function unreadByRoomOf(ctx: ChatContext): Record<string, number> {
+  return unreadByRoomFor(ctx.seed, ctx.roomOverrides);
+}
+
+export function unreadCountOf(ctx: ChatContext): number {
+  return unreadTotalFor(unreadByRoomFor(ctx.seed, ctx.roomOverrides));
+}
+
+export function unreadMentionsOf(ctx: ChatContext): number {
+  return unreadMentionsFor(ctx.seed, ctx.roomOverrides);
+}
+
+export function typingUserIdsOf(ctx: ChatContext, roomId: string | null = ctx.activeRoomId): string[] {
+  return activeTypingUserIdsFor(roomId, ctx.typingByRoom);
+}
+
+export function typingUsersOf(
+  ctx: ChatContext,
+  roomId: string | null = ctx.activeRoomId,
+): ChatUser[] {
+  return typingUsersFor(roomId, ctx.typingByRoom, ctx.users);
+}
+
+export function draftOf(ctx: ChatContext, roomId: string | null = ctx.activeRoomId): string {
+  return roomId ? (ctx.draftsByRoom[roomId] ?? "") : "";
+}
+
 /** Group rooms by their category label (fallback: Direct Messages / Channels). */
 export function groupRoomsByCategory(rooms: readonly ChatRoom[]): ChatCategory[] {
   const order: string[] = [];
@@ -376,6 +505,14 @@ export function selectChatView(
   const inVoice = ctx.connectedVoiceRoomId !== null && ctx.activeRoomId === ctx.connectedVoiceRoomId;
   const recentRooms = slices.recentRooms;
   const activeWorkspaceName = activeWorkspaceNameFor(seed, ctx.activeWorkspaceId);
+  const activePinnedMessages = pinnedMessagesFor(ctx.activeRoomId, ctx.messagesByRoom);
+  const activePinnedIds = pinnedIdsFor(ctx.activeRoomId, ctx.messagesByRoom);
+  const activeTypingUserIds = activeTypingUserIdsFor(ctx.activeRoomId, ctx.typingByRoom);
+  const activeTypingUsers = typingUsersFor(ctx.activeRoomId, ctx.typingByRoom, usersStore);
+  const unreadByRoom = unreadByRoomFor(seed, ctx.roomOverrides);
+  const unreadCount = unreadTotalFor(unreadByRoom);
+  const unreadMentions = unreadMentionsFor(seed, ctx.roomOverrides);
+  const activeDraft = ctx.activeRoomId ? (ctx.draftsByRoom[ctx.activeRoomId] ?? "") : "";
 
   return {
     SEED: seed,
@@ -434,5 +571,16 @@ export function selectChatView(
     threadCount: seed.threadCount,
     mentionCount: seed.mentionCount,
     pinnedCount: seed.pinnedCount,
+    connectionState: ctx.connectionState,
+    draftsByRoom: ctx.draftsByRoom,
+    activeDraft,
+    typingByRoom: ctx.typingByRoom,
+    activeTypingUserIds,
+    activeTypingUsers,
+    activePinnedMessages,
+    activePinnedIds,
+    unreadByRoom,
+    unreadCount,
+    unreadMentions,
   };
 }

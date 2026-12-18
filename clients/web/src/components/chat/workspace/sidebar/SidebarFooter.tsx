@@ -13,6 +13,8 @@ export interface SidebarFooterProps {
   onOpenSettings$: QRL<(section?: SettingsSectionId) => void>;
   onSignOut$: QRL<() => void>;
   onToast$?: QRL<(message: string) => void>;
+  onOpenWorkspaces$?: QRL<() => void>;
+  onPresenceChange$?: QRL<(presence: ChatUser["presence"], statusNote: string) => void>;
 }
 
 /** User footer: profile menu, microphone mute and audio deafen controls. */
@@ -32,6 +34,8 @@ export const SidebarFooter = component$<SidebarFooterProps>((props) => {
         micMuted={props.micMuted}
         onOpenSettings$={props.onOpenSettings$}
         onSignOut$={props.onSignOut$}
+        onOpenWorkspaces$={props.onOpenWorkspaces$}
+        onPresenceChange$={props.onPresenceChange$}
         onToast$={props.onToast$}
       />
 

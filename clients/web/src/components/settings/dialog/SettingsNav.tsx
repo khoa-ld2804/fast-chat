@@ -85,7 +85,7 @@ export const SettingsNav = component$<SettingsNavProps>((props) => {
                     onFocus$={() => preloadSectionPanel(item.id)}
                     onClick$={() => props.onSelect$(item.id)}
                     class={cx(
-                      "flex h-8 w-full shrink-0 items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-left text-[12.5px] transition-colors duration-150 max-sm:w-auto",
+                      "flex min-h-8 w-full shrink-0 items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-1 text-left text-[12.5px] leading-tight transition-colors duration-150 max-sm:w-auto",
                       focusRing,
                       isActive
                         ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
@@ -125,7 +125,7 @@ export const SettingsNav = component$<SettingsNavProps>((props) => {
       </nav>
 
       <div class="hidden border-t border-[var(--border-subtle)] px-3.5 py-2.5 text-[10.5px] leading-snug text-[var(--text-tertiary)] sm:block">
-        Preview settings stay in this browser.
+        Settings are stored in this browser. No network request is made.
       </div>
     </aside>
   );

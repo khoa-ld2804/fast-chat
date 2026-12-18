@@ -130,7 +130,7 @@ Normative local/dev stack is Podman Compose (`deploy/compose.yaml`); prod is the
 | `kvrocks` | `apache/kvrocks` (pin latest stable) | `127.0.0.1:6666:6666` | session cache, rate limits, ceremonies, hot room state; volume `kvrocksdata`; password auth |
 | `rustfs` | RustFS (S3-compatible) | `127.0.0.1:9002:9000` S3 API, `127.0.0.1:9003:9001` console | blobs; bucket `chat-blobs` created by init job; volume `rustfsdata` |
 | `mailpit` | `axllent/mailpit` (dev only) | `127.0.0.1:1025:1025` SMTP, `127.0.0.1:8025:8025` web UI | dev SMTP sink; not deployed in prod |
-| `web` | Qwik static build served by `proxy` | via proxy | preview/dev UI (prod: same static assets/CDN) |
+| `web` | Qwik static build served by `proxy` | via proxy | product web frontend static assets (mock-backed today; dev preview; real backend deferred) |
 
 - Addressing inside compose: `postgres:5432`, `kvrocks:6666`, `rustfs:9000`, `mailpit:1025`, `core:9000`, `core:9100`, `centrifugo` realtime endpoint + gRPC server API port (pin exact ports/config from chosen Centrifugo release); public origin `APP_PUBLIC_URL` (dev `http://localhost:8080`, prod `https://chat.example.com`); S3 public endpoint for presigned URLs (`S3_PUBLIC_ENDPOINT`, dev `http://localhost:9002`).
 - Health: core `GET /healthz` (process alive, 200), `GET /readyz` on :9100 (ready when WAL open/replayed, Postgres + ParadeDB reachable, Kvrocks reachable, RustFS reachable, Centrifugo server API reachable; degraded mode details docs/03 §7; 503 + JSON reasons when not ready), `GET /metrics` Prometheus on :9100 (internal only; compose/Podman healthchecks wired to `/healthz`).
@@ -177,6 +177,6 @@ Zig build mirrors these as compile-time interfaces. No plugin runtime (Lua etc.)
 - RustFS latest stable — S3-compatible blob store (dev).
 - Mailpit latest stable — dev SMTP.
 - Podman + Podman Compose — local topology.
-- Qwik 1.x stable vs 2.0 RC (rc.6 Dec 6, 2026): pin v1 line unless project accepts RC churn.
+- Qwik 2.0 RC pinned in `clients/web` (`2.0.0-rc.6`); the product frontend is built on it against the mock layer (real backend wiring deferred).
 - Rune (anomalyco/rune) — pre-release, pin a revision; spike required. Native client for desktop + mobile from one Rust codebase (`clients/rune`), platform targets/adapters; verify GPU UI, IME/DnD, notifications, packaging, mobile targets, and Centrifugo binary protocol client support in spike.
 - DTCG Design Tokens Format Module 2025.10 (Oct 28, 2025).

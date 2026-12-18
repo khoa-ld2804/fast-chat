@@ -18,10 +18,15 @@ export interface EmptyStateViewProps {
   onOpenSearch$: QRL<() => void>;
 }
 
-const kindMeta: Record<ChatRoomKind, { icon: "hash" | "at-sign" | "volume-2"; label: string }> = {
+const kindMeta: Record<
+  ChatRoomKind,
+  { icon: "hash" | "at-sign" | "volume-2" | "message-square" | "file-text"; label: string }
+> = {
   text: { icon: "hash", label: "Channel" },
   dm: { icon: "at-sign", label: "Direct message" },
   voice: { icon: "volume-2", label: "Voice room" },
+  forum: { icon: "message-square", label: "Forum" },
+  document: { icon: "file-text", label: "Document" },
 };
 
 const capLabel = "text-[12px] leading-none font-semibold text-[var(--text-primary)]";

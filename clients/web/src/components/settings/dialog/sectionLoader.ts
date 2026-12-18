@@ -19,6 +19,8 @@ export async function loadSectionPanel(
       return (await import("~/components/settings/personal/NotificationsPanel")).NotificationsPanel;
     case "privacy":
       return (await import("~/components/settings/personal/PrivacyPanel")).PrivacyPanel;
+    case "security":
+      return (await import("~/components/settings/security/SecurityPanel")).SecurityPanel;
     case "advanced":
       return (await import("~/components/settings/personal/AdvancedPanel")).AdvancedPanel;
     case "general":
