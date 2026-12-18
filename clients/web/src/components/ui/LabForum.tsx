@@ -1,4 +1,4 @@
-import { $, component$, useId, useOnDocument, useSignal, type QRL } from "@qwik.dev/core";
+import { $, component$, useId, useOnDocument, useSignal, useVisibleTask$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Avatar } from "./Avatar";
 import { Button } from "./Button";
@@ -150,31 +150,16 @@ const ROOTS: ForumComment[] = [
 const TOTAL_COMMENTS = 9;
 const MAX_VISUAL_DEPTH = 3;
 
-const TRUNK_LINE_ELBOW =
-  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
-  [
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch>.forum-reply>.forum-trunk-elbow>&]:text-[var(--accent-border)]',
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch>.forum-reply>.forum-trunk-elbow>&]:[stroke-width:1.5px]',
-  ].join(" ");
-const TRUNK_LINE_STEM =
-  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
-  [
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]',
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]',
-  ].join(" ");
-const TRUNK_LINE_FLATSTEM =
-  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
-  [
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]',
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]',
-  ].join(" ");
-const FLAT_SIBLING_LINE =
-  "forum-flat-line pointer-events-none absolute top-[22px] bottom-[-10px] left-[10.5px] w-px bg-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[background-color,width,left] duration-150 " +
-  [
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]',
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]',
-    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]',
-  ].join(" ");
+const CONNECTOR_PATH = [
+  "forum-trunk-line pointer-events-none fill-none stroke-current stroke-1 transition-[color,stroke-width] duration-150",
+  "text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)]",
+  "group-hover:text-[var(--accent-border)] group-hover:[stroke-width:1.5px]",
+  "group-focus-visible:text-[var(--accent-border)] group-focus-visible:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:hover]/trunk:[stroke-width:1.5px]",
+  "group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:text-[var(--accent-border)] group-has-[>.forum-branch-flat>[data-forum-hidden-count]:focus-visible]/trunk:[stroke-width:1.5px]",
+].join(" ");
 
 const SORT_OPTIONS = [
   { value: "top", label: "Top" },
@@ -478,6 +463,7 @@ const CommentNode = component$<{
   const replyText = useSignal("");
   const added = useSignal<ForumComment[]>([]);
   const branchId = useId();
+  const connectorRef = useSignal<HTMLButtonElement>();
 
   const submitReply = $(() => {
     const text = replyText.value.trim();
@@ -512,6 +498,111 @@ const CommentNode = component$<{
     props.onEvent$?.(collapsed.value ? "branch collapsed" : "branch expanded");
   });
 
+  // One <path> per comment draws the complete connector (stem + elbow curves
+  // at every direct reply) as a single element, measured from layout.
+  // eslint-disable-next-line qwik/no-use-visible-task
+  useVisibleTask$(({ track, cleanup }) => {
+    track(() => collapsed.value);
+    track(() => added.value.length);
+    track(() => connectorRef.value);
+    const button = connectorRef.value;
+    const root = button?.parentElement;
+    const svg = button?.querySelector<SVGSVGElement>("svg");
+    const path = svg?.querySelector<SVGPathElement>("path");
+    if (!button || !root || !svg || !path) return;
+    const flat = button.dataset.flat === "true";
+    const base = 23;
+    let raf = 0;
+    let alive = true;
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const setGeometry = (d: string, h: number) => {
+      path.setAttribute("d", d);
+      svg.setAttribute("height", String(h));
+      button.style.height = `${h}px`;
+    };
+    const draw = () => {
+      raf = 0;
+      if (!alive || !button.isConnected) return;
+      const rootTop = root.getBoundingClientRect().top;
+      const hidden = root.querySelector<HTMLElement>(
+        ":scope > .forum-branch > [data-forum-hidden-count], :scope > .forum-branch-flat > [data-forum-hidden-count]",
+      );
+      if (collapsed.value && hidden) {
+        const end = round(hidden.getBoundingClientRect().bottom - 6 - rootTop - base);
+        if (end <= 2) return setGeometry("", 0);
+        setGeometry(`M15 0 V${end}`, Math.ceil(end + 2));
+        return;
+      }
+      const wraps = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          flat
+            ? ":scope > .forum-branch-flat > .forum-flat-reply"
+            : ":scope > .forum-branch > .forum-reply",
+        ),
+      );
+      if (!wraps.length) return setGeometry("", 0);
+      const ys = wraps.map((w) => round(w.getBoundingClientRect().top - rootTop - base));
+      const lastY = ys[ys.length - 1]!;
+      if (flat) {
+        const end = round(lastY + 2);
+        if (end <= 2) return setGeometry("", 0);
+        setGeometry(`M15 0 V${end}`, Math.ceil(end + 2));
+        return;
+      }
+      let d = `M15 0 V${round(lastY + 4.5)} Q15 ${round(lastY + 12)} 22.5 ${round(lastY + 12)} H30`;
+      for (let i = 0; i < ys.length - 1; i++) {
+        const y = ys[i]!;
+        d += ` M15 ${round(y + 4.5)} Q15 ${round(y + 12)} 22.5 ${round(y + 12)} H30`;
+      }
+      setGeometry(d, Math.ceil(lastY + 15));
+    };
+    const schedule = () => {
+      if (alive && !raf) raf = requestAnimationFrame(draw);
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
+    ro.observe(root);
+    const mo = new MutationObserver(schedule);
+    mo.observe(root, { childList: true, subtree: true, characterData: true });
+    window.addEventListener("resize", schedule);
+    document.fonts?.ready.then(schedule);
+    cleanup(() => {
+      alive = false;
+      if (raf) cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener("resize", schedule);
+    });
+  });
+
+  const connector = hasReplies ? (
+    <button
+      ref={connectorRef}
+      type="button"
+      data-forum-trunk-control="true"
+      data-flat={indentsChildren ? undefined : "true"}
+      aria-expanded={!collapsed.value}
+      aria-controls={branchId}
+      aria-label={toggleLabel}
+      title={collapsed.value ? "Expand replies" : "Collapse replies"}
+      onClick$={toggleCollapse}
+      class={cx(
+        "forum-connector group absolute left-[11px] top-[23px] w-[30px] -translate-x-1/2 cursor-pointer rounded-sm",
+        indentsChildren && "z-10",
+        focusRing,
+      )}
+    >
+      <svg
+        width="30"
+        height="16"
+        aria-hidden="true"
+        class="forum-trunk-line-svg pointer-events-none absolute left-0 top-0 overflow-visible"
+      >
+        <path class={CONNECTOR_PATH} d="" />
+      </svg>
+    </button>
+  ) : null;
+
   const branch = hasReplies ? (
     indentsChildren ? (
       <div
@@ -538,42 +629,16 @@ const CommentNode = component$<{
             {hiddenCount} {hiddenCount === 1 ? "reply" : "replies"} hidden
           </button>
         ) : (
-          replies.map((reply, index) => {
-            const last = index === replies.length - 1;
-            return (
-              <div key={reply.id} class="forum-reply relative min-w-0 max-w-full">
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  data-forum-trunk-control="true"
-                  title="Collapse replies"
-                  onClick$={toggleCollapse}
-                  class={cx(
-                    "forum-trunk-elbow group absolute -left-[26.5px] top-0 z-10 w-6 cursor-pointer rounded-sm",
-                    last ? "h-full" : "h-[calc(100%+8px)]",
-                  )}
-                >
-                  <svg
-                    aria-hidden="true"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1"
-                    class={cx(TRUNK_LINE_ELBOW, "left-[11px] h-full")}
-                  >
-                    <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
-                    <path d="M0.5 4.5 Q0.5 12 8 12 H15.5" />
-                  </svg>
-                </button>
-                <CommentNode
-                  comment={reply}
-                  depth={props.depth + 1}
-                  onReply$={props.onReply$}
-                  onEvent$={props.onEvent$}
-                />
-              </div>
-            );
-          })
+          replies.map((reply) => (
+            <div key={reply.id} class="forum-reply relative min-w-0 max-w-full">
+              <CommentNode
+                comment={reply}
+                depth={props.depth + 1}
+                onReply$={props.onReply$}
+                onEvent$={props.onEvent$}
+              />
+            </div>
+          ))
         )}
       </div>
     ) : (
@@ -601,11 +666,8 @@ const CommentNode = component$<{
             {hiddenCount} {hiddenCount === 1 ? "reply" : "replies"} hidden
           </button>
         ) : (
-          replies.map((reply, index) => (
+          replies.map((reply) => (
             <div key={reply.id} class="forum-flat-reply relative min-w-0 max-w-full">
-              {index < replies.length - 1 ? (
-                <span aria-hidden="true" class={FLAT_SIBLING_LINE} />
-              ) : null}
               <CommentNode
                 comment={reply}
                 depth={props.depth + 1}
@@ -623,64 +685,9 @@ const CommentNode = component$<{
     return (
       <div
         data-comment-id={props.comment.id}
-        class="forum-comment relative min-w-0 max-w-full"
+        class="forum-comment group/trunk relative min-w-0 max-w-full"
       >
         <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
-          {hasReplies && indentsChildren ? (
-            <button
-              type="button"
-              data-forum-trunk-control="true"
-              aria-expanded={!collapsed.value}
-              aria-controls={branchId}
-              aria-label={toggleLabel}
-              title={collapsed.value ? "Expand replies" : "Collapse replies"}
-              onClick$={toggleCollapse}
-              class={cx(
-                "forum-trunk-stem group absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
-                focusRing,
-              )}
-            >
-              <svg
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1"
-                class={cx(
-                  TRUNK_LINE_STEM,
-                  "left-[calc(50%-0.5px)] -translate-x-1/2",
-                  collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
-                )}
-              >
-                <line x1="0.5" y1="0" x2="0.5" y2="100%" />
-              </svg>
-            </button>
-          ) : null}
-          {hasReplies && !indentsChildren ? (
-            <button
-              type="button"
-              data-forum-trunk-control="true"
-              aria-expanded={!collapsed.value}
-              aria-controls={branchId}
-              aria-label={toggleLabel}
-              title={collapsed.value ? "Expand replies" : "Collapse replies"}
-              onClick$={toggleCollapse}
-              class={cx(
-                "forum-trunk-flat group absolute left-[11.5px] top-[23px] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
-                collapsed.value ? "bottom-[-24px]" : "bottom-[-8px]",
-                focusRing,
-              )}
-            >
-              <svg
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1"
-                class={cx(TRUNK_LINE_FLATSTEM, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
-              >
-                <line x1="0.5" y1="0" x2="0.5" y2="100%" />
-              </svg>
-            </button>
-          ) : null}
           <span
             aria-hidden="true"
             class="mt-px grid size-[22px] shrink-0 place-items-center rounded-full border border-dashed border-[var(--border-subtle)] text-[var(--text-tertiary)]"
@@ -701,6 +708,7 @@ const CommentNode = component$<{
             </p>
           </div>
         </div>
+        {connector}
         {branch}
       </div>
     );
@@ -709,64 +717,9 @@ const CommentNode = component$<{
   return (
     <div
       data-comment-id={props.comment.id}
-      class="forum-comment relative min-w-0 max-w-full"
+      class="forum-comment group/trunk relative min-w-0 max-w-full"
     >
       <div class="forum-comment-row relative flex min-w-0 items-start gap-2">
-        {hasReplies && indentsChildren ? (
-          <button
-            type="button"
-            data-forum-trunk-control="true"
-            aria-expanded={!collapsed.value}
-            aria-controls={branchId}
-            aria-label={toggleLabel}
-            title={collapsed.value ? "Expand replies" : "Collapse replies"}
-            onClick$={toggleCollapse}
-            class={cx(
-              "forum-trunk-stem group absolute left-[11.5px] top-[23px] z-10 h-[calc(100%-17px)] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
-              focusRing,
-            )}
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1"
-              class={cx(
-                TRUNK_LINE_STEM,
-                "left-[calc(50%-0.5px)] -translate-x-1/2",
-                collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
-              )}
-            >
-              <line x1="0.5" y1="0" x2="0.5" y2="100%" />
-            </svg>
-          </button>
-        ) : null}
-        {hasReplies && !indentsChildren ? (
-          <button
-            type="button"
-            data-forum-trunk-control="true"
-            aria-expanded={!collapsed.value}
-            aria-controls={branchId}
-            aria-label={toggleLabel}
-            title={collapsed.value ? "Expand replies" : "Collapse replies"}
-            onClick$={toggleCollapse}
-            class={cx(
-              "forum-trunk-flat group absolute left-[11.5px] top-[23px] w-6 -translate-x-1/2 cursor-pointer rounded-sm",
-              collapsed.value ? "bottom-[-24px]" : "bottom-[-8px]",
-              focusRing,
-            )}
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1"
-              class={cx(TRUNK_LINE_FLATSTEM, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
-            >
-              <line x1="0.5" y1="0" x2="0.5" y2="100%" />
-            </svg>
-          </button>
-        ) : null}
         <Avatar name={props.comment.author} size={22} class="mt-px" />
         <div
           class="min-w-0 flex-1"
@@ -915,6 +868,7 @@ const CommentNode = component$<{
           ) : null}
         </div>
       </div>
+      {connector}
       {branch}
     </div>
   );
