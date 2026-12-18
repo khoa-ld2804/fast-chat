@@ -129,19 +129,19 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | SetForumVote target | target exists, is in a visible FORUM room, and not deleted; target_type POST/COMMENT | — | `not_found/post_not_found` / `not_found/comment_not_found`; `failed_precondition/post_deleted` / `failed_precondition/comment_deleted` |
 | delete post/comment | author or room owner/admin; already deleted → success returning existing tombstone (no new event); tombstone keeps children | — | `permission_denied/not_allowed` |
 
-### 3.6 Realtime / streams
+### 3.6 Realtime (Centrifugo)
 | Item | Rule | Boundary | Error |
 |---|---|---|---|
-| Subscribe rooms | 1–200 distinct room ids per stream (`rooms[].room_id`) | inclusive | `invalid_argument/invalid_members` / `resource_exhausted/too_many_subscriptions` |
-| Subscribed rooms | user must be member of every requested room at subscribe time; reject whole request with `not_found/room_not_found` (no partial) | — | `not_found/room_not_found` |
-| streams per session | max 4 concurrent Subscribe streams; 5th rejected | inclusive | `resource_exhausted/too_many_streams` |
-| per-stream queue | 256 events; overflow = slow consumer | inclusive | stream closed `resource_exhausted/slow_consumer`; client reconnects + GetHistory |
-| event payload | ≤ 1 MiB; messages sent via stream reference full Message proto (text ≤ 16 KiB + attachment meta) | — | internal if exceeded (bug) |
+| room channels | 1–200 distinct room ids per client/subscription intent | inclusive | `invalid_argument/invalid_members` / `resource_exhausted/too_many_subscriptions` |
+| channel authorization | user must be member of every room channel at subscribe time (core authz via proxy/credential); reject unauthorized room with `not_found/room_not_found` (no partial) | — | `not_found/room_not_found` |
+| connections/subscriptions per session | max 4 concurrent Centrifugo connections/subscriptions per session; 5th rejected | inclusive | `resource_exhausted/too_many_streams` |
+| client/server queue | Centrifugo queue/backpressure config (pin exact limit at release; benchmark target ~256 messages) | configured | slow consumer connection closed `resource_exhausted/slow_consumer`; client reconnects + GetHistory |
+| event payload | ≤ 1 MiB; raw proto `events.proto` bytes (RoomEvent/TypingEvent/UserEvent/PresenceEvent); full Message proto (text ≤ 16 KiB + attachment meta) | inclusive | internal if exceeded (bug); publish rejected/dropped + logged |
 | SendTyping | debounce 1 per 2 s per (session, room): within debounce → success no publish; flood beyond session rate limit → | — | `resource_exhausted/rate_limited` |
-| GetPresence | room members only; result derived from Kvrocks presence TTL (expired members removed); unknown/non-member room → `not_found/room_not_found` | — | `not_found/room_not_found` |
-| PresenceEvent | coalesced ≤1/s per room per stream; no seq/replay; dropped under queue pressure like other events | — | — |
-| heartbeat | server event every 20 s idle; client considers stream dead after 45 s silence | — | client reconnects |
-| stream auth | token validated at stream open; session revoked → server ends all its streams (`aborted/session_revoked`) + `UserEvent{SESSION_REVOKED}`; periodic revalidation ≤60 s; expired refresh → `unauthenticated` | — | `unauthenticated/invalid_token|session_expired|session_revoked` |
+| GetPresence | room members only; result derived from Centrifugo presence (ephemeral, TTL/config at pin); unknown/non-member room → `not_found/room_not_found` | — | `not_found/room_not_found` |
+| PresenceEvent | coalesced snapshot (≤1/s per room suggested); no seq/replay; dropped under pressure like other ephemeral events | — | — |
+| heartbeat/reconnect | Centrifugo ping/pong idle policy configured at pin; client sync engine runs core catch-up on every reconnect/foreground | configured | client reconnects with backoff + catch-up |
+| realtime auth | session validated via core authz at connect/subscribe; session revoked → Centrifugo connections disconnected via server API (+ best-effort `UserEvent{SESSION_REVOKED}`); periodic revalidation ≤60 s; expired refresh → `unauthenticated` | — | `unauthenticated/invalid_token|session_expired|session_revoked` |
 
 ### 3.7 Rate limits
 | Scope | Limit | Error |
@@ -156,7 +156,7 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | Room ops (create/join/leave/read) per session | 60/min burst 20 | same |
 | SendTyping per (session, room) | debounce 2 s; per session 30/min | same |
 | MarkRead per (session, room) | 5/s coalesced client-side; server bucket 10/s burst 20 | same |
-| Subscribe stream opens / auth HTTP requests per IP at edge | 30/min burst 10 (before TLS handshake limit) | HTTP 429 |
+| Realtime connection opens / auth HTTP requests per IP at edge | 30/min burst 10 (before TLS handshake limit) | HTTP 429 |
 | Login attempts per IP | 10/min burst 5 | `resource_exhausted/rate_limited` / HTTP 429 |
 | Login failures per account (email) | 5 / 15 min → exponential delay 1–30 s (`retry_after_ms`) | `resource_exhausted/rate_limited` (generic; does not reveal account existence) |
 | Register per IP | 5/hour burst 2 | `resource_exhausted/rate_limited` |
@@ -181,9 +181,9 @@ Exceptions: GetMe/Refresh/Logout validate auth only. Implementation must not lea
 | WAL disk free | alerts at 80%; reject writes at < 1 GiB free with `resource_exhausted/storage_full`, non-retryable until operator action | never lose acked data |
 | WAL frame size | 1 MiB read/write cap | corrupt/oversize frame → log, stop replay at last valid frame, alert |
 | snapshot size | no hard cap; chunked streaming to disk; tmp+rename atomic | failure keeps previous snapshot |
-| hub per-stream queue | 256 events | overflow → close stream `resource_exhausted/slow_consumer`; writer unaffected |
-| hub streams per session | 4 | excess → `resource_exhausted/too_many_streams` |
-| hub total streams per node | config (e.g., 50k) | excess → `resource_exhausted/overloaded`, retryable |
+| Centrifugo client queue / channel caps | Centrifugo config (pin limit/history/presence caps at release; target ~256 queue) | overflow → close connection `resource_exhausted/slow_consumer`; writer unaffected |
+| Centrifugo connections per session | 4 | excess → `resource_exhausted/too_many_streams` |
+| Centrifugo total connections per node | config at pin (benchmark target 10k–50k) | excess → `resource_exhausted/overloaded`, retryable |
 | Kvrocks memory | `maxmemory` 512 MiB default, volatile-lru; TTL on every key | eviction safe (cache/ceremonies fail closed); alert on evictions/errors; down → Postgres fallback + in-process limits |
 | auth ceremony rate | bounded per user/IP (above); ceremonies single-use | expired/over-limit → generic errors |
 
@@ -260,7 +260,7 @@ Server validates authoritatively; clients mirror these bounds for instant local 
 | ALREADY_EXISTS | never | passkey_exists/identity_linked_elsewhere → inline explanation; `idempotency_key_reuse` → regenerate `client_request_id` and resend pending snapshot once (preferences); otherwise likely idempotency key bug → generic failure |
 | RESOURCE_EXHAUSTED | only if `retryable` | honor `retry_after_ms`; rate-limit toasts for typing suppressed; auth `rate_limited` shows countdown without account-existence hints; `overloaded` retries with backoff |
 | DEADLINE_EXCEEDED / UNAVAILABLE | yes, idempotent calls, exp backoff+jitter, deadline caps | pending send stays queued; offline banner |
-| ABORTED / CANCELLED | no auto (unless user-initiated retry) | reconnect stream if session_revoked → logout |
+| ABORTED / CANCELLED | no auto (unless user-initiated retry) | realtime disconnect/reconnect; if session_revoked → logout |
 | INTERNAL | limited retry for idempotent send only (once) | error state with retry button |
 | UNIMPLEMENTED | never | client feature-flag/version mismatch |
 
@@ -269,7 +269,7 @@ Server validates authoritatively; clients mirror these bounds for instant local 
 - One limits source (`internal/limits` or config defaults exported in a table); validation tests are table-driven from it: for each rule test `min-1` (reject), `min` (accept), `max` (accept), `max+1` (reject), plus missing/zero/negative where meaningful. Auth limits are tested at boundaries: password 11/12/128/129 bytes, TOTP window T-2/T-1/T/T+1/T+2, recovery code reuse, 10th/11th passkey, 5th/6th failed login/TOTP attempt, session 10/11, 30 d/90 d expiry, 60 s refresh grace, ceremony TTL/attempt exhaustion, OIDC state/nonce replay, token TTL 24 h/30 min/60 s.
 - Byte limits tested with multi-byte UTF-8 exactly at boundary (e.g., 4-byte emoji filling remaining bytes; cutting mid-codepoint rejected as invalid UTF-8).
 - Proto/wire contract tests assert code + reason + ErrorInfo fields for every rejection row above (generated table keeps code/tests in sync).
-- E2E asserts one representative per family (text too long, upload too large, rate limited, history limit, stream queue overflow/slow consumer, forum max depth exceeded / post full, document title/body oversize / stale revision conflict, custom emoji shortcode collision / emoji over 256 KiB, sticker over 2 MiB / >3 s animation, GIF trim >3 s, sticker message send + literal fallback render) — not every field; unit/integration own the full table (docs/09 §6a).
+- E2E asserts one representative per family (text too long, upload too large, rate limited, history limit, Centrifugo queue overflow/slow consumer, forum max depth exceeded / post full, document title/body oversize / stale revision conflict, custom emoji shortcode collision / emoji over 256 KiB, sticker over 2 MiB / >3 s animation, GIF trim >3 s, sticker message send + literal fallback render) — not every field; unit/integration own the full table (docs/09 §6a).
 - Fuzz: request validators, filename sanitizer, history pagination params, WAL frame parser, image/GIF/APNG decoders and conversion params.
 - Property: never panic on any input; no partial DB/WAL mutation on validation failure (wrap multi-step writes in transaction/validate first); auth side effects (token consume, session revoke, recovery-code use, TOTP step) are atomic and single-use.
 - Idempotency boundary: replay same key within dedupe window returns identical response; after window may re-execute (client UUID makes collision negligible); different payload with same key → `ALREADY_EXISTS`.

@@ -2,6 +2,8 @@
 
 Working/showcase title for this preview (demo/portfolio only; not a trademark or business); the public design system remains **Chat Design System**. Qwik 2 RC + Qwik Router (SSR) + Tailwind CSS 4. Editorial PC chat preview, Discord/Slack/Linear/Mono/Notebook themes, live templates.
 
+**Repo & production architecture:** this app is `clients/web` in the single private monorepo `fast-chat` (no split for now; `clients/rune` is the Rune native desktop + mobile client from one Rust codebase; public design system is a separate public mirror/export, CC BY 4.0). Production integration: ConnectRPC/gRPC-over-HTTP/2 (`connect-web`) for RPCs plus a Centrifugo binary Protobuf realtime client carrying raw `events.proto` payloads — no REST/JSON layer. This preview itself remains network-free with deterministic mock data.
+
 ```bash
 pnpm install
 pnpm dev      # http://localhost:5173 (binds 0.0.0.0; tailnet allowed hosts configured)

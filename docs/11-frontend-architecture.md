@@ -1,10 +1,32 @@
 # 11 — Frontend Architecture & Efficiency
 
-Concise map of `clients/web` (Qwik 2 RC + Qwik Router SSR + Tailwind CSS 4): module boundaries, the pure core → adapter → view flow, the Rune/native parity contract, the docs build-time pipeline, the preview compile-out factory, and the efficiency rules that keep the preview network-free and snappy.
+Concise map of `clients/web` (Qwik 2 RC + Qwik Router SSR + Tailwind CSS 4): module boundaries, the pure core → adapter → view flow, the Rune/native parity contract (`clients/rune`: desktop + mobile from one Rust codebase), the docs build-time pipeline, the preview compile-out factory, and the efficiency rules that keep the preview network-free and snappy.
 
 Working/showcase title for the preview: **Fast Chat** ("chat, but fast"); the public design system remains **Chat Design System**.
 
+## 0. Monorepo layout & split policy
+
+**Single private monorepo `fast-chat`, no split for now** (GitHub `khoa-ld2804/fast-chat` showcase). All first-party code lives in one repo so a solo/small team shares proto/types/tokens and makes atomic cross-layer changes with simple CI:
+
+```text
+fast-chat/
+  clients/web/       # Qwik web preview/app (this document's paths are relative to clients/web/)
+  clients/rune/      # Rune native desktop + mobile from one Rust codebase (platform targets/adapters)
+  server/            # Go core (stable) + later Zig extreme under same proto contract
+  proto/             # chat/v1 protobuf contract (RPC + realtime event payloads)
+  docs/              # design/architecture docs (source of truth)
+  design/            # tokens/Penpot/tooling; tooling builds tokens.css + tokens.rs
+  deploy/            # Podman Compose, proxy, service config
+```
+
+- **Split later only when a real reason appears:** separate owning teams, CI time/release cadence conflicts (especially mobile release blocking web/core), or access/permission boundaries (e.g. publishing `proto` as a versioned package) — not folder tidiness.
+- **Public design system stays separate:** published as a public mirror/export (tokens/design artifacts/docs, CC BY 4.0) with fresh history; private app/backend source stays closed.
+- **Native client = Rune for both desktop and mobile:** one codebase, platform targets/adapters; no separate second native client or per-platform Swift token output. Realtime integration uses Centrifugo binary Protobuf publications with shared `events.proto` payload types; RPC uses ConnectRPC/gRPC.
+- This preview remains network-free with deterministic fixtures; the production integration points above do not change preview module boundaries or compile-out rules.
+
 ## 1. Module boundaries & hierarchy
+
+Paths below are relative to `clients/web/`:
 
 ```text
 src/routes/**                 thin route entries: compose + DocumentHead only
@@ -38,7 +60,7 @@ UI view props + callbacks (components/**/*View*.tsx)
 
 - **Ports.** Core never touches browser globals. `ChatPorts` injects `clock` (epoch + formatted label), `scheduler` (`setTimeout`/`clearTimeout`), `url` (`getHref`/`replaceHref` for `?settings=` deep links and queries), and `clipboard` (`writeText`); defaults are Node/SSR-safe. Core defaults are Node/SSR-safe (clock + timers; URL/clipboard are no-ops unless the host injects adapters). Browser storage/events stay in `src/data/**` (`localStorage`, `CustomEvent`, `storage`/`popstate` listeners, root attribute/variable writes).
 - **Persistence schema/keys/tokens.** Active: `chat.settings.v1` (`chat:settings-change`); `chat.design` (`chat:design-change`); `chat.mode` + `chat.palette`; `chat.workspace.v1` (`chat:workspace-change`) + `chat.preview.role` (`chat:preview-role-change`). Root contract: `html.dark`, `data-palette` (`discord|slack|linear|mono|notebook`), `data-radius`, `data-density`, `data-messages`, `data-bubbles-mine`/`data-bubbles-other` (plus legacy mirrors `data-bubbles`/`data-bubble-mine`), `data-send-mode`, `data-motion`, `data-timestamps`; CSS vars `--font-size-message`, `--font-size-ui`, `--ui-font-scale` plus semantic palette tokens (`--surface-*`, `--border-*`, `--text-*`, `--accent*`, bubble/status). Legacy/deferred (inactive): `chat.cursor.v2` (`chat:cursor-change`; legacy `chat.cursor` migration), cursor root attrs `data-cursor-motion`/`data-cursor-frame`, and `--cursor-*` vars.
-- **Rune/native parity contract.** Rune implements the same pure core contract — `ChatContext` state shape, `ChatEvent` union/action semantics, selectors/view projection, persistence schema/keys, root tokens/CSS variables, and view props contract (plain data + callbacks). Rune swaps the Qwik adapter for native adapters (RPC/stream, clipboard, keychain/storage, timers, URL/deep links) and keeps the same design tokens; it copies the pure view markup/spec and co-located Tailwind class semantics from `components/**/*View*.tsx`, with no UI styling split away from the view. No code generator: parity is maintained by shared contracts, fixtures, core node tests and snapshot/parity checks.
+- **Rune/native parity contract.** Rune (`clients/rune`, one Rust codebase targeting desktop + mobile via platform adapters) implements the same pure core contract — `ChatContext` state shape, `ChatEvent` union/action semantics, selectors/view projection, persistence schema/keys, root design tokens (generated `tokens.rs` from the same DTCG source as `tokens.css`), and view props contract (plain data + callbacks). Rune swaps the Qwik adapter for native adapters (ConnectRPC/gRPC RPC client, Centrifugo binary Protobuf realtime client with raw `events.proto` payload types, clipboard, keychain/secure storage, timers, URL/deep links, platform push/notifications) and copies the pure view markup/spec and co-located Tailwind class semantics from `components/**/*View*.tsx`, with no UI styling split away from the view. No code generator for view code: parity is maintained by shared contracts, fixtures, core node tests and snapshot/parity checks.
 
 ## 3. Docs build-time pipeline
 

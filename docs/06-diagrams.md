@@ -9,16 +9,16 @@ Auth flows/details: docs/12. Realtime contract: docs/02 §7–§9.
 flowchart LR
   subgraph clients[Clients]
     WEB[Qwik web]
-    DESK[Rune desktop]
-    MOB[Swift mobile]
+    RUNE[Rune native<br/>desktop + mobile]
   end
 
-  EDGE[Reverse proxy / TLS<br/>HTTP/2 h2c]
+  EDGE[Reverse proxy / TLS<br/>HTTP/2 h2c + WS/HTTP-stream]
 
   subgraph core[Core Go stable / Zig extreme]
-    API[ConnectRPC handler<br/>gRPC + Connect + gRPC-Web<br/>unary + Subscribe stream]
+    API[ConnectRPC handler<br/>gRPC + Connect + gRPC-Web<br/>unary RPCs]
     AUTH[AuthService + OIDC HTTP<br/>password / passkey / TOTP]
-    HUB[In-process realtime hub<br/>stream registry + queues]
+    PUB[Centrifugo publisher<br/>gRPC server API<br/>async after commit]
+    AUTHZ[Centrifugo authz<br/>connection/channel checks]
     SESS[(Kvrocks session cache<br/>+ in-process LRU)]
     SHARD[Room shards x N<br/>single writer each]
     WAL[(WAL segments<br/>group commit fsync)]
@@ -27,17 +27,20 @@ flowchart LR
     IDX[Search indexer<br/>async projection]
   end
 
-  KV[(Kvrocks<br/>sessions, limits, presence,<br/>ceremonies, hot room state)]
+  CF[Centrifugo<br/>connections, channels,<br/>presence, short history]
+
+  KV[(Kvrocks<br/>sessions, limits,<br/>ceremonies, hot room state)]
   PG[(Postgres + ParadeDB<br/>metadata truth + pg_search)]
   S3[(RustFS / S3<br/>blobs)]
   CDN[CDN]
   MAIL[Mailpit dev / SMTP prod]
 
-  WEB & DESK & MOB -->|HTTPS + HTTP/2| EDGE
+  WEB & RUNE -->|RPC over HTTP/2| EDGE
+  WEB & RUNE -->|Centrifugo binary Protobuf| EDGE
   EDGE -->|HTTP/2| API
+  EDGE -->|WS/HTTP-stream| CF
   EDGE -->|HTTPS| AUTH
   API --> SESS
-  API --> HUB
   API --> SHARD
   AUTH --> KV
   AUTH --> PG
@@ -46,27 +49,32 @@ flowchart LR
   SESS --> PG
   SHARD --> HOT
   SHARD --> WAL
-  SHARD -->|committed events| HUB
-  HUB -->|stream frames| API
+  SHARD -->|committed events| PUB
+  PUB -->|gRPC publish raw proto bytes| CF
+  CF -->|authz proxy/credential check| AUTHZ
+  AUTHZ -->|allow or deny| CF
+  AUTHZ --> SESS
+  CF -->|event payloads| WEB
   WAL --> SNAP
   WAL --> IDX
   IDX -->|upsert BM25 index| PG
   API --> PG
   API --> S3
-  WEB & DESK & MOB -->|presigned PUT/GET| S3
+  WEB & RUNE -->|presigned PUT/GET| S3
   S3 --> CDN
 ```
 
 ```
-Clients ──one HTTP/2 channel (unary RPCs + Subscribe stream)──▶ Core ConnectRPC handler
-  │                                                             ├─ auth interceptors ─▶ Kvrocks session cache ─▶ Postgres
-  │                                                             ├─ AuthService/OIDC endpoints ─▶ Postgres, Kvrocks, SMTP
-  │                                                             ├─ Room shards ─▶ WAL + snapshots ─▶ hot cache
-  │                                                             ├─ committed events ─▶ in-process hub ─▶ stream queues ─▶ clients
-  │                                                             └─ WAL tail ─▶ search indexer ─▶ Postgres/ParadeDB pg_search
+Clients ──RPC over HTTP/2──▶ proxy ──▶ Core ConnectRPC handler
+  │                                        ├─ auth interceptors ─▶ Kvrocks session cache ─▶ Postgres
+  │                                        ├─ AuthService/OIDC endpoints ─▶ Postgres, Kvrocks, SMTP
+  │                                        ├─ Room shards ─▶ WAL + snapshots ─▶ hot cache
+  │                                        ├─ committed events ─▶ Centrifugo publisher (gRPC server API, raw proto bytes)
+  │                                        └─ WAL tail ─▶ search indexer ─▶ Postgres/ParadeDB pg_search
+  ├──Centrifugo binary Protobuf via proxy──▶ Centrifugo ◀──publish── Core; Centrifugo ◀─authz─▶ Core
   └──presigned HTTPS──▶ RustFS/S3 ──▶ CDN
 Core ──SQL──▶ Postgres+ParadeDB (auth, rooms, memberships, reads, documents, forum projections, search_messages)
-Core ──RESP──▶ Kvrocks (sessions, rate limits, presence, ceremonies, hot room cache) [derived, TTL-bound]
+Core ──RESP──▶ Kvrocks (sessions, rate limits, ceremonies, hot room cache) [derived, TTL-bound]
 Core ──SMTP──▶ Mailpit (dev) / SMTP relay (prod)
 ```
 
@@ -189,44 +197,51 @@ sequenceDiagram
   end
 ```
 
-## 3. Open realtime stream (same HTTP/2 channel as RPCs)
+## 3. Open realtime stream (Centrifugo via proxy)
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant C as Client sync engine
-  participant Core as ConnectRPC handler
-  participant Hub as In-process hub
+  participant Core as Core ConnectRPC + authz
+  participant CF as Centrifugo
   participant KV as Kvrocks
   participant DB as Postgres
 
-  C->>Core: RealtimeService.Subscribe(rooms=[...]) + Bearer ct1_...
+  C->>Core: authenticate with opaque session ct1_... (ConnectRPC auth flow)
   Core->>KV: session lookup (read-through Postgres on miss)
   alt invalid/revoked
-    Core-->>C: unauthenticated (stream rejected)
+    Core-->>C: unauthenticated
   else valid
-    Core->>DB: validate membership for every room (cache -> DB)
-    Core->>Hub: register stream (bounded queue 256, rooms, user)
-    Core->>KV: presence ZADD chat:presence:room:<id>
-    Core-->>C: StreamReady{stream_id, room_ids, server_timestamp_ms}
+    C->>Core: request realtime connection/channel authorization (proxy or credential mint)
+    Core->>DB: validate membership for requested rooms (cache -> DB)
+    Core-->>C: authorized connection/subscription (core-bound session, rooms)
+    C->>CF: connect via proxy (binary Protobuf) + subscribe room:<room_id> channels
+    CF->>Core: verify connection/channel authorization (proxy or credential)
+    Core-->>CF: allow subscription (membership re-checked on version change)
+    CF-->>C: subscribed (Centrifugo ack/heartbeat; logical StreamReady equivalent)
     C->>Core: GetHistory(after_seq=last_seq) / ListForumPosts / GetDocument (catch-up)
     Core-->>C: committed state
     loop live fan-out
-      Hub-->>Core: RoomEvent / TypingEvent / UserEvent / PresenceEvent
-      Core-->>C: SubscribeResponse frame (heartbeat every 20s idle)
+      Core->>CF: gRPC server API publish raw RoomEvent/TypingEvent proto bytes
+      CF-->>C: publication on room:<room_id> (binary Protobuf payload bytes)
+      Core->>CF: publish UserEvent bytes on user:<user_id>
+      CF-->>C: UserEvent publication
     end
   end
-  Note over C,Core: on 45s silence or error -> reconnect with backoff, re-Subscribe, catch-up
+  Note over C,CF: on reconnect/error -> backoff reconnect + resubscribe + core catch-up
+  Note over Core,CF: session revoke -> publish SESSION_REVOKED + server API disconnect
 ```
 
 ```
-client (one HTTP/2 channel)                      core process
-  │ unary RPCs ───────────────────────────────▶ Connect handler ─▶ shard writer ─▶ WAL
-  │ Subscribe(rooms) ─────────────────────────▶ auth ─▶ hub.register(stream)
-  │ ◀─ StreamReady + catch-up via reads ────────
-  │ ◀─ RoomEvent/UserEvent/Typing/Presence ───── hub ◀─ committed events ◀─ shard writer
-  │ ◀─ Heartbeat (20s) ─────────────────────────
-  │ session revoked: stream ends aborted/session_revoked
+client                         proxy            Centrifugo                  core
+  │ unary RPCs (HTTP/2) ──────────────────────────────────────────────▶ Connect handler ─▶ shard writer ─▶ WAL
+  │ auth request (RPC) ───────────────────────────────────────────────▶ session + membership check
+  │ ◀─ Centrifugo credential / proxy-authorized channels ──────────────
+  │ connect + subscribe room:<id> (binary Protobuf) ─────▶ CF ──authz proxy/check──▶ core
+  │ ◀─ subscribed + catch-up via reads (GetHistory/ListForum*/GetDocument) ──
+  │ ◀─ RoomEvent/UserEvent/Typing/Presence bytes ─────── CF ◀─ gRPC publish raw proto bytes ── core (after commit)
+  │ session revoked: CF disconnects via server API (+ SESSION_REVOKED best-effort)
 ```
 
 ## 4. Write pipeline — SendMessage
@@ -240,7 +255,8 @@ sequenceDiagram
   participant SH as Shard writer (room owner)
   participant WAL as WAL + fsync
   participant HOT as Hot cache
-  participant HUB as In-process hub
+  participant PUB as Async publisher (Centrifugo)
+  participant CF as Centrifugo
   participant R as Other subscribed members
 
   UI->>SE: send(text) with client_message_id UUIDv7
@@ -257,8 +273,9 @@ sequenceDiagram
   SH-->>RPC: committed Message
   RPC-->>SE: ack Message
   SE->>UI: reconcile pending -> committed
-  SH-->>HUB: enqueue RoomEvent(room_seq)
-  HUB-->>R: stream frame RoomEvent message.created (non-blocking per-stream queue)
+  SH->>PUB: enqueue proto-encoded RoomEvent(room_seq) (async, off ack path)
+  PUB->>CF: gRPC server API publish room:<room_id> raw proto bytes
+  CF-->>R: RoomEvent message.created publication (binary Protobuf protocol)
   R->>R: apply if contiguous else gap-fill GetHistory
 ```
 
@@ -272,9 +289,9 @@ client                   core                                                   
   │                        │   └ assign room_seq + shard_seq
   │                        │   └ WAL append ─ group commit ─ fdatasync
   │                        │   └ apply hot cache
-  │◀─ ack Message ─────────┤   └ enqueue hub (in-process, non-blocking)
-  │   reconcile by cmid    │                        └─ stream ─▶ apply by room_seq
-  │                        │                                      gap → GetHistory
+  │◀─ ack Message ─────────┤   └ enqueue async publisher (raw proto bytes)
+  │   reconcile by cmid    │                        └─ gRPC publish ─▶ Centrifugo ─▶ apply by room_seq
+  │                        │                                                              gap → GetHistory
 ```
 
 ## 5. Group commit timeline
@@ -292,7 +309,7 @@ sequenceDiagram
   W->>F: write(2) all buffered frames
   W->>F: fdatasync()
   F-->>W: done (~0.3-2ms)
-  W-->>Q: commit r1..r20 -> hot cache -> ack all waiters -> in-process hub fan-out
+  W-->>Q: commit r1..r20 -> hot cache -> ack all waiters -> async Centrifugo publish
 ```
 
 Effect: one fsync amortized across a batch; ack latency = batching delay (≤2ms) + write + fsync.
@@ -302,20 +319,20 @@ Effect: one fsync amortized across a batch; ack latency = batching delay (≤2ms
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Hub as Core hub / stream
+  participant CF as Centrifugo (client connection)
   participant C as Client sync engine
   participant Core as Core MessageService
 
-  Hub-->>C: RoomEvent room_seq=8 (last_applied=5)
+  CF-->>C: RoomEvent room_seq=8 (last_applied=5)
   C->>C: buffer seq 8; detect gap (need 6,7)
   C->>Core: GetHistory(room_id, after_seq=5, limit=50)
   Core-->>C: messages 6,7,8 (ascending)
   C->>C: apply 6,7; apply buffered 8; drop duplicate 8; last_applied=8
   Note over C: alt live event lost for seq 7 and later seq 9 arrives<br/>gap detected on 9 -> same GetHistory path
-  Note over C: StreamReady/reconnect/foreground triggers catch-up GetHistory(after_seq=last_applied) always
+  Note over C: channel subscribed/reconnect/foreground triggers catch-up GetHistory(after_seq=last_applied) always
 ```
 
-Recovery triggers: StreamReady (open/resubscribe) · stream reconnect · foreground/visibility · gap detected · periodic 60s visible room · after own send ack mismatch.
+Recovery triggers: channel subscribed/ready (open/resubscribe) · realtime reconnect · foreground/visibility · gap detected · periodic 60s visible room · after own send ack mismatch.
 
 ## 7. Storage / persistence data flow
 
@@ -357,15 +374,16 @@ recovery: latest snapshot ─▶ replay WAL tail ─▶ verify contiguous shard_
 Core process
 ├─ RPC handler pool (Connect/gRPC) ── auth interceptors ── session LRU ──▶ Kvrocks (read-through Postgres)
 ├─ Auth services (password/Argon2, go-webauthn ceremonies, TOTP, OIDC HTTP) ──▶ Kvrocks ceremonies + Postgres
-├─ Realtime hub ── stream registry (session → streams, room → streams, user → streams) + per-stream queues (256)
-│                  └─ presence updates ──▶ Kvrocks chat:presence:*
+├─ Realtime publisher ── Centrifugo gRPC server API client + async publish queue (raw proto bytes)
+│                        └─ connection/channel authz hooks (proxy/credential) reuse session + membership cache
+├─ (No subscriber registry/stream queues in core: Centrifugo owns connections, channels, presence, short history)
 ├─ Room shards [0..N)
 │   ├─ shard 0: single writer ── RoomState map ── WAL writer ── segment index
 │   ├─ shard 1: ...
 │   └─ shard N-1
-├─ Committed event fan-in ──▶ hub (in-process) + search indexer queue
+├─ Committed event fan-in ──▶ Centrifugo publisher + search indexer queue
 ├─ Metadata store adapter (Postgres + ParadeDB) / membership cache (LRU)
-├─ State cache adapter (Kvrocks: session, rate limit, ceremony, presence, hot room)
+├─ State cache adapter (Kvrocks: session, rate limit, ceremony, hot room)
 ├─ Blob store adapter (RustFS/S3 presign) and Mailer adapter (SMTP)
 room_id -> shard = hash(room_id) % N ; all room events serialized per shard writer
 ```
@@ -380,13 +398,13 @@ stateDiagram-v2
   LoggedOut --> Connecting: auth flow ok (SessionGrant)
   LoggedOut --> MfaPending: AuthResult.mfa
   MfaPending --> Connecting: CompleteMfa ok
-  Connecting --> Online: RPC ok + Subscribe StreamReady + catch-up done
+  Connecting --> Online: RPC ok + Centrifugo subscribed + catch-up done
   Connecting --> Offline: network fail
-  Online --> Reconnecting: stream drop / network change
+  Online --> Reconnecting: Centrifugo connection drop / network change
   Online --> Offline: network lost
   Online --> Background: app hidden/backgrounded
   Background --> Reconnecting: foreground
-  Reconnecting --> Online: Subscribe ok + catch-up GetHistory done
+  Reconnecting --> Online: Centrifugo resubscribed + catch-up GetHistory done
   Reconnecting --> Offline: give up -> backoff retry
   Offline --> Reconnecting: connectivity restored
   Online --> LoggedOut: logout / session revoked
@@ -410,6 +428,8 @@ flowchart LR
   U[Users] -->|HTTPS + HTTP/2| RP[proxy :8080/:8443 dev, :80/:443 prod]
   subgraph host[Single host / Podman network]
     RP -->|HTTP/2 h2c core:9000| CORE[core :9000 API, :9100 admin]
+    RP -->|WS/HTTP-stream| CF[centrifugo<br/>memory engine]
+    CORE -->|gRPC server API publish| CF
     CORE --> PG[(paradedb :5432<br/>Postgres + pg_search + pgvector)]
     CORE --> KV[(kvrocks :6666)]
     CORE -->|S3 API| MIN[(rustfs :9000 internal / 9002 dev host)]
@@ -422,9 +442,10 @@ flowchart LR
 
 ```
 Host ports (dev, loopback-bound except proxy):
-  8080/8443 proxy (Caddy) → core:9000 (HTTP/2) + static web
+  8080/8443 proxy (Caddy) → core:9000 (HTTP/2) + centrifugo (WS/HTTP-stream) + static web
   127.0.0.1:9000 core ConnectRPC API + OIDC auth endpoints
   127.0.0.1:9100 core admin: /healthz /readyz /metrics (Prometheus, not proxied)
+  centrifugo: internal realtime endpoint (via proxy) + gRPC server API port for core (pin config/ports at release)
   127.0.0.1:5432 Postgres+ParadeDB (data: pgdata)
   127.0.0.1:6666 Kvrocks (password; data: kvrocksdata; maxmemory 512mb, volatile-lru, AOF everysec+RDB)
   127.0.0.1:9002 RustFS S3 API (console 9003; data: rustfsdata; bucket chat-blobs)

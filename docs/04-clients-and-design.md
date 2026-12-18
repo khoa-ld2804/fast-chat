@@ -1,27 +1,29 @@
 # 04 — Clients, Sync, Design System
 
-## 1. Shared client architecture (all 3 platforms)
+## 1. Shared client architecture (Qwik web + Rune native desktop/mobile)
+
+Two first-party clients, one contract: **Qwik web** (`clients/web`) and **Rune native** (`clients/rune`, one Rust codebase targeting desktop + mobile via platform adapters). No separate second native client stack.
 
 ```
-UI (Qwik / Rune / SwiftUI)
+UI (Qwik web / Rune GPU UI shared across desktop + mobile targets)
    │ observes state
 State store (rooms, messages by room, read state, connection status, pending sends)
    │
 Sync engine:
-   ├─ RPC client (Connect/gRPC over one persistent HTTP/2 channel, opaque bearer token)
-   ├─ Realtime client (RealtimeService.Subscribe server stream on same HTTP/2 channel, protobuf frames)
+   ├─ RPC client (ConnectRPC/gRPC over one persistent HTTP/2 channel, opaque bearer token)
+   ├─ Realtime client (Centrifugo connection via proxy, binary Protobuf protocol, raw events.proto payload bytes)
    ├─ Local cache (SQLite or IndexedDB): rooms, messages, last_seq per room, read states, pending sends, drafts
    └─ Sync policy:
         - optimistic writes keyed by client_message_id
         - per-room ordering by room_seq
         - gap detection → GetHistory(after_seq)
-        - catch-up on StreamReady/reconnect/foreground/periodic
-        - dedupe/stale ignore; reconcile ack vs stream event
+        - catch-up on subscription ready/reconnect/foreground/periodic
+        - dedupe/stale ignore; reconcile ack vs realtime event
 Auth/session (flows + state machine: docs/12; UI states docs/12 §10):
    - email/password, passkeys (WebAuthn), SSO OIDC (system browser + one-time code), TOTP MFA + recovery codes + step-up
    - opaque token in memory + secure persistence (scoped); no JWT
    - refresh via SessionService.RefreshSession before expiry / on UNAUTHENTICATED
-   - logout revokes; session revoke ends streams
+   - logout revokes; session revoke disconnects realtime
 ```
 
 ### 1.1 State model (identical semantics across platforms)
@@ -30,20 +32,19 @@ Auth/session (flows + state machine: docs/12; UI states docs/12 §10):
 - `RoomState`: `{room_id, last_seq_applied, messages[recent], unread_count, read_seq, pending_sends[], typing_users[]}`.
 - `PendingSend`: `{client_message_id, room_id, kind, text, attachment_ids, sticker_id?, state: queued|sending|failed|sent, created_at_local}`; stored locally; on ack replaced/reconciled with server Message (same client_message_id). Retry with backoff while queued/sending; idempotent server-side.
 - Ordering rule: apply events only if `room_seq == last_seq_applied + 1`; buffer if ahead → fetch gap; ignore if `room_seq <= last_seq_applied`. Local pending messages displayed at end of list sorted after committed messages, keyed by local created time.
-- Dedupe: server message id + client_message_id maps; stream `RoomEvent MESSAGE_CREATED` may arrive before/after gRPC ack — whichever first commits to store, other is no-op.
+- Dedupe: server message id + client_message_id maps; realtime `RoomEvent MESSAGE_CREATED` may arrive before/after gRPC ack — whichever first commits to store, other is no-op.
 - Typing: send `SendTyping(true)` on first keystroke, repeat every 2s while composing, `false` after 3s idle or on send; render received typing with 5s expiry; never persisted.
 - Read state: when visible room gains new messages from others, call `MarkRead(up_to_seq=last_seq_applied)` debounced 300ms on focus/visibility; update local read_seq immediately (monotonic max); apply `UserEvent{READ_STATE_UPDATED}` frames from other devices.
-- Catch-up triggers: (a) `StreamReady` received after `Subscribe`, (b) stream reconnected, (c) app foregrounded/visibility visible, (d) seq gap detected while applying, (e) periodic 60s for visible room (cheap safety net), (f) after own send ack if room_seq differs. Catch-up: `GetHistory(after_seq=last_seq_applied, limit=200)` loop until `has_more=false` but cap e.g. 5 pages then continue on scroll/core request; if excessive, show "sync older" affordance.
+- Catch-up triggers: (a) Centrifugo channel subscription confirmed/ready, (b) realtime connection reconnected, (c) app foregrounded/visibility visible, (d) seq gap detected while applying, (e) periodic 60s for visible room (cheap safety net), (f) after own send ack if room_seq differs. Catch-up: `GetHistory(after_seq=last_seq_applied, limit=200)` loop until `has_more=false` but cap e.g. 5 pages then continue on scroll/core request; if excessive, show "sync older" affordance.
 - History pagination upward for scroll: `GetHistory(before_seq=oldest_loaded_seq, limit=50)`.
 - Offline: allow reading cached rooms/messages; sending queues up to configurable limit? v1: disable send when offline (show retry) or queue pending sends limited to e.g. 10 and send on reconnect (idempotent). Choose queued with limit for better UX; document.
-- Logout: clear local DB/cache + token; cancel `Subscribe` stream; reconnect not attempted. On `SESSION_REVOKED` / `aborted/session_revoked` do the same immediately (no reconnect).
+- Logout: clear local DB/cache + token; disconnect Centrifugo; reconnect not attempted. On `UserEvent{SESSION_REVOKED}` / Centrifugo disconnected-by-server do the same immediately (no reconnect).
 
 ### 1.2 Auth token storage per platform
 
-- **Qwik web:** token in memory; persisted in IndexedDB (or localStorage) scoped to origin for reload survival; strict CSP (no inline scripts except Qwik needs hashes? configure CSP with hashes and `connect-src` limited to API origin — ConnectRPC unary + `Subscribe` stream use the same HTTPS/HTTP2 origin); refresh token rotation reduces reuse window; XSS is the residual risk — mitigate with CSP, no third-party scripts in app, SRI if any, and short session rotation. Never put token in URL. (Cookie-based HttpOnly option exists for pure-web later; not used now for parity with native clients.)
-- **Rune desktop:** OS secret store (keyring crate: macOS Keychain / Windows Credential Manager / Secret Service on Linux); fallback encrypted file only if keyring unavailable (flagged).
-- **Swift mobile:** Keychain (via SkipKeychain or platform bridge); shared between app restarts, not synced to iCloud unless chosen. Skip Lite Android: bridged EncryptedSharedPreferences/Keystore implementation.
-- Auth UI (all platforms): sign-in/register/verify/reset/passkey/OIDC/MFA/step-up/sessions states per docs/12 §10; semantic tokens + all 10 themes (web supports 10; Penpot artifact still has 8 until Notebook expansion); passkeys require secure context (HTTPS or localhost dev); OIDC uses system browser (ASWebAuthenticationSession / Custom Tabs / loopback redirect) and exchanges only the one-time `cta_` code via `AuthService.ExchangeAuthCode` — no IdP tokens stored as API credentials.
+- **Qwik web:** token in memory; persisted in IndexedDB (or localStorage) scoped to origin for reload survival; strict CSP (connect-src limited to API origin for ConnectRPC and Centrifugo origin for realtime); refresh token rotation reduces reuse window; XSS is the residual risk — mitigate with CSP, no third-party scripts in app, SRI if any, and short session rotation. Never put token in URL. (Cookie-based HttpOnly option exists for pure-web later; not used now for parity with native clients.)
+- **Rune native (desktop + mobile):** platform secret-store adapter — OS keychain via `keyring` crate on desktop (macOS Keychain / Windows Credential Manager / Secret Service on Linux); mobile Keychain/Keystore-backed secure storage adapter (verify available Rune platform APIs in spike). Fallback encrypted file only if keyring unavailable (flagged).
+- Auth UI (web + Rune): sign-in/register/verify/reset/passkey/OIDC/MFA/step-up/sessions states per docs/12 §10; semantic tokens + all 10 themes (web supports 10; Penpot artifact still has 8 until Notebook expansion); passkeys require secure context (HTTPS or localhost dev); OIDC uses system browser / platform auth session (desktop loopback redirect; mobile Custom Tabs/ASWebAuthenticationSession-style adapter) and exchanges only the one-time `cta_` code via `AuthService.ExchangeAuthCode` — no IdP tokens stored as API credentials.
 
 ### 1.3 Uploads
 
@@ -53,8 +54,8 @@ Auth/session (flows + state machine: docs/12; UI states docs/12 §10):
 
 ### 1.4 Push (post-v1 milestone)
 
-- RegisterPushToken after login/permission granted; server sends push via provider when user has no active realtime presence for a room's event (presence check via Kvrocks presence / `GetPresence` or last-seen heuristic); payload = generic notification + room/message ids (no message content on lockscreen by default; configurable/private).
-- iOS APNs; Android FCM; desktop notifications (Rune: OS notification API — verify availability; fallback in-app). Web push skipped v1.
+- RegisterPushToken after login/permission granted; server sends push via provider when user has no active realtime presence for a room's event (presence check via Centrifugo presence / `GetPresence` or last-seen heuristic); payload = generic notification + room/message ids (no message content on lockscreen by default; configurable/private).
+- APNs on iOS, FCM on Android, OS notification API on desktop — all through Rune platform adapters (verify availability in spike; fallback in-app). Web push skipped v1.
 
 ### 1.5 Forum channels — nested replies
 
@@ -147,7 +148,7 @@ DocState {
 
 Target spec (docs-only; draft `proto/chat/v1/*.proto` does not yet carry the proposed fields/RPCs below). Four asset types stay distinct: Unicode emoji (inline UTF-8 text), stickers (sticker messages), workspace custom emoji (inline `:shortcode:` + reactions), and custom sticker packs (sticker messages). One shared picker serves the composer and every message/forum reaction control.
 
-- **Emoji picker + Unicode emoji.** Shared picker component (same tabs, search, keyboard model, cached state on web/Rune/Swift) opened from the composer's emoji button and from each add-reaction control (message hover actions, forum post/comment action rows). Tabs: `Emoji`, `Stickers`, `Custom emoji`, `Custom stickers` (or equivalent grouped tabs on narrow/mobile sheets); search matches shortcodes, Unicode names, keywords and aliases across tabs. The Unicode tab has standard categories (smileys, people, nature, food, activity, travel, objects, symbols, flags), a skin-tone selector (persisted per user; applied to supported emoji and reflected in recent/frequently used), recent (MRU, capped ~24) and frequently used sections stored locally per user (not synced v1). Unicode emoji insert as UTF-8 text at the cursor in the Markdown composer and are sent inline as ordinary text — never uploaded as custom assets and never converted to shortcodes unless typed. Reactions reuse existing message/forum reaction semantics and RPCs unchanged (toggle + count + `mine`, optimistic chip update reconciled with result/event flow); a reaction key is either a Unicode emoji or a workspace custom emoji id. Desktop picker is a popover anchored to the composer/reaction button; mobile uses a bottom sheet/full-screen panel; focus returns to the composer after insertion; roving-tabindex keyboard navigation, `aria-label`/`aria-pressed` on tabs/chips, and a live region for search results.
+- **Emoji picker + Unicode emoji.** Shared picker component (same tabs, search, keyboard model, cached state shared by web/Rune platform targets) opened from the composer's emoji button and from each add-reaction control (message hover actions, forum post/comment action rows). Tabs: `Emoji`, `Stickers`, `Custom emoji`, `Custom stickers` (or equivalent grouped tabs on narrow/mobile sheets); search matches shortcodes, Unicode names, keywords and aliases across tabs. The Unicode tab has standard categories (smileys, people, nature, food, activity, travel, objects, symbols, flags), a skin-tone selector (persisted per user; applied to supported emoji and reflected in recent/frequently used), recent (MRU, capped ~24) and frequently used sections stored locally per user (not synced v1). Unicode emoji insert as UTF-8 text at the cursor in the Markdown composer and are sent inline as ordinary text — never uploaded as custom assets and never converted to shortcodes unless typed. Reactions reuse existing message/forum reaction semantics and RPCs unchanged (toggle + count + `mine`, optimistic chip update reconciled with result/event flow); a reaction key is either a Unicode emoji or a workspace custom emoji id. Desktop picker is a popover anchored to the composer/reaction button; mobile uses a bottom sheet/full-screen panel; focus returns to the composer after insertion; roving-tabindex keyboard navigation, `aria-label`/`aria-pressed` on tabs/chips, and a live region for search results.
 - **Stickers.** Built-in packs ship with the app/clients; custom packs come from workspace/personal pack management below. The composer's stickers tab shows packs and a compact sticker grid; clicking a sticker sends a sticker message (`Message.kind = MESSAGE_KIND_STICKER`; proposed `sticker_id` + resolved sticker snapshot in `Message`, docs/02) — not a file attachment. Assets: static PNG/WebP or animated GIF/WebP/APNG. Rendering: no bubble chrome (no bubble padding/border/background/tail/time inside the art), sized consistently ~160–200px desktop and 128px mobile (aspect-fit inside the box, transparency preserved, no distortion), alt text/accessibility label (`:shortcode:` or author-provided description), and literal `:shortcode:` text fallback when the asset/pack is missing, deleted, blocked or fails to load. Sticker messages behave like normal messages for replies, reactions, threads, delete, unread/read state, search-result embedding and realtime ordering; sticker content is immutable (no text edit — delete/resend instead); no Markdown or `:emoji:` parsing runs inside a sticker. Animation loops normally; under reduced motion show the static first frame with an explicit play/pause control. Send validates the sticker is visible to the caller and not deleted; failure shows a plain toast and does not leave a pending ghost message.
 - **Custom emoji.** Workspace-scoped uploaded emoji: static PNG/WebP or animated GIF/WebP, square, max 128×128px, ≤256 KiB, strict magic-byte sniffing/re-encode, no SVG/HTML/script. Unique shortcode per workspace: lowercase `:shortcode:` matching `[a-z0-9_]{2,32}`, not a reserved built-in name; displayed as `:shortcode:` in pickers/tooltips. Usable inline in message text, replies, forum posts/comments and documents via the §1.7 `:emoji:` shortcode token, plus message and forum reactions and the shared picker's custom-emoji tab (workspace grid + search). Rendering resolves shortcode → sanitized `<img src=... alt=":shortcode:" draggable="false">` sized to the line height (~1.15–1.35em, never overflowing mobile lines), served only from the asset CDN; never inline SVG/HTML and no script surface. Missing/deleted/unloaded custom emoji fall back to literal `:shortcode:` text (no broken image). Permissions: workspace owner/admin manage (create, rename, disable, delete) any custom emoji; members may create when workspace policy allows; owner/admin (or the creator per policy) can delete. Deletion is soft; existing messages/reactions render cached/retained assets or the literal fallback; moderation supports reporting an emoji and owner/admin hide/delete with an audit entry. Custom emoji are never used as UI icons (the §3 anti-pattern stands). Uploads reuse the presigned upload flow with purpose `CUSTOM_EMOJI` (docs/02, docs/03); clients mirror shortcode/size/dimension checks for instant feedback.
 - **Custom stickers.** Sticker packs are workspace or personal: `name` (1–48 code points), `description` (≤200 bytes), optional `icon` image, `visibility` (`workspace`: all workspace members; `private`: owner-only for personal packs), `scope: workspace | personal`, and ordered stickers. Sticker assets: PNG/WebP/GIF/APNG, static or animated, max 512×512px, ≤2 MiB, animation duration ≤3 s (docs/10 §3.10). Pack management: workspace owner/admin manage workspace packs and their stickers; members create personal packs and may create/edit workspace packs only when workspace policy allows; creator/owner can rename, reorder stickers (drag or move up/down persisted as `position`), change icon/visibility, and soft-delete a sticker or pack; built-in packs are read-only. Deleted stickers/packs disappear from pickers and reject new sends; historical messages render their stored sticker snapshot/retained asset or the literal `:shortcode:` fallback. Moderation: report pack/sticker, owner/admin hide/remove with audit trail, per-workspace/per-user caps (docs/10 §3.10).
@@ -180,8 +181,8 @@ EmojiStickerState {
 ### 2.1 Web — Qwik
 
 - Qwik City: SSR landing/auth pages; `/app/*` workspace rendered client-side (SPA-like with Qwik lazy handlers). Do not SSR chat data/token into HTML.
-- Dependencies: `connect-web` for RPC and server-streaming `Subscribe` via fetch (HTTP/2 or HTTP/3 negotiated by browser); IndexedDB wrapper (`idb`); protobuf generated TS types from shared proto (`buf generate` with connect-es / protobuf-es). No external realtime SDK, no JSON-RPC/WebSocket libraries.
-- Realtime: `RealtimeService.Subscribe` server-streaming call on the same Connect transport with `authorization: Bearer` header; frames decoded with protobuf (`protobuf-es`): `StreamReady` first, then `RoomEvent`/`TypingEvent`/`UserEvent`/`PresenceEvent`/`Heartbeat` (`oneof event`). Client implements reconnect with backoff + heartbeat timeout (45s) and sync-engine catch-up; no replay buffer server-side.
+- Dependencies: `connect-web` for RPC (HTTP/2 or HTTP/3 negotiated by browser); Centrifugo browser client (`centrifuge-js`, binary Protobuf protocol) for realtime; IndexedDB wrapper (`idb`); protobuf generated TS types from shared proto (`buf generate` with connect-es / protobuf-es). No REST/JSON client, no custom WebSocket wrapper.
+- Realtime: Centrifugo connection through proxy; publications carry raw proto-encoded `events.proto` payloads decoded with generated TS types (`RoomEvent`, `TypingEvent`, `UserEvent`, `PresenceEvent`; `StreamReady`/`Heartbeat` logical frames). Client relies on Centrifugo reconnect/heartbeat plus sync-engine catch-up on subscribe/reconnect/foreground; durable history remains core truth.
 - State: one external store per app (signals or Qwik store) holding RoomStates; message list UI virtualized (windowing) to keep DOM small; fine-grained updates per room/item; composer local state isolated to avoid whole-thread updates.
 - Token: IndexedDB + memory; refresh before expiry (parse expires_at returned; schedule timer) and on `unauthenticated` once.
 - PWA: optional later (manifest/service worker for static assets only; no offline-first requirement v1).
@@ -190,31 +191,23 @@ EmojiStickerState {
 - Link safety policy: only `https://` URLs are linkified with normal accent styling. `http://` URLs are marked **unsafe** wherever rendered (messages, forum posts/comments, document pages, Markdown links, previews): visible warning icon + "Not secure" badge/label, warning/danger color instead of accent, scheme kept visible in the label, `target="_blank"` with `rel="noopener noreferrer nofollow"`, and a click-through warning (or at minimum a non-accent warning shell) before navigation. Never render `http://` as a trusted/accent link. Reject and never linkify other schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `mailto:` unless explicitly supported) and URLs containing embedded credentials (`https://user:pass@host`). Markdown links follow the exact same policy; raw HTML/MDX/JSX is never rendered in user content.
 - Docs site pipeline (preview): markdown/proto docs are rendered at build/dev time in Node by `src/lib/docs-plugin.ts` (`virtual:chat-docs`) using `marked` as a devDependency; the SSR module receives page metadata + pre-rendered HTML by slug, while the client module receives only compact metadata/search rows (empty HTML map, no runtime parser or raw markdown). `DocsShell` resolves the page non-reactively for native SSR anchors so rendered HTML is never duplicated in `qwik/state`; dev source changes clear the render cache, invalidate the virtual module, and full-reload. See `docs/11-frontend-architecture.md` §2.
 
-### 2.2 Desktop — Rune (Rust)
+### 2.2 Native — Rune (Rust, desktop + mobile)
 
-- Rune app: window, chat screen, room list, composer, drag-and-drop files onto composer; native menus/tray/shortcuts/updater are NOT free in Rune — treat as work items; spike verifies what exists. If Rune lacks a required shell capability, implement minimal Rust (e.g., notify-rust for notifications, single-instance, self-updater) or fall back to Tauri decision recorded as risk R2.
-- RPC: `tonic` gRPC client with generated Rust code (prost/tonic-build from shared proto). One channel per app process; keepalive; deadline per call.
-- Realtime: `tonic` gRPC client server-streaming `Subscribe` on the same HTTP/2 channel as unary `tonic` calls, protobuf binary; bearer metadata; async runtime (likely tokio/smol per Rune's ecosystem — verify in spike).
+- **One native client for both desktop and mobile**, in `clients/rune` (one repo alongside web/core/proto): shared Rust domain/sync/UI code compiled per platform target, with explicit platform adapters for windowing/input, secret store, notifications/push, file pickers/DnD, browser auth session, and lifecycle. Desktop is the first target; mobile targets/adapters are validated in the Rune spike (S2/R2) — no separate Swift/Skip client.
+- App surface: window, chat screen, room list, composer, drag-and-drop files onto composer; native menus/tray/shortcuts/updater are NOT free in Rune — treat as work items; spike verifies what exists. If Rune lacks a required shell capability, implement minimal Rust (e.g., notify-rust for notifications, single-instance, self-updater) or record fallback decisions as risks (R2).
+- RPC: gRPC/Connect Rust client via `tonic` with generated Rust code (prost/tonic-build from shared proto). One persistent HTTP/2 channel per app process; keepalive; deadline per call.
+- Realtime: Centrifugo client using its binary Protobuf protocol with the same generated `events.proto` payload types; connection through proxy with core-bound session authorization; verify Centrifugo Rust client/binary-protocol support in spike (fallback minimal Rust transport over Centrifugo binary protocol, no JSON). Sync engine handles reconnect/catch-up like web.
 - Local cache: SQLite (rusqlite) in app data dir; same logical schema as web (rooms, messages, last_seq, pending sends, drafts, sessions metadata).
-- Tokens: OS keychain via `keyring` crate.
-- File uploads: HTTP client (reqwest/curl via Rust) PUT to presigned URL, progress on UI thread via channel; DnD paths from Rune drop events.
-- Build/packaging: cargo release; sign/notarize macOS, MSI/NSIS Windows, AppImage/deb Linux; document per OS.
-- Spike checklist before committing (timebox 1 week): IME/emoji/selection in composer on Linux + Windows/macOS; 10k-message virtualized scroll; DnD file drop + row reorder; HTTP/2 tonic unary + server-streaming `Subscribe` connectivity; TLS; accessibility basics; passkey/OIDC loopback path; binary size/RAM vs Tauri baseline; Rune pinned revision.
-
-### 2.3 Mobile — Swift/SwiftUI via Skip Lite
-
-- One SwiftUI codebase; Skip transpiles app + UI modules into Kotlin/Jetpack Compose for Android (native UI output, no Swift runtime); iOS = native SwiftUI.
-- RPC: shared generated Swift protobuf types + gRPC client (`grpc-swift` 2) or `connect-swift` (Connect protocol over HTTP/2 fetch/NSURLSession? verify in spike); one HTTP/2 connection; token in metadata.
-- Realtime: server-streaming `RealtimeService.Subscribe` over the same HTTP/2 gRPC/Connect channel (grpc-swift 2 on iOS). On Android (transpiled), verify server-streaming support under Skip/SkipFoundation; fallback: bridge a minimal Kotlin HTTP/2 streaming client (gRPC/Connect) via Skip bridging — same proto contract, no external realtime SDK; last resort generated Kotlin wrapper for Android only. Spike item S1.
-- Local cache: SQLite via SkipSQLite or SQLDelight; same logical schema; `last_seq` per room; pending sends.
-- Tokens: Keychain via SkipKeychain (Android bridged to Keystore-encrypted storage).
-- Push: APNs on iOS; FCM on Android via Skip-compatible module/bridge (spike item S2). Background: disconnect realtime when backgrounded; reconnect + catch-up on foreground; push notifications for offline messages (server-side).
-- Lifecycle: foreground/background observers via SkipLifecycle/platform APIs; network reachability monitor to trigger reconnect.
-- Skip constraints: check each SwiftUI feature used (List/ScrollViewReader/TextField/multiline, sheets, navigation stack, gestures, keyboard avoidance, safe areas, dynamic type, accessibility labels) against SkipUI support before UI freeze; missing features → simple custom views or bridged Compose on Android (minimal, documented). Keep UI intentionally standard; avoid exotic SwiftUI APIs.
-- Size: measure Skip Lite release AAB per ABI; target low tens of MB download; R8/resource shrink on; avoid unused SDKs.
-- Design conformance: SwiftUI theme built from generated tokens (Color/Dimension/Typography structs); snapshot tests with swift-snapshot-testing on iOS; Compose snapshot tests (Paparazzi/Roborazzi) on generated Android if feasible; visual QA on device.
+- Tokens: OS secret store via platform adapter (`keyring` crate on desktop: macOS Keychain / Windows Credential Manager / Linux Secret Service; mobile Keychain/Keystore adapter — verify in spike).
+- File uploads: HTTP client (reqwest/curl via Rust) PUT to presigned URL, progress on UI thread via channel; DnD paths from Rune drop events (desktop) / platform picker (mobile).
+- Push/lifecycle (mobile + desktop): APNs on iOS, FCM on Android, OS notifications on desktop via platform adapters (verify in spike; fallback in-app). Disconnect realtime when backgrounded; reconnect + catch-up on foreground; push notifications for offline messages after post-v1 server milestone.
+- Build/packaging: cargo release; sign/notarize macOS, MSI/NSIS Windows, AppImage/deb Linux; mobile packaging via platform targets documented per OS after spike. Track release binary/per-target size; target low footprint vs Tauri baseline.
+- Design conformance: Rune theme built from generated tokens (Rust token module), same 10 themes and parity contract as web (`docs/11`); snapshot/parity tests in CI; visual QA per target.
+- Spike checklist before committing (timebox 1 week, merged Rune desktop+mobile scope): IME/emoji/selection in composer on Linux + Windows/macOS; 10k-message virtualized scroll; DnD file drop + row reorder; HTTP/2 tonic unary connectivity; Centrifugo binary Protobuf client connectivity + reconnect; TLS; accessibility basics; passkey/OIDC system-browser/loopback path; macOS/Windows/Linux packaging; mobile target viability (iOS/Android build, secret store, notifications/push, background/foreground, system browser auth, WebAuthn availability); binary size/RAM vs Tauri baseline; Rune pinned revision.
 
 ## 3. Design system (single source of truth)
+
+The design system is shared by `clients/web` and `clients/rune` from one token/spec source in this monorepo; a separate public design-system mirror/export (CC BY 4.0) publishes only tokens/design artifacts/docs, never private app source.
 
 Concrete, opinionated conventions live in `skills/chat-design/SKILL.md` (mirrored to `~/.config/opencode/skills/chat-design/SKILL.md`; read before any visual/UI work). Summary:
 - **Identity & type.** Bold high-contrast product editorial, PC-first chat; no serif/italic clichés or AI-template look. Bricolage Grotesque (600–800, tight tracking) for display, Geist for UI, Geist Mono only for data/shortcuts/status metadata; sentence-case UI copy; mono uppercase only for real metadata, never decorative eyebrows above headings.
@@ -229,7 +222,7 @@ Concrete, opinionated conventions live in `skills/chat-design/SKILL.md` (mirrore
 ### 3.1 Tokens — DTCG 2025.10
 - Repo: `design/tokens.json` in Design Tokens Format Module 2025.10 (`$value`, `$type`, groups, aliases). Semantic tokens only consumed by apps; primitives private.
 - Token groups: `color` (surfaces, text, border, status, bubble mine/other, brand), `typography` (font families, size, line height, weight, letter spacing; composite typography tokens), `dimension` (spacing scale, radius, border widths, fixed sizes: header 56, avatar 40/32/24, touch target 48, icon 24/20), `motion` (duration/easing), `elevation/shadow`.
-- Build: DTCG-aware generator (`Terrazzo` or Style Dictionary configured for DTCG) → `tokens.css` (CSS custom properties) for Qwik, `Tokens.swift` (enum/struct constants) for Swift, `tokens.rs` for Rune, plus optional Compose theme if needed by Skip-generated Android UI (SkipUI maps SwiftUI colors/fonts; ensure values come from tokens).
+- Build: DTCG-aware generator (`Terrazzo` or Style Dictionary configured for DTCG) → `tokens.css` (CSS custom properties) for Qwik web and `tokens.rs` (Rust constants/types) for Rune native desktop + mobile (single native token output). Public design mirror exports the same token sources/artifacts (CC BY 4.0); private app source stays closed.
 - CI check: generated files are committed/verified up to date; no raw hex colors or literal dp/pt/sp in UI source outside token/wrapper layer (grep/lint gate).
 
 ### 3.2 Layout specs — Penpot

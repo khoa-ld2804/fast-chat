@@ -1,16 +1,25 @@
 syntax = "proto3";
 
-// Realtime event payloads + RealtimeService (ConnectRPC server-streaming Subscribe).
-// One persistent HTTP/2 channel per client carries unary RPCs and the Subscribe
-// stream. The core fans out events in-process; there is no external broker.
+// Realtime event payloads (raw proto-encoded bytes) + RealtimeService schema
+// (unary SendTyping/GetPresence RPCs; Subscribe/control messages kept as the shared
+// logical subscription contract).
 //
-// Stream demux (SubscribeResponse.oneof event):
+// Transport: RPCs use ConnectRPC over HTTP/2. Realtime is delivered by Centrifugo
+// (standalone Go server, pinned release; binary Protobuf client protocol, never
+// JSON). Core publishes these proto-encoded event bytes via Centrifugo's gRPC
+// server API after commit (async, best-effort); Centrifugo owns connections,
+// channel subscriptions, heartbeats/reconnect, ephemeral presence and short
+// channel history. Channels: room:<room_id> for RoomEvent/TypingEvent/presence
+// snapshots, user:<user_id> for own-device UserEvent. Clients never publish
+// domain events. No server-streaming Subscribe RPC is served by core.
+//
+// Logical payload demux (SubscribeResponse.oneof event):
 //   RoomEvent       -> ordered, durable room events (carries contiguous room_seq)
-//   TypingEvent     -> ephemeral typing signal (no seq, no replay)
+//   TypingEvent     -> ephemeral typing signal (published after SendTyping; no seq, no replay)
 //   UserEvent       -> own-device sync (read state, session revoked, membership changed)
-//   PresenceEvent   -> coalesced online user set per subscribed room (Kvrocks presence, no replay)
-//   StreamReady     -> first frame: accepted room subscriptions + server time
-//   Heartbeat       -> idle keepalive every 20 s (client dead after 45 s silence)
+//   PresenceEvent   -> coalesced online user set per subscribed room (Centrifugo presence, no replay)
+//   StreamReady     -> logical ready/control frame: accepted room subscriptions + time
+//   Heartbeat       -> logical keepalive schema; transport ping/pong is Centrifugo's (configured at pin)
 package chat.v1;
 
 option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
@@ -113,7 +122,8 @@ message RoomMembershipChanged {
   string room_seq_hint = 3;               // unused v1; reserved
 }
 
-// Coalesced online-user snapshot for a room (derived from Kvrocks presence with TTL).
+// Coalesced online-user snapshot for a room (derived from Centrifugo ephemeral
+// presence; not Kvrocks, no delivery guarantee).
 message PresenceEvent {
   string room_id = 1;
   repeated string user_ids = 2;           // distinct online user ids; sorted ascending
@@ -121,13 +131,17 @@ message PresenceEvent {
 }
 
 // ---------- RealtimeService ----------
-
+// Contract/schema only for realtime subscription; Centrifugo handles delivery.
+// SendTyping and GetPresence are unary ConnectRPC methods on core (SendTyping
+// publishes TypingEvent bytes; GetPresence reads Centrifugo presence for members).
+// Subscription rules: rooms 1..200 distinct, every room must be visible to the
+// user or reject (not_found/room_not_found); max 4 concurrent connections/
+// subscriptions per session; channel authorization is enforced by core (proxy/
+// short-lived credential). No durable replay buffer: after subscription is ready
+// the client runs catch-up (GetHistory / ListForumPosts / GetDocument) per room,
+// then applies live events by room_seq. Subscribe is not served as a core
+// server-streaming RPC.
 service RealtimeService {
-  // Opens one server-streaming subscription. Opaque session token validated at open.
-  // rooms: 1..200 distinct rooms; every room must be visible to the user or the whole
-  // request is rejected (not_found/room_not_found). Each session may hold at most 4
-  // concurrent streams. No replay buffer: after StreamReady the client runs catch-up
-  // (GetHistory / ListForumPosts / GetDocument) per room, then applies live events by room_seq.
   rpc Subscribe(SubscribeRequest) returns (stream SubscribeResponse);
   rpc SendTyping(SendTypingRequest) returns (SendTypingResponse);
   rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse);
@@ -138,22 +152,22 @@ message RoomSubscription {
 }
 
 message SubscribeRequest {
-  repeated RoomSubscription rooms = 1;    // 1..200 distinct; whole request rejected if any room not visible
+  repeated RoomSubscription rooms = 1;    // 1..200 distinct; logical channel subscription intent; unauthorized rooms rejected
 }
 
 message StreamReady {
   string stream_id = 1;
   repeated string room_ids = 2;           // accepted rooms, same order as request
-  int64 server_timestamp_ms = 3;
+  int64 server_timestamp_ms = 3;          // logical ready frame (Centrifugo ack marks real subscription)
 }
 
 message Heartbeat {
-  int64 server_timestamp_ms = 1;
+  int64 server_timestamp_ms = 1;          // logical control frame; transport ping/pong is Centrifugo's
 }
 
 message SubscribeResponse {
   oneof event {
-    StreamReady ready = 1;                // always first frame
+    StreamReady ready = 1;                // logical first frame; transport ack/heartbeat owned by Centrifugo
     RoomEvent room_event = 2;
     TypingEvent typing_event = 3;
     UserEvent user_event = 4;

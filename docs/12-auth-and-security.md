@@ -5,9 +5,12 @@ security/privacy behavior. API surface: `proto/chat/v1/chat.proto` (`AuthService
 `SessionService`); transport/limits: docs/02, docs/10; tests: docs/09; infra: docs/01, docs/03, docs/07.
 
 Locked decisions: **no JWT**, **opaque hashed session tokens** (`ct1_...`), ConnectRPC + protobuf
-over HTTP/2, email/password + passkeys (WebAuthn) + SSO (OIDC) + MFA authenticator app (TOTP) with
-recovery codes and step-up. Postgres/ParadeDB is metadata truth; WAL is message truth; Kvrocks is
-ephemeral/derived cache; Mailpit is dev SMTP.
+over HTTP/2 for RPCs, **Centrifugo** binary Protobuf protocol with raw proto-encoded `events.proto`
+payloads for realtime (connection/channel authz checked by core via proxy mode or short-lived
+Centrifugo credential — not a user session JWT), email/password + passkeys (WebAuthn) + SSO (OIDC) +
+MFA authenticator app (TOTP) with recovery codes and step-up. Postgres/ParadeDB is metadata truth;
+WAL is message truth; Kvrocks is ephemeral/derived cache; Centrifugo state is ephemeral transport
+state; Mailpit is dev SMTP.
 
 ## 1. Threat model
 
@@ -20,7 +23,7 @@ without TLS; curious operator/log reader; abusive authenticated user.
 | Password DB leak | Argon2id (64 MiB, t=3, p=2, 16-byte salt, 32-byte key) + per-user rehash on upgrade; never log passwords; breach HIBP-style check post-v1 (open question) |
 | Credential stuffing / brute force | IP + account + (IP,account) token-bucket limits (docs/10 §3.7), per-account failure backoff, generic `invalid_credentials`, dummy Argon2 verify for unknown emails (timing equalization) |
 | Account enumeration | Register/resend/reset always return empty success; login/OIDC/unlink errors generic; uniform timing; no distinct "unknown email" errors; same response whether email exists |
-| Session token theft | 256-bit random token, only SHA-256 hash stored, bearer over TLS only, redaction in logs, rotation on refresh with 60 s grace, session listing/revoke, revocation ends live streams immediately, never in URLs |
+| Session token theft | 256-bit random token, only SHA-256 hash stored, bearer over TLS only, redaction in logs, rotation on refresh with 60 s grace, session listing/revoke, revocation disconnects live Centrifugo connections immediately, never in URLs |
 | XSS → token theft (web) | Strict CSP, no third-party scripts, plain-text rendering + sanitized Markdown, token in memory + IndexedDB scoped to origin, short refresh cycle; HttpOnly-cookie mode is a documented later option (not v1) |
 | CSRF / login CSRF | API uses `Authorization: Bearer` header, no session cookies; OIDC browser redirect handshake binds server-side state to a short-lived HttpOnly `SameSite=Lax` state cookie (cleared at callback); link intent bound to authenticated session ticket |
 | Phishing of passkeys | WebAuthn is origin-bound; RP ID = production hostname; never ask for codes/passwords on untrusted origins; origin allowlist enforced |
@@ -31,7 +34,7 @@ without TLS; curious operator/log reader; abusive authenticated user.
 | Password reset email interception | 30 min single-use hashed token, no auto-login, revokes all sessions, generic response; reset never bypasses active TOTP |
 | TLS / MITM | HTTPS/WSS only, HSTS, TLS-terminating edge → core on loopback/private network; secure headers |
 | Logs / PII leakage | Redacted structured logs (`authorization`, cookies, tokens, emails, codes, IdP payloads never logged); audit table minimal; IP stored only on session row + truncated in audit, retention-bound |
-| DDoS / abuse | Edge IP limits, per-session/core buckets in Kvrocks, body/stream caps, bounded queues, Argon2 concurrency semaphore (max `GOMAXPROCS` hashes; excess → `resource_exhausted/overloaded`) |
+| DDoS / abuse | Edge IP limits, per-session/core buckets in Kvrocks, body/channel caps, Centrifugo configured connection/queue/history limits, Argon2 concurrency semaphore (max `GOMAXPROCS` hashes; excess → `resource_exhausted/overloaded`) |
 | OAuth/OIDC secret leak | Client secrets only in core env/config; never shipped to clients; state/OIDC payloads in Kvrocks with short TTL |
 
 Out of scope v1: SMS/email OTP MFA, enterprise SAML/SCIM, domain-based SSO enforcement, WebAuthn
@@ -63,13 +66,15 @@ attestation policy, admin break-glass, E2E encryption, account email change (see
 - TTL: 30 days sliding (refresh), absolute cap 90 days from `created_at` → re-login required
   (`session_expired`). Max 10 active sessions/user; 11th login revokes oldest by `last_used_at`.
 - Refresh (`SessionService.RefreshSession`): authenticated call returns new token +
-  `expires_at`; old token stays valid 60 s grace (`superseded_at`) for in-flight calls/stream
+  `expires_at`; old token stays valid 60 s grace (`superseded_at`) for in-flight calls/realtime
   reconnects, then rejected. Both hashes written atomically (new insert/update + old mark). Rotation
   keeps session id, `created_at`, `step_up_at`.
 - Logout revokes current session immediately; `LogoutAll` revokes all sessions of the user. Revoking
-  a session: Postgres update first, then Kvrocks delete + revocation tombstone, then hub broadcasts
-  `UserEvent{SESSION_REVOKED}` to the user (ending that session's streams with
-  `aborted/session_revoked`). `ListSessions`/`RevokeSession` expose device/session management.
+  a session: Postgres update first, then Kvrocks delete + revocation tombstone, then core publishes
+  best-effort `UserEvent{SESSION_REVOKED}` on the user's Centrifugo channel and disconnects that
+  session's Centrifugo connections via the server API (verify exact disconnect call at pin);
+  periodic revalidation catches missed disconnects. `ListSessions`/`RevokeSession` expose
+  device/session management.
 - Auth failures map to `unauthenticated` with `ErrorInfo.reason` ∈ `invalid_token`,
   `session_expired`, `session_revoked`. Clients clear local token only on `invalid_token` /
   `session_revoked`, not on network errors.
@@ -87,17 +92,17 @@ state; loss is always recoverable (Postgres/WAL truth) or acceptable (short-live
 | `chat:sess:user:<user_id>` | set of session ids, TTL = max session expiry | Advisory for listing; Postgres is truth |
 | `chat:rl:<scope>:<id>` | token-bucket counters, TTL = window | Rate limits (§8, docs/10 §3.7); loss resets counters (fail-safe: in-process fallback bucket) |
 | `chat:ceremony:<id>` | ceremony JSON (WebAuthn challenge/type/user/expiry; OIDC state/nonce/verifier/intent/redirect; TOTP enrollment secret ref; MFA challenge hash/attempts; auth code hash), TTL 5–10 min, single-use `DEL` | Never reusable; consumed atomically; device/user-bound |
-| `chat:presence:room:<room_id>` | sorted set/hash `session_id -> last_seen_ms`; member TTL refreshed ≤60 s | Derived; presence expired by timestamp check on read; rebuilt on reconnect |
-| `chat:presence:user:<user_id>` | set of room ids / connection counts with TTL | Multi-device presence; used by push later |
-| `chat:room:hot:<room_id>` | cached recent `last_seq` + ring of last N events (proto bytes) + presence hint; TTL/LRU | Warm-restart/read cache only; core WAL+snapshot truth; eviction safe |
-| `chat:rt:streams:<session_id>` | active stream ids counter/set, TTL 90 s heartbeat-renewed | Good enough for cap/visibility; authoritative registry is in-process hub |
+| `chat:room:hot:<room_id>` | cached recent `last_seq` + ring of last N events (proto bytes); TTL/LRU | Warm-restart/read cache only; core WAL+snapshot truth; eviction safe |
+
+Ephemeral presence and connection/subscription registries are **not** stored in Kvrocks: Centrifugo owns connections, channels, presence and short channel history (memory engine v1); its server API is internal-only (authz proxy/checks call core).
 
 Eviction/persistence: `maxmemory 512mb` (config), policy `volatile-lru` (all keys have TTL);
 `appendonly yes` + `appendfsync everysec` and RDB snapshots for faster warm start, but **no data in
 Kvrocks is truth**. If Kvrocks is down: sessions fall back to Postgres (slower), rate limits use
-in-process token buckets per node, presence is best-effort/empty, ceremonies fail closed
-(`unavailable`), existing streams continue. Health degrades `/readyz` to 503 when Kvrocks is
-unreachable (it is required for auth ceremonies) — see docs/01 §5.
+in-process token buckets per node, ceremonies fail closed (`unavailable`), existing Centrifugo
+connections continue (new channel authorization fails closed unless Postgres membership/session
+checks can serve it). Health degrades `/readyz` to 503 when Kvrocks is unreachable (it is required
+for auth ceremonies) — see docs/01 §5.
 
 ## 3. Email + password
 
@@ -342,7 +347,7 @@ stateDiagram-v2
   Authenticated --> StepUpFresh: StepUp / Passkey(STEP_UP) / re-login
   StepUpFresh --> Authenticated: window expires (5 min)
   Authenticated --> Revoked: Logout / RevokeSession / reset password / LogoutAll
-  Revoked --> Anonymous: token rejected, streams ended
+  Revoked --> Anonymous: token rejected, realtime connections disconnected
 ```
 
 Flows (sequence-level) are in docs/06 §2 (email/passkey/OIDC/TOTP); data tables in docs/03 §2.

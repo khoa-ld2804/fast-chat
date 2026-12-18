@@ -8,7 +8,8 @@
 | room messages/events (incl. forum post/comment/vote records and document update events) | **Message log** (WAL + snapshots per core shard) | authoritative; hot cache is derived |
 | message search index (`search_messages` + `pg_search` BM25 index) | Postgres + ParadeDB (`pg_search`) | derived async projection from committed WAL; rebuildable; eventually consistent |
 | blobs (attachments, emoji/sticker assets) | **RustFS / S3-compatible** object storage | authoritative for bytes; metadata row references object key |
-| session tokens cache, rate limits, presence, hot room state, ceremonies (WebAuthn/OIDC/TOTP/MFA/auth codes) | **Kvrocks** | derived/ephemeral only; TTL-bound; loss recoverable or fail-closed (docs/12 §2.3) |
+| session tokens cache, rate limits, hot room state, ceremonies (WebAuthn/OIDC/TOTP/MFA/auth codes) | **Kvrocks** | derived/ephemeral only; TTL-bound; loss recoverable or fail-closed (docs/12 §2.3) |
+| realtime connections, subscriptions, ephemeral presence, short channel history | **Centrifugo** (memory engine v1) | ephemeral transport state only; never truth; core WAL/log + metadata remain authoritative |
 | dev email outbox | Mailpit (SMTP sink) | dev only; not a store |
 
 No SQLite adapter: dev, tests, and prod all use Postgres + ParadeDB (with `pg_search` + `pgvector` extensions), so SQL/extension behavior is identical across environments (docs/09 §2). WAL stays message truth; ParadeDB is never on the message write path.
@@ -130,7 +131,7 @@ CREATE INDEX search_messages_bm25 ON search_messages USING bm25 (message_id, tex
 - Custom emoji & sticker packs (docs/04 §1.9, docs/02 §4 proposed `EmojiStickerService`): metadata DB is truth; mutations are metadata writes and never append to the room log or consume `room_seq`. Single-workspace v1 uses `workspace_id = 'default'`; the column and `owner_user_id`/`visibility` reserve multi-workspace and personal packs. Built-in packs are seeded client-side (or `is_builtin=true, scope=WORKSPACE` with no owner); workspace packs are owner/admin-managed per policy, personal packs are owner-only. Assets upload through the same presigned `attachments` pipeline with `purpose` 2/3/4 and `room_id` NULL; `CompleteUpload` validates magic bytes/MIME/dimensions/animation/size (docs/10 §3.10) before READY, and an attachment is consumed once by the emoji/sticker/pack row it backs; unused READY/pending rows expire/sweep on the same 24 h timer. Emoji/sticker/pack rows soft-delete via `deleted_at`; the partial unique shortcode index applies to active rows (shortcode reusable after delete). Deleted assets referenced by historical messages/reactions remain readable per retention or render the literal `:shortcode:` fallback; `source_attribution` stores GIF attribution/license attestation. Cache invalidation for clients: `cache_invalidation` rows + optional user event hint; clients also refetch packs/emoji on focus/connect (see docs/02 §8).
 - Message sticker reference: `SendMessage(kind=MESSAGE_KIND_STICKER, sticker_id)` snapshots the sticker (id, shortcode, content_type, asset object key/url, width, height, duration_ms, alt_text) into the `Message` proto/log record; replay/history is self-contained and does not require joining mutable `stickers`/`sticker_packs` rows. Sticker messages share normal message ids, `client_message_id` idempotency, `room_seq` ordering, tombstones, replies/reactions/threads; edit is rejected (`failed_precondition/not_editable`). Pack/sticker visibility and not-deleted checks run before room_seq assignment, like attachment ownership binding.
 - Reads: `MarkRead` updates `read_states` with `GREATEST(last_read_seq, new)`; unread count for ListRooms = `rooms.last_seq - COALESCE(read_state.last_read_seq, 0)`; `rooms.last_seq` updated asynchronously/on commit batch (also derivable from shard hot state; cache).
-- Room membership cache in core: LRU keyed room_id → member set + version; invalidate on membership writes; fallback to DB on miss. Single-node v1 can hold all memberships in memory (bounded by config) with write-through updates. Hub stream authorization uses the same cache (rechecked on version change).
+- Room membership cache in core: LRU keyed room_id → member set + version; invalidate on membership writes; fallback to DB on miss. Single-node v1 can hold all memberships in memory (bounded by config) with write-through updates. Centrifugo channel authorization uses the same cache (rechecked on version change; multipublish/event delivery never bypasses membership).
 - `last_seq` truth lives in message log; `rooms.last_seq` is a denormalized cache updated after commit and rebuilt on startup from log replay before serving.
 
 ## 3. Message log design
@@ -166,7 +167,7 @@ message LogRecord {
 1. Request enters shard queue (bounded; backpressure → `resource_exhausted` if full).
 2. Writer validates idempotency (recent client id map), assigns `room_seq` (in-memory current counter for room), constructs record, assigns `shard_seq`.
 3. Append bytes to current segment buffer (write syscall) and register a commit waiter.
-4. Group commit: flush when batch reaches 256 records OR oldest waiter age ≥ 2 ms (configurable `commit_interval`, `commit_max_batch`), then `fdatasync` segment fd. On success: update in-memory hot state (apply committed records in order), advance committed `shard_seq`, notify waiters (RPC response), enqueue events to in-process hub + search indexer queue. On failure: fsync error → mark shard unhealthy, fail waiters with `internal`/`unavailable` (do not ack), stop accepting writes until recovery/reopen; clients retry idempotently.
+4. Group commit: flush when batch reaches 256 records OR oldest waiter age ≥ 2 ms (configurable `commit_interval`, `commit_max_batch`), then `fdatasync` segment fd. On success: update in-memory hot state (apply committed records in order), advance committed `shard_seq`, notify waiters (RPC response), enqueue proto-encoded events to the async Centrifugo publisher + search indexer queue. On failure: fsync error → mark shard unhealthy, fail waiters with `internal`/`unavailable` (do not ack), stop accepting writes until recovery/reopen; clients retry idempotently.
 5. Waiter/RPC ack is sent only after step 4 success in default **durable** mode.
 
 Durability modes (config, default `durable`):
@@ -195,10 +196,10 @@ Durability modes (config, default `durable`):
 6. Measure replay on startup; snapshot cadence keeps RTO bounded.
 7. Search indexer resumes from its persisted cursor (search_messages projection lag reconciled from WAL); index rebuild command replays WAL if cursor/schema invalid.
 
-### 3.7 Realtime hub state (in-process)
-- `session_id → {streams[]}`, each stream `{session_id, user_id, rooms set, queue chan(SubscribeResponse, 256), created_at, last_heartbeat_at, auth_method, step_up_at}`.
-- Room fan-out index: `room_id → set[stream]`; user fan-out index: `user_id → set[stream]`; membership version cached per room.
-- Hub in-memory only: client reconnect + catch-up rebuilds subscriptions; core restart drops streams (clients reconnect with backoff). Presence in Kvrocks expires by TTL.
+### 3.7 Realtime state (Centrifugo, external process)
+- Connections, channel subscriptions, ping/pong heartbeats, pending client queues, presence sets, and short channel history/recovery live in Centrifugo (memory engine v1, in-memory only; no Redis/broker dependency).
+- Core keeps no subscriber registry/stream queues; it only holds a Centrifugo gRPC server API client and room membership version cache. Channel authorization (connection/subscription proxy or short-lived credential) reuses the same core session/membership truth.
+- Ephemeral only: Centrifugo restart or core restart drops connections; clients reconnect with backoff + core catch-up rebuilds state. Presence expires with Centrifugo TTL/config; durable history is always core WAL/log.
 
 ## 4. Ordering, idempotency, sequencing
 
@@ -207,13 +208,13 @@ Durability modes (config, default `durable`):
 - `client_message_id`: generated by client (UUIDv7); unique per sender+room logically; core dedupe table in RoomState (recent) and in persisted records replay. Duplicate SendMessage returns original Message with same room_seq/id (no new event/publish).
 - `Message.id` generated server-side (UUIDv7). `created_at` server clock at commit; `committed_at_ms` for events. Clock skew across nodes later → single writer per room avoids ordering by clock.
 - Edit conflict semantics: last write wins in room_seq order; client sends `EditMessage`; no version precondition in v1 (optional `expected_room_seq` later).
-- Read states: per-user monotonic; MarkRead with `up_to_seq` clamped to committed `last_seq`; persisted in metadata DB; broadcast as `UserEvent{READ_STATE_UPDATED}` on the user's own streams for multi-device sync.
-- Membership changes are metadata writes, not room_seq events; hub subscription authorization uses the membership cache/version. On change, core sends `UserEvent{ROOM_MEMBERSHIP_CHANGED}` to affected users' streams; clients refresh subscriptions (`Subscribe` again with updated room set or reconnect) and catch up. Hub re-checks membership on delivery when the room's membership version changed.
+- Read states: per-user monotonic; MarkRead with `up_to_seq` clamped to committed `last_seq`; persisted in metadata DB; publish as `UserEvent{READ_STATE_UPDATED}` on the user's own channel for multi-device sync.
+- Membership changes are metadata writes, not room_seq events; Centrifugo channel authorization uses the membership cache/version. On change, core publishes `UserEvent{ROOM_MEMBERSHIP_CHANGED}` to affected users' user channels; clients refresh channel subscriptions (subscribe/unsubscribe or reconnect) and catch up. Authorization re-checks membership when the room's membership version changes.
 - Deleting/editing a message older than hot window: writer loads target state from log/index before append; ensure target exists and sender authorized (lookup from WAL replay index or store; message ownership index).
 - Forum idempotency/ordering: `client_post_id` is unique per author+room and `client_comment_id` per author+post (dedupe in writer hot state + log replay; replay returns original post/comment with original `room_seq`, no new record). Depth (`parent.depth + 1 ≤ 8`), 2,000-comment cap (non-deleted comments per post), deleted-target rejection, and reply-target-in-same-post are validated against writer state before assigning `room_seq`; rejection commits nothing. `SetForumVote` compares the caller's stored vote: unchanged → no-op (no `room_seq`); otherwise delete/insert `forum_votes` row and append `FORUM_VOTE_UPDATED` with recomputed absolute counters. Delete already deleted → return existing tombstone, no record.
 - Preferences concurrency/idempotency: per-user `user_preferences.version` optimistic token (starts at 1; `expected_version=0` means "no row yet"); full replacement, last-writer-wins only when the expected version matches; stale writes conflict with `current_revision` and never merge. Idempotent replay bounded to the most recent accepted write (`last_request_id` + payload hash); old-request replays after newer writes conflict and refetch. No realtime event v1.
 - Document concurrency/ordering: `UpdateDocument` is optimistic concurrency via monotonic `Document.revision` (starts 1, server increments by 1 on save) using `WHERE room_id=$1 AND revision=$2`; stale `base_revision` → `failed_precondition/conflict` (no row change, no log record, client keeps draft and can reload latest). A retry of an already-applied save (`revision == base_revision + 1`, same caller, identical title/body) returns the current document with no new event. Successful save appends `DOCUMENT_UPDATED` and consumes one `room_seq`; document rooms never emit `MESSAGE_*`/`FORUM_*`.
-- Auth ordering: sessions/token hashes updated in Postgres then Kvrocks; revocation writes Postgres `revoked_at`, sets Kvrocks tombstone, broadcasts `UserEvent{SESSION_REVOKED}`, ends stream; single-use tokens/ceremonies consumed atomically (`UPDATE ... WHERE used_at IS NULL` in Postgres or `DEL`/Lua in Kvrocks); TOTP step update is atomic (`UPDATE totp_credentials SET last_used_step=$2 WHERE user_id=$1 AND last_used_step < $2`).
+- Auth ordering: sessions/token hashes updated in Postgres then Kvrocks; revocation writes Postgres `revoked_at`, sets Kvrocks tombstone, publishes `UserEvent{SESSION_REVOKED}` and disconnects that session's Centrifugo connections via server API; single-use tokens/ceremonies consumed atomically (`UPDATE ... WHERE used_at IS NULL` in Postgres or `DEL`/Lua in Kvrocks); TOTP step update is atomic (`UPDATE totp_credentials SET last_used_step=$2 WHERE user_id=$1 AND last_used_step < $2`).
 
 ## 5. Delivery guarantees matrix
 
@@ -221,10 +222,10 @@ Durability modes (config, default `durable`):
 |---|---|
 | Write ack (durable mode) | committed to WAL + fsynced; durable across process crash and power loss (assuming honest disk) |
 | Write ack (fast mode) | accepted to page cache; loss window ≤ fsync interval on power loss |
-| Stream live event | in-process fan-out; at-most-once live attempt; missed events reconciled via room_seq gap detection + GetHistory/ListForum*/GetDocument; catch-up on StreamReady/foreground + periodic visible-room sync |
+| Stream live event | Centrifugo fan-out (memory engine); at-most-once live publish attempt from core; missed events reconciled via room_seq gap detection + GetHistory/ListForum*/GetDocument; catch-up on subscribe/reconnect/foreground + periodic visible-room sync |
 | History read | reads committed log; linearizable with shard writer (reads routed through/consistent snapshot; v1 read from committed hot state / segments behind committed shard_seq) |
-| Typing / presence | ephemeral best-effort; presence derived from Kvrocks TTL; never source of truth |
-| Session revocation | immediate in-memory/Kvrocks (tombstone); existing streams ended via hub + `aborted/session_revoked`; new calls rejected; Postgres `revoked_at` durable; periodic revalidation catches missed notifications ≤60 s |
+| Typing / presence | ephemeral best-effort; presence owned by Centrifugo (connection/channel presence, memory engine); never source of truth; `GetPresence`/`PresenceEvent` snapshot only |
+| Session revocation | immediate in-memory/Kvrocks (tombstone); existing connections disconnected via Centrifugo server API + `UserEvent{SESSION_REVOKED}`; new calls rejected; Postgres `revoked_at` durable; periodic revalidation catches missed notifications ≤60 s |
 | Search index | eventually consistent (sub-second to seconds); rebuildable from WAL; never source of truth |
 | Email (verify/reset/security) | at-least-once send attempt with bounded retry; tokens single-use; verification/reset links idempotent server-side |
 
@@ -238,24 +239,25 @@ Durability modes (config, default `durable`):
 
 | Failure | Behavior |
 |---|---|
-| Core process crash | Restart: verify WAL tail, replay snapshot+WAL; acks only for fsynced records; live streams drop (clients reconnect + catch-up); uncommitted in-flight requests get client timeout/retry (idempotent) |
+| Core process crash | Restart: verify WAL tail, replay snapshot+WAL; acks only for fsynced records; new publishes pause (clients stay connected to Centrifugo but live events gap; reconnect/catch-up converges); uncommitted in-flight requests get client timeout/retry (idempotent) |
 | fsync error / disk full | Shard enters unhealthy; no acks; RPC `internal`/`resource_exhausted`; operator alert; restart/recover; never silently drop committed guarantees |
 | Corrupt WAL frame | Stop at last valid frame; quarantine trailing bytes; log alert; possible loss of only un-acknowledged tail |
-| Hub slow consumer | Per-stream queue full → close that stream with `resource_exhausted/slow_consumer`; writer/other streams unaffected; client reconnects + catch-up converges |
-| Kvrocks down | Auth ceremonies fail closed `unavailable`; session checks fall back to Postgres (slower); rate limits fall back to in-process buckets; presence best-effort empty; hot cache ignored; `/readyz` 503 but established streams and WAL writes continue; Kvrocks restart resumes from AOF/RDB (disposable correctness-wise) |
+| Centrifugo slow consumer | Centrifugo client queue full → closes that connection with `resource_exhausted/slow_consumer` (configure/verify at pin); core writer/other clients unaffected; client reconnects + catch-up converges |
+| Centrifugo down/restart | Realtime live delivery unavailable; core `/readyz` degrades (503) but commits/acks continue (publish async best-effort); clients backoff-reconnect; live events missed → gap detection/catch-up converges |
+| Kvrocks down | Auth ceremonies fail closed `unavailable`; session checks fall back to Postgres (slower); rate limits fall back to in-process buckets; hot cache ignored; `/readyz` 503 but established Centrifugo connections and WAL writes continue (channel auth/presence revalidation falls back to Postgres fail-closed); Kvrocks restart resumes from AOF/RDB (disposable correctness-wise) |
 | Metadata DB (Postgres/ParadeDB) down | WAL writes to already-cached rooms can still commit? Membership/room/read state needs DB → fail `unavailable` (no partial writes); session checks use Kvrocks cache until expiry unless revoke check fails (fail closed for revocations? v1: session validation uses cache, mutations requiring metadata fail `unavailable`); login/refresh unavailable; preferences stay local + pending, sync retries later; search unavailable (not on write path) |
 | Search indexer lag / pg_search failure | Search results stale/unavailable; writes/messages unaffected; cursor resumes; rebuild command available |
 | RustFS/S3 down | Upload init/complete and download URLs fail `unavailable`; text messages/writes unaffected; pending uploads retry |
 | SMTP/Mailpit down | Registration/login still work (email verification required for password accounts; resend queued/retried bounded); reset/verification requests return generic success; alert; no token leakage in logs |
-| Session cache lost (Kvrocks restart) | Reloaded read-through from Postgres; revocation tombstones rebuilt from Postgres on miss; established streams continue and revalidate |
-| Client offline | On return: reopen channel + `Subscribe`, catch-up GetHistory per room; optimistic pending sends retried with same client_message_id |
+| Session cache lost (Kvrocks restart) | Reloaded read-through from Postgres; revocation tombstones rebuilt from Postgres on miss; established Centrifugo connections continue and revalidate |
+| Client offline | On return: reconnect Centrifugo + resubscribe rooms, catch-up GetHistory per room; optimistic pending sends retried with same client_message_id |
 | Duplicate send after timeout | Idempotency map returns original committed message |
-| Process crash between commit and hub publish | Live event missed; clients converge via gap detection/catch-up/periodic sync |
+| Process crash between commit and Centrifugo publish | Live event missed; clients converge via gap detection/catch-up/periodic sync |
 
 ## 8. Multi-node seams (not v1)
 
 - Shards assigned to core nodes (shard ownership map); RPC router forwards to owner (internal gRPC) or clients use consistent hash at edge.
-- Metadata DB becomes shared Postgres + ParadeDB (already shared); sessions/rate limits/presence already in Kvrocks (shared).
-- Hub adapter interface gains cross-node fan-out (internal gRPC stream from shard owner to interested nodes, or Redis-protocol pub/sub); clients keep the same `Subscribe` contract.
+- Metadata DB becomes shared Postgres + ParadeDB (already shared); sessions/rate limits already in Kvrocks (shared).
+- Centrifugo switches from memory engine to its shared Redis-protocol engine for cross-node connections/publish/presence/history; core publishers can run on every node; clients keep the same binary Protobuf protocol and proto event bytes.
 - Log replication per shard (primary + quorum replicas) for HA; RPO/RTO specified later.
 - Until then: single-node deployment; documented downtime for deploy/upgrade.

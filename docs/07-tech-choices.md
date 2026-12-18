@@ -2,10 +2,10 @@
 
 ## Bottom line
 
-- **Realtime is in-process, not an external product.** `RealtimeService.Subscribe` is a ConnectRPC/gRPC server-streaming RPC over HTTP/2; core fan-out hub delivers committed events to streams. No external realtime server, no message broker, no WebSocket gateway (locked direction). A cross-node hub adapter (internal streaming or Redis-protocol) is a later seam.
+- **Realtime is Centrifugo, not a hand-rolled hub.** Standalone Centrifugo OSS (Go, Apache-2.0; pin exact release at M0 — current verified v6.10.6, Dec 14, 2026; memory engine v1 so no extra broker/Redis). Clients use Centrifugo's binary Protobuf client protocol and our raw proto-encoded `events.proto` payload bytes; core publishes via Centrifugo's gRPC server API after commit (async, never blocks ack), and Centrifugo proxy/credential auth validates sessions/room membership with core. No REST/JSON layer, no custom WebSocket streaming stack. Multi-node later swaps Centrifugo to its Redis-protocol engine (same client protocol/payloads).
 - **v1 truth stores:** **Postgres + ParadeDB** (metadata + search index) + **custom WAL/snapshots per core shard** (messages) + **RustFS/S3-compatible blobs**. Postgres handles all transactional metadata; WAL keeps messages off the Postgres hot path.
 - **ParadeDB is in v1** as the Postgres image (`pg_search` BM25; extension requires `pgvector`): metadata tables + async `search_messages` index. Search indexing is **never on the message write path**; it is an async projection from the committed WAL. Search RPC is a later milestone.
-- **Kvrocks is in v1** as the shared TTL cache: session/token cache, rate limits, presence, hot room state, and auth ceremonies. It is **never truth**; loss is tolerated (Postgres/WAL remain authoritative).
+- **Kvrocks is in v1** as the shared TTL cache: session/token cache, rate limits, hot room state, and auth ceremonies. Ephemeral presence is owned by Centrifugo. It is **never truth**; loss is tolerated (Postgres/WAL remain authoritative).
 - **ScyllaDB:** still deferred; drop-in `MessageLog` adapter option for horizontal history scale / multi-node.
 
 ## Component map
@@ -14,8 +14,8 @@
 |---|---|---|
 | Auth, users, credentials, sessions, identities, rooms, memberships, reads, documents, attachments metadata, forum projections, audit, push tokens | **Postgres 18 + ParadeDB** (metadata truth) | same Postgres; read replicas later |
 | Messages / room event log | Core shard writer + WAL segments + fsync group commit + snapshots (message truth) | ScyllaDB adapter or replicated shard log |
-| Session token cache, rate limits, presence, hot room state, auth ceremonies | **Kvrocks** (shared, TTL-bound, derived) | same Kvrocks (already multi-node safe via shared instance/cluster) |
-| Realtime fan-out, typing, presence events | **In-process hub** + `Subscribe` server stream on core | hub adapter for cross-node routing (internal gRPC or Redis-protocol) |
+| Session token cache, rate limits, hot room state, auth ceremonies | **Kvrocks** (shared, TTL-bound, derived) | same Kvrocks (already multi-node safe via shared instance/cluster) |
+| Realtime fan-out, typing, presence, short channel history | **Centrifugo** (standalone Go server; binary Protobuf protocol; raw proto bytes via gRPC server API; memory engine v1) | Centrifugo Redis-protocol engine for multi-node; ephemeral state only, never truth |
 | Blobs | **RustFS** dev / S3-compatible prod | same + CDN |
 | Search (messages) | **ParadeDB `pg_search` BM25** async projection; Postgres FTS fallback not needed | same + vector search (`pgvector` already present) |
 | Dev email | **Mailpit** (SMTP sink) | operator SMTP relay (prod) |
@@ -41,13 +41,12 @@ Redis-protocol KV store on RocksDB (disk-backed, TTL, RESP). Chosen over Redis/V
 v1 role (key namespaces, docs/12 §2.3, docs/03 §3.4):
 - `chat:sess:*` — session cache + revocation tombstones + refresh grace + user session sets (TTL = session expiry).
 - `chat:rl:*` — token buckets for auth + API rate limits (per-IP/per-account/per-session); atomic via small Lua script or `INCR`+TTL.
-- `chat:presence:*` — room/user presence sorted sets with `last_seen_ms` refreshed by Subscribe/heartbeat; expired by timestamp check on read.
-- `chat:room:hot:*` — optional warm cache of recent events/last_seq per room; rebuilt from WAL/snapshot on miss.
+- `chat:room:hot:*` — optional warm cache of recent events/last_seq per room; rebuilt from WAL/snapshot on miss. (Ephemeral presence lives in Centrifugo, not Kvrocks.)
 - `chat:ceremony:*`, `chat:authcode:*` — single-use short-TTL ceremonies: WebAuthn challenges (5 min), OIDC state/nonce/verifier (10 min), TOTP enrollment (10 min), MFA challenges (5 min), one-time auth codes (60 s).
 
 Config/persistence/eviction:
 - `maxmemory 512mb` (configurable), `maxmemory-policy volatile-lru` (all keys TTL-bound; no no-TTL truth keys), `appendonly yes`, `appendfsync everysec`, RDB snapshots for faster warm start, password auth (`requirepass` via `KVROCKS_PASSWORD`), bind internal network only, loopback host port for dev.
-- Loss/restart is safe: sessions reload read-through Postgres (revocation checked via Postgres on cache miss); rate limits fall back to in-process `x/time/rate` buckets; presence best-effort empty; hot cache ignored; ceremonies fail closed `unavailable`. Kvrocks never holds data that cannot be recovered or safely dropped.
+- Loss/restart is safe: sessions reload read-through Postgres (revocation checked via Postgres on cache miss); rate limits fall back to in-process `x/time/rate` buckets; hot cache ignored; ceremonies fail closed `unavailable`; Centrifugo channel authorization falls back to Postgres fail-closed where needed. Kvrocks never holds data that cannot be recovered or safely dropped.
 - Memory sizing: session entry ≈ 300B–1KB JSON; 1M sessions ≈ 0.3–1 GB worst case → `maxmemory` + LRU protects; prune expired sessions in Postgres daily.
 
 ## RustFS / S3-compatible blobs
@@ -88,7 +87,7 @@ When to adopt (MessageLog adapter v2):
   ```
   bucket = room_seq / 10000 or time window (whichever bounds partition size). Also `room_state(room_id PRIMARY KEY, last_seq bigint)` for loaded hot rooms; assign seq by shard owner/leader, not LWT per message. Writes batched by partition; `USING QUORUM`; tombstones for delete deferred (use null/text markers; avoid frequent updates in wide partitions? edits are point updates fine).
 - Use Scylla's own commit log/replication for durability; core acks after DB write; drop custom WAL when adapter is active (hot cache still in memory).
-- Not for: sessions, rooms metadata, auth ceremonies, presence, search (full-text is limited vs ParadeDB), realtime fan-out (in-process hub).
+- Not for: sessions, rooms metadata, auth ceremonies, search (full-text is limited vs ParadeDB), realtime fan-out (Centrifugo owns delivery).
 
 ## Go dependency policy (lean, proven libs — no hand-rolling risky code, no bloat)
 
@@ -101,7 +100,8 @@ Rule: don't implement security-critical or protocol-complex code yourself; use t
 | Password hashing | `golang.org/x/crypto/argon2` (Argon2id, PHC encode ~30 lines) | standard, vetted KDF in x/crypto; parameters in docs/12 | bcrypt (64-byte cap, older), custom KDF |
 | Passkeys / WebAuthn | `github.com/go-webauthn/webauthn` (pin latest stable at M0) | complete server ceremonies + verification, actively maintained | hand-rolled attestation/assertion parsing, passwordless frameworks |
 | TOTP (RFC 6238/4226) | `github.com/pquerna/otp/totp` (pin latest stable at M0) | focused HOTP/TOTP/otpauth URI library, widely used | hand-rolled HMAC/TOTP, full 2FA frameworks |
-| RPC | `connectrpc.com/connect` v1.21.1 + `google.golang.org/protobuf` | Connect + gRPC + gRPC-Web + server streaming from one handler; ConnectRPC codegen (`buf`) | grpc-go alone (browser needs proxy), twirp, go-kit |
+| RPC | `connectrpc.com/connect` v1.21.1 + `google.golang.org/protobuf` | Connect + gRPC + gRPC-Web from one handler; ConnectRPC codegen (`buf`) | grpc-go alone (browser needs proxy), twirp, go-kit |
+| Realtime server API client | Centrifugo gRPC server API proto client generated with `buf` from the pinned Centrifugo release; Centrifugo binary itself | typed publish/disconnect/presence calls over gRPC; no hand-rolled protocol; re-check proto/API at release pin | HTTP JSON server API (avoid JSON layer), custom WebSocket hub |
 | Postgres | `github.com/jackc/pgx/v5` v5.13.0 (+ `pgxpool`) | fastest mature Go PG driver; no ORM; explicit SQL; ParadeDB is wire-compatible Postgres | GORM, ent, sqlboiler |
 | Kvrocks client | `github.com/redis/go-redis/v9` (pin latest stable at M0) | Kvrocks speaks RESP; mature client, pooling, Lua scripts for atomic buckets | custom RESP client, KV frameworks |
 | Migrations | embedded SQL files + tiny migrate runner or `golang-migrate` CLI | no runtime dep bloat; tested forward/rollback | heavy migration frameworks |
@@ -120,4 +120,4 @@ Crypto/OAuth/TLS/protocol: never hand-roll; stdlib or the libs above. Business l
 - **Postgres as message store (v1 simple path):** acceptable for tiny scale, but write amplification + index bloat + history scans make it a poor fit for p99 goals and custom WAL learning; keep Postgres out of message hot path.
 - **Scylla + ParadeDB combined:** at scale, Scylla = message history truth, ParadeDB = async search projection from WAL indexer; do not query Scylla for search.
 - **SQLite dev adapter:** dropped; dev/tests use the same Postgres+ParadeDB image to avoid dialect drift (docs/09 §2).
-- **External realtime server / WebSocket gateway:** dropped; `Subscribe` server-streaming + in-process hub keeps one HTTP/2 transport, one auth model (opaque bearer), no extra proxy/config surface.
+- **Hand-rolled realtime hub / server-streaming `Subscribe`:** dropped in favor of Centrifugo (locked direction); avoids owning connection state, reconnects, heartbeats, presence, queue backpressure and multi-node fan-out. Cost accepted: one extra Go service (memory engine single binary), binary Protobuf protocol config, and proxy/authz surface. **Centrifugo JSON protocol / REST JSON server API:** rejected — binary Protobuf protocol + raw proto event bytes + gRPC server API keep one schema and no JSON drift. Centrifugo's Redis-protocol engine is deferred until multi-node (v1 memory engine only).

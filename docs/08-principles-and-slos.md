@@ -23,12 +23,12 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 - Auth truth = Postgres credential/session rows; Kvrocks loss is tolerated (reload sessions, fallback limits, fail-closed ceremonies); email verification/reset tokens single-use and hashed.
 - Single-node v1 is an availability risk: mitigate with automated restart, on-disk fsync discipline, tested restore, fast RTO. Multi-node/replication is the next reliability milestone after core correctness — not a "later maybe".
 - RTO/RPO targets: crash — RPO 0 for acked, RTO ≤ 30s replay; restore from backup — RPO ≤ 5m (WAL archive), RTO ≤ 1h (verify actual numbers).
-- Multi-node plan: commit log replication (quorum) + hub adapter for cross-node stream routing (internal gRPC or Redis-protocol) or stateless gateway; revisit before claiming 99.9%.
+- Multi-node plan: commit log replication (quorum) + Centrifugo shared Redis-protocol engine for cross-node realtime fan-out/presence/history (same binary Protobuf protocol + proto event bytes); revisit before claiming 99.9%.
 
 ### 2.2 Client reliability
 - Idempotent retries for all writes; pending sends persisted locally, retried on reconnect in order.
 - Every network transition handled: offline, online_no_realtime, reconnecting, degraded — visible subtly, never modal-blocking.
-- Catch-up triggers: StreamReady, reconnect, foreground, visibility, gap, periodic visible-room sync.
+- Catch-up triggers: Centrifugo channel subscribed/ready (logical `StreamReady`), reconnect, foreground, visibility, gap, periodic visible-room sync.
 - Never trust local clock/order; `room_seq` is the only order.
 - Logout/session revoked: wipe local caches + in-flight state; clear message store.
 - Offline read: cached rooms/messages readable; composer disabled or queued (bounded), clearly communicated.
@@ -41,7 +41,7 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 | Write availability (SendMessage non-error) | ≥ 99.5% monthly (aim 99.9% after HA) | server error counters |
 | Durable ack latency | p50 ≤ 1ms, p99 ≤ 10ms (local NVMe) | histograms per commit batch |
 | Server receive → stream send | p99 ≤ 5ms | event timestamps |
-| Stream open (Subscribe → StreamReady) | p95 ≤ 300ms, p99 ≤ 1s | server timings |
+| Realtime subscribe ready (connect + channel authorized + subscribed) | p95 ≤ 300ms, p99 ≤ 1s | Centrifugo + core authz timings |
 | Session lookup | p99 ≤ 1ms (Kvrocks hit), ≤5ms (Postgres fallback) | histograms |
 | Auth credential verify (Argon2id) | p95 ≤ 400ms under concurrency cap; excess `resource_exhausted/overloaded` retryable | histograms + counter |
 | Message convergence online | p99 ≤ 1s | synthetic delivery probe |
@@ -50,8 +50,8 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 | Invalid/failed requests | < 0.1% unexpected 5xx | metrics + logs |
 | Client crash-free sessions | ≥ 99.8% | crash reporting (opt-in, no content) |
 
-- Alert on: fsync failures, replay anomalies, WAL lag, hub slow-consumer/stream error spikes, search indexer lag, auth failure/rate-limit spikes, email send failures, Kvrocks/Postgres/RustFS health, RPC error budget burn, disk >80%, backup failures, restore verification failures.
-- Structured logs with request id; no tokens/message text; metrics per RPC/stream; traces optional later.
+- Alert on: fsync failures, replay anomalies, WAL lag, Centrifugo slow-consumer/disconnect/error spikes + publish failures, search indexer lag, auth failure/rate-limit spikes, email send failures, Kvrocks/Postgres/RustFS/Centrifugo health, RPC error budget burn, disk >80%, backup failures, restore verification failures.
+- Structured logs with request id; no tokens/message text; metrics per RPC/realtime connection + publish; traces optional later.
 - Status page + known-issues; incident postmortems stored in repo docs/incidents.
 
 ### 2.4 Change safety
@@ -66,12 +66,12 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 
 Not just "meets SLO" — measure where each core breaks and whether it fails safely.
 
-- **Load ladder:** step throughput up (e.g., 1k → 5k → 10k → 20k msg/s and 1k → 10k → 50k concurrent `Subscribe` streams) until saturation/error rate exceeds threshold. Report the knee: throughput at p99 ≤ 10ms, max sustainable rate, error mode at overload (`resource_exhausted`, no data loss, no unbounded memory).
+- **Load ladder:** step throughput up (e.g., 1k → 5k → 10k → 20k msg/s and 1k → 10k → 50k concurrent Centrifugo connections/subscriptions) until saturation/error rate exceeds threshold. Report the knee: throughput at p99 ≤ 10ms, max sustainable rate, error mode at overload (`resource_exhausted`, no data loss, no unbounded memory).
 - **Fair comparison harness:** identical hardware, identical protobuf contract, identical test scenarios (single hot room, 10k rooms, 100k-message history, 1k/10k subscribers, reconnect storm, mixed edit/delete/typing). Same load generator, same metrics. Run Go and Zig through the same suite; publish raw histograms, CPU, RSS, GC/runtime pauses, fsync batching stats.
 - **Percentiles & tail:** p50/p95/p99/p99.9, success rate, retransmits; measure under CPU-constrained and disk-constrained runs (cgroup limits) to expose scheduler/GC/allocator behavior.
 - **Correctness under load:** after each load run, verify every acked message exists exactly once, room_seq contiguous per room, all subscribers converged (hash of state), no WAL corruption; abort on any mismatch.
-- **Soak & chaos:** 24h soak at 50–70% load with periodic random kill -9, fsync stalls, slow subscribers, Kvrocks/Postgres restarts, disk near full; verify recovery and memory flatness.
-- **Client limit tests:** native apps: 100k-message room scroll frame times, 10k-room list, 1k unread, 100 msg/s flood INP, low-memory device, cold start, battery over 1h active; web same via throttled CPU/network. Native expected to win startup/scroll/memory; web budget enforced separately.
+- **Soak & chaos:** 24h soak at 50–70% load with periodic random kill -9, fsync stalls, slow subscribers, Kvrocks/Postgres/Centrifugo restarts, disk near full; verify recovery and memory flatness.
+- **Client limit tests:** Rune native (desktop + mobile targets): 100k-message room scroll frame times, 10k-room list, 1k unread, 100 msg/s flood INP, low-memory device, cold start, battery over 1h active; web same via throttled CPU/network. Native expected to win startup/scroll/memory; web budget enforced separately.
 - **Artifacts:** every run saved under `bench/<date>/` (config, hardware, raw results, charts); regressions block merge when perf budgets break.
 
 ## 3. Snappy regardless of data — performance budgets
@@ -104,14 +104,14 @@ Rules: virtualized lists everywhere; no per-message component closures for whole
 
 ## 5. Lightweight
 
-- Clients: no analytics SDKs beyond opt-in crash/telemetry; no embedded webviews on mobile; images compressed; bundle budgets enforced in CI (size-limit for web; per-ABI AAB size tracked; Rune release binary tracked).
-- Server: bounded caches with explicit caps; one core process + Postgres/ParadeDB + Kvrocks + RustFS/S3 (Mailpit dev only); shared cache in Kvrocks is TTL-bound and non-truth; no Scylla/Redis/further infra unless a measured need.
-- Memory budgets explicit: session LRU cap, per-shard room state cap, per-stream queue cap (256 events × max 4 streams/session), ceremony TTLs; eviction safe because truth is on Postgres/WAL; Kvrocks `maxmemory` + volatile-lru.
+- Clients: no analytics SDKs beyond opt-in crash/telemetry; no embedded webviews on mobile; images compressed; bundle budgets enforced in CI (size-limit for web; Rune release binary per desktop OS + mobile target package size tracked).
+- Server: bounded caches with explicit caps; one core process + Centrifugo (memory engine v1) + Postgres/ParadeDB + Kvrocks + RustFS/S3 (Mailpit dev only); shared cache in Kvrocks is TTL-bound and non-truth; no Scylla/Redis/further infra unless a measured need.
+- Memory budgets explicit: session LRU cap, per-shard room state cap, Centrifugo connection/channel queue + history/presence caps configured at pin (max 4 connections/subscriptions per session), ceremony TTLs; eviction safe because truth is on Postgres/WAL; Kvrocks `maxmemory` + volatile-lru.
 
 ## 6. Trust-affecting edge cases to design now (not later)
 
 - What happens when server is down: queued pending sends, clear offline bar, auto-retry, no duplicates.
-- What happens on session expiry/revocation: silent refresh, else re-login with draft preserved locally; revoked sessions end live streams immediately (`aborted/session_revoked`).
+- What happens on session expiry/revocation: silent refresh, else re-login with draft preserved locally; revoked sessions disconnect live Centrifugo connections immediately (+ best-effort `UserEvent{SESSION_REVOKED}`).
 - Auth edge states: passkey unsupported context (non-HTTPS/non-localhost), lost authenticator → recovery codes/password reset/OIDC, OIDC provider down → retry only that button, unverified email → resend with cooldown, email enumeration impossible (always-generic copy).
 - Editing/deleting: tombstone visible honestly ("message deleted"), edit shows "(edited)"; no hidden rewrites.
 - Membership removal: channel disappears + local data purge policy documented.

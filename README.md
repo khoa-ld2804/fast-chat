@@ -2,7 +2,7 @@
 
 Working/showcase title for this technical design and preview (demo/portfolio only; not a trademark or business). The public design system remains **Chat Design System**.
 
-Status: design draft + Qwik preview app in `clients/web`. Review open questions in `docs/05-delivery-plan.md` before production implementation.
+Status: design draft + Qwik preview app in `clients/web`. One private monorepo `fast-chat` (showcase at GitHub `khoa-ld2804/fast-chat`): `clients/web` (Qwik), `clients/rune` (Rune native desktop + mobile from one Rust codebase, platform targets/adapters), `server/` (Go core; Zig later), `proto/`, `docs/`, `design/`/tooling. No split for now (shared proto/types/tokens, atomic cross-layer changes, simple CI); split later only when team/CI/permissions require. The public design system stays a separate public mirror/export (CC BY 4.0) — private app source stays closed. See `docs/11-frontend-architecture.md` §0. Review open questions in `docs/05-delivery-plan.md` before production implementation.
 
 **Source of truth:** docs in `docs/` + `proto/` are the single source of truth for requirements, contracts, and design specs. Update them before Penpot, the design lab, or client/server code.
 
@@ -11,31 +11,30 @@ Status: design draft + Qwik preview app in `clients/web`. Review open questions 
 | Layer | Choice |
 |---|---|
 | Auth | Email/password (Argon2id) + passkeys (WebAuthn) + SSO OIDC (PKCE, system browser) + TOTP MFA with recovery codes and step-up; opaque hashed session tokens only, no JWT (`docs/12`). |
-| Writes / API | ConnectRPC (gRPC + Connect + gRPC-Web) with protobuf binary straight to core. One persistent HTTP/2 channel per client after login. |
-| Realtime events | In-process hub fan-out over `RealtimeService.Subscribe` (ConnectRPC server-streaming on the same HTTP/2 channel): room events, presence (Kvrocks), typing, user events, heartbeat. No external broker, no client publish. |
+| Writes / API | ConnectRPC (gRPC + Connect + gRPC-Web) with protobuf binary straight to core over one persistent HTTP/2 channel per client. No REST/JSON API layer. |
+| Realtime events | **Centrifugo** (Go, Apache-2.0; pinned release, memory engine v1) with binary Protobuf client protocol and raw proto-encoded `events.proto` payloads: room events, typing, presence, own-device user events; core publishes via Centrifugo gRPC server API after commit (async). Centrifugo owns subscriptions, heartbeats/reconnect, presence and short channel history; no client publish, no JSON protocol, no message broker in v1. |
 | Core (stable) | Go 1.27.x |
 | Core (extreme) | Zig 0.17.x, same protobuf contract |
-| Web client | Qwik (Qwik City; connect-web, including server-streaming Subscribe) |
-| Desktop client | Rune (Rust, GPU UI, pre-release) — needs spike |
-| Mobile client | Swift/SwiftUI, one codebase iOS + Android via Skip Lite (transpiled to Compose) |
+| Web client | Qwik (Qwik City; `connect-web` for RPC + Centrifugo browser client binary Protobuf for realtime) |
+| Native client | Rune (Rust, GPU UI, pre-release) for **both desktop and mobile** from one codebase (`clients/rune`), platform targets/adapters — needs spike |
 | Blobs | HTTPS presigned upload to RustFS/S3-compatible storage; downloads via CDN |
-| Data | Postgres + ParadeDB (metadata truth + `pg_search` BM25 async index), custom WAL/group-commit + snapshots (message truth), Kvrocks (sessions/rate limits/presence/ceremonies cache), RustFS/S3 (blobs); Mailpit dev SMTP |
-| Local stack | Podman Compose: proxy, core, postgres/ParadeDB, kvrocks, rustfs, mailpit |
+| Data | Postgres + ParadeDB (metadata truth + `pg_search` BM25 async index), custom WAL/group-commit + snapshots (message truth), Kvrocks (sessions/rate limits/ceremonies cache; hot room state), RustFS/S3 (blobs); Mailpit dev SMTP |
+| Local stack | Podman Compose: proxy, core, centrifugo, postgres/ParadeDB, kvrocks, rustfs, mailpit |
 | Design | DTCG 2025.10 tokens + Penpot flex/grid specs + snapshot tests |
 
 ## Reading order
 
 1. `docs/01-architecture.md` — system parts, flows, adapters, deployment, budgets.
-2. `docs/02-api-and-realtime.md` — auth endpoints, RPCs, errors, ConnectRPC `Subscribe` stream, events, sync algorithm.
+2. `docs/02-api-and-realtime.md` — auth endpoints, RPCs, errors, Centrifugo binary Protobuf realtime, events, sync algorithm.
 3. `docs/03-data-and-durability.md` — data model, WAL/group commit, ordering, idempotency, recovery, sizing.
 4. `docs/04-clients-and-design.md` — shared client state machine, per-platform notes, local cache, design system enforcement, and the implemented preview app (`clients/web`).
 5. `docs/05-delivery-plan.md` — milestones, verification plan, risks, open questions, repo layout.
-6. `docs/06-diagrams.md` — Mermaid + ASCII diagrams: architecture, auth flows (password/passkey/OIDC/step-up), Subscribe stream, write pipeline, group commit, recovery, storage, client state machine, deployment, ER.
-7. `docs/07-tech-choices.md` — ParadeDB (metadata + BM25), Kvrocks (cache), WAL, RustFS, Mailpit, Scylla (deferred), Go dependency policy.
+6. `docs/06-diagrams.md` — Mermaid + ASCII diagrams: architecture, auth flows (password/passkey/OIDC/step-up), Centrifugo realtime stream, write pipeline, group commit, recovery, storage, client state machine, deployment, ER.
+7. `docs/07-tech-choices.md` — Centrifugo realtime, ParadeDB (metadata + BM25), Kvrocks (cache), WAL, RustFS, Mailpit, Scylla (deferred), Go dependency policy.
 8. `docs/08-principles-and-slos.md` — quality contract: trust, reliability SLOs, performance budgets, polish rules, lightweight rules.
 9. `docs/09-testing-strategy.md` — test layers, fakes policy, frozen fixture DB template clones, CI cost controls.
 10. `docs/10-limits-and-errors.md` — declared data/auth/realtime limits, validation order, boundary rules, error taxonomy, client retry matrix.
-11. `docs/11-frontend-architecture.md` — frontend module boundaries (pure core → Qwik adapters → pure views), Rune/native parity contract, docs build-time pipeline, preview compile-out, efficiency rules, verification.
+11. `docs/11-frontend-architecture.md` — monorepo layout/split policy, frontend module boundaries (pure core → Qwik adapters → pure views), Rune/native parity contract (desktop + mobile), docs build-time pipeline, preview compile-out, efficiency rules, verification.
 12. `docs/12-auth-and-security.md` — auth, sessions, MFA, SSO, passkeys, and security/privacy threat model.
 13. `proto/chat/v1/chat.proto`, `proto/chat/v1/events.proto` — draft contract.
 

@@ -1,8 +1,11 @@
 syntax = "proto3";
 
 // Public client API contract (ConnectRPC: Connect, gRPC, gRPC-Web from one handler).
-// Realtime streaming (RealtimeService.Subscribe) and event payloads live in
-// chat/v1/events.proto; auth design details live in docs/12-auth-and-security.md.
+// Core serves unary RPCs over HTTP/2 (the Subscribe rpc definition in events.proto
+// is schema-only; Centrifugo handles realtime). Realtime event payloads (raw proto
+// bytes) and RealtimeService schema/unary helpers live in chat/v1/events.proto;
+// realtime delivery is Centrifugo's binary Protobuf protocol (core publishes via
+// gRPC server API; no REST/JSON layer). Auth design details live in docs/12-auth-and-security.md.
 package chat.v1;
 
 option go_package = "example.com/chat/gen/go/chat/v1;chatv1";
@@ -840,8 +843,9 @@ message CompleteUploadRequest {
   string attachment_id = 1;
 }
 
-// RealtimeService (Subscribe server-streaming, SendTyping, GetPresence) lives in
-// chat/v1/events.proto because its stream frames carry RoomEvent/UserEvent payloads.
+// RealtimeService schema (unary SendTyping/GetPresence; logical Subscribe/control
+// messages) and event payloads live in chat/v1/events.proto; realtime transport is
+// Centrifugo using the same proto payloads.
 
 // ---------- PushService (post-v1 client milestone) ----------
 
