@@ -669,8 +669,11 @@ html[data-timestamps="off"] .msg-group-time {
 /* accent highlight on the hovered segment and its parent's connectors. */
 /* ------------------------------------------------------------------ */
 .forum-trunk-line {
-  color: var(--border-strong);
-  transition: color 150ms ease;
+  transform: translateX(-0.5px);
+  color: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  transition:
+    color 150ms ease,
+    stroke-width 120ms ease;
 }
 
 .forum-trunk-stem:hover .forum-trunk-line,
@@ -679,4 +682,5 @@ html[data-timestamps="off"] .msg-group-time {
 .forum-comment:has(> .forum-branch > .forum-hidden-count:hover) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line,
 .forum-comment:has(> .forum-branch > .forum-hidden-count:focus-visible) > .forum-comment-row > .forum-trunk-stem .forum-trunk-line {
   color: var(--accent-border);
+  stroke-width: 1.5;
 }

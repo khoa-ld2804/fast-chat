@@ -536,7 +536,7 @@ const CommentNode = component$<{
                     class="forum-trunk-line pointer-events-none absolute top-0 left-[11.5px] h-full w-px overflow-visible"
                   >
                     <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
-                    <path d="M0.5 4.5 Q0.5 12 8 12 H15" />
+                    <path d="M0.5 4.5 Q0.5 12 8 12 H15.5" />
                   </svg>
                 </button>
                 <CommentNode
