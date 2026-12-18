@@ -8,6 +8,7 @@ import { LabSection, Specimen } from "./LabShell";
 
 type Vote = -1 | 0 | 1;
 type SortMode = "top" | "new";
+type TrunkHover = { raf: number; y: number; active: boolean };
 
 interface ForumReaction {
   emoji: string;
@@ -455,8 +456,8 @@ const CommentNode = component$<{
   const rootRef = useSignal<HTMLDivElement>();
   const branchRef = useSignal<HTMLDivElement>();
   const lastReplyRef = useSignal<HTMLDivElement>();
+  const controlRef = useSignal<HTMLButtonElement>();
   const hovering = useSignal(false);
-  const hoverY = useSignal(0);
 
   const submitReply = $(() => {
     const text = replyText.value.trim();
@@ -487,47 +488,97 @@ const CommentNode = component$<{
   const toggleLabel = `${collapsed.value ? "Expand" : "Collapse"} replies to ${props.comment.author}`;
 
   const toggleCollapse = $(() => {
-    collapsed.value = !collapsed.value;
+    const next = !collapsed.value;
+    collapsed.value = next;
     hovering.value = false;
-    props.onEvent$?.(collapsed.value ? "branch collapsed" : "branch expanded");
+    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
+    const state = root?.__forumTrunk;
+    if (state) {
+      state.active = false;
+      if (state.raf) {
+        cancelAnimationFrame(state.raf);
+        state.raf = 0;
+      }
+    }
+    const control = controlRef.value;
+    if (control) control.style.top = next ? "12px" : "0px";
+    props.onEvent$?.(next ? "branch collapsed" : "branch expanded");
   });
 
+  // Follow the pointer without touching reactive state per move: rAF coalesces
+  // writes straight to the control's `top`, while `hovering` only flips at the
+  // trunk boundary (paint/color sync).
   const trackTrunkHover = $((event: PointerEvent) => {
-    const root = rootRef.value;
+    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
+    if (!root) return;
+    const state = (root.__forumTrunk ??= { raf: 0, y: 0, active: false });
+    const stop = () => {
+      state.active = false;
+      if (state.raf) {
+        cancelAnimationFrame(state.raf);
+        state.raf = 0;
+      }
+      if (hovering.value) hovering.value = false;
+      const control = controlRef.value;
+      if (control && !collapsed.value) control.style.top = "0px";
+    };
     const branch = branchRef.value;
     const lastReply = lastReplyRef.value;
-    if (!root || !branch || !lastReply || collapsed.value) {
-      hovering.value = false;
-      return;
-    }
     if (
+      !branch ||
+      !lastReply ||
+      collapsed.value ||
       typeof window === "undefined" ||
       !window
         .matchMedia("(hover: hover) and (pointer: fine) and (min-width: 768px)")
         .matches
     ) {
+      stop();
       return;
     }
     const rootRect = root.getBoundingClientRect();
+    const rawX = event.clientX - rootRect.left;
+    if (rawX < -6 || rawX > 28) {
+      stop();
+      return;
+    }
     const branchRect = branch.getBoundingClientRect();
     const startY = rootRect.top + 23 - branchRect.top;
     const endY = lastReply.getBoundingClientRect().top - branchRect.top + 12;
-    const rawX = event.clientX - rootRect.left;
     const rawY = event.clientY - branchRect.top;
-    if (rawX < -6 || rawX > 28 || rawY < startY || rawY > endY) {
-      hovering.value = false;
+    if (rawY < startY || rawY > endY) {
+      stop();
       return;
     }
     const minY = startY + 12;
-    hovering.value = true;
-    hoverY.value = Math.min(Math.max(minY, endY), Math.max(minY, rawY));
+    state.y = Math.min(Math.max(minY, endY), Math.max(minY, rawY));
+    state.active = true;
+    if (!hovering.value) hovering.value = true;
+    if (!state.raf) {
+      state.raf = requestAnimationFrame(() => {
+        state.raf = 0;
+        const control = controlRef.value;
+        if (control && state.active && !collapsed.value) {
+          control.style.top = `${state.y}px`;
+        }
+      });
+    }
   });
 
-  const controlTop = collapsed.value
-    ? 12
-    : hovering.value
-      ? hoverY.value
-      : 0;
+  const stopTrunkHover = $(() => {
+    const root = rootRef.value as (HTMLDivElement & { __forumTrunk?: TrunkHover }) | undefined;
+    const state = root?.__forumTrunk;
+    if (state) {
+      state.active = false;
+      if (state.raf) {
+        cancelAnimationFrame(state.raf);
+        state.raf = 0;
+      }
+    }
+    if (hovering.value) hovering.value = false;
+    const control = controlRef.value;
+    if (control && !collapsed.value) control.style.top = "0px";
+  });
 
   const branch = hasReplies ? (
     indentsChildren ? (
@@ -540,6 +591,7 @@ const CommentNode = component$<{
         )}
       >
         <button
+          ref={controlRef}
           type="button"
           data-forum-trunk-control="true"
           data-visible={hovering.value || collapsed.value ? "true" : "false"}
@@ -549,9 +601,8 @@ const CommentNode = component$<{
           aria-label={toggleLabel}
           title={collapsed.value ? "Expand replies" : "Collapse replies"}
           onClick$={toggleCollapse}
-          style={{ top: `${controlTop}px` }}
           class={cx(
-            "forum-trunk-control group absolute left-[0.5px] z-20 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full",
+            "forum-trunk-control group absolute top-0 left-[0.5px] z-20 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full",
             focusRing,
           )}
         >
@@ -661,9 +712,7 @@ const CommentNode = component$<{
       <div
         ref={rootRef}
         onPointerMove$={trackTrunkHover}
-        onPointerLeave$={() => {
-          hovering.value = false;
-        }}
+        onPointerLeave$={stopTrunkHover}
         data-comment-id={props.comment.id}
         class="relative min-w-0 max-w-full"
       >
@@ -711,9 +760,7 @@ const CommentNode = component$<{
     <div
       ref={rootRef}
       onPointerMove$={trackTrunkHover}
-      onPointerLeave$={() => {
-        hovering.value = false;
-      }}
+      onPointerLeave$={stopTrunkHover}
       data-comment-id={props.comment.id}
       class="relative min-w-0 max-w-full"
     >
