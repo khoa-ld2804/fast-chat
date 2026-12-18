@@ -150,34 +150,31 @@ const ROOTS: ForumComment[] = [
 const TOTAL_COMMENTS = 9;
 const MAX_VISUAL_DEPTH = 3;
 
-const TRUNK_LINE =
-  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 group-hover:text-[var(--accent-border)] group-hover:[stroke-width:1.5px] group-focus-visible:text-[var(--accent-border)] group-focus-visible:[stroke-width:1.5px]";
-const TRUNK_LINE_HIDDEN = [
-  TRUNK_LINE,
-  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]",
-  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]",
-].join(" ");
-const FLAT_SIBLING_LINE = [
-  "forum-flat-line pointer-events-none absolute top-[22px] bottom-[-10px] left-[10.5px] w-px bg-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[background-color,width,left] duration-150",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:hover)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
-  "[.forum-comment:has(>.forum-comment-row>.forum-trunk-flat:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:hover)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]",
-  "[.forum-comment:has(>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]",
-].join(" ");
+const TRUNK_LINE_ELBOW =
+  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
+  [
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch>.forum-reply>.forum-trunk-elbow>&]:text-[var(--accent-border)]',
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch>.forum-reply>.forum-trunk-elbow>&]:[stroke-width:1.5px]',
+  ].join(" ");
+const TRUNK_LINE_STEM =
+  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
+  [
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:text-[var(--accent-border)]',
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-stem>&]:[stroke-width:1.5px]',
+  ].join(" ");
+const TRUNK_LINE_FLATSTEM =
+  "forum-trunk-line pointer-events-none absolute top-0 w-px overflow-visible text-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[color,stroke-width] duration-150 " + " " +
+  [
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:text-[var(--accent-border)]',
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-comment-row>.forum-trunk-flat>&]:[stroke-width:1.5px]',
+  ].join(" ");
+const FLAT_SIBLING_LINE =
+  "forum-flat-line pointer-events-none absolute top-[22px] bottom-[-10px] left-[10.5px] w-px bg-[color-mix(in_srgb,var(--border-strong)_55%,transparent)] transition-[background-color,width,left] duration-150 " +
+  [
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:bg-[var(--accent-border)]',
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:left-[10.25px]',
+    '[.forum-comment:has(>.forum-comment-row>.forum-trunk-stem:hover,>.forum-comment-row>.forum-trunk-stem:focus-visible,>.forum-branch>.forum-reply>.forum-trunk-elbow:hover,>.forum-branch>.forum-hidden-count:hover,>.forum-branch>.forum-hidden-count:focus-visible,>.forum-comment-row>.forum-trunk-flat:hover,>.forum-comment-row>.forum-trunk-flat:focus-visible,>.forum-branch-flat>.forum-hidden-count:hover,>.forum-branch-flat>.forum-hidden-count:focus-visible)>.forum-branch-flat>.forum-flat-reply>&]:w-[1.5px]',
+  ].join(" ");
 
 const SORT_OPTIONS = [
   { value: "top", label: "Top" },
@@ -562,7 +559,7 @@ const CommentNode = component$<{
                     fill="none"
                     stroke="currentColor"
                     stroke-width="1"
-                    class={cx(TRUNK_LINE, "left-[11px] h-full")}
+                    class={cx(TRUNK_LINE_ELBOW, "left-[11px] h-full")}
                   >
                     <line x1="0.5" y1="0" x2="0.5" y2={last ? "4.5" : "100%"} />
                     <path d="M0.5 4.5 Q0.5 12 8 12 H15.5" />
@@ -649,7 +646,7 @@ const CommentNode = component$<{
                 stroke="currentColor"
                 stroke-width="1"
                 class={cx(
-                  TRUNK_LINE_HIDDEN,
+                  TRUNK_LINE_STEM,
                   "left-[calc(50%-0.5px)] -translate-x-1/2",
                   collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
                 )}
@@ -678,7 +675,7 @@ const CommentNode = component$<{
                 fill="none"
                 stroke="currentColor"
                 stroke-width="1"
-                class={cx(TRUNK_LINE_HIDDEN, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
+                class={cx(TRUNK_LINE_FLATSTEM, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
               >
                 <line x1="0.5" y1="0" x2="0.5" y2="100%" />
               </svg>
@@ -735,7 +732,7 @@ const CommentNode = component$<{
               stroke="currentColor"
               stroke-width="1"
               class={cx(
-                TRUNK_LINE_HIDDEN,
+                TRUNK_LINE_STEM,
                 "left-[calc(50%-0.5px)] -translate-x-1/2",
                 collapsed.value ? "h-[calc(100%+18px)]" : "h-full",
               )}
@@ -764,7 +761,7 @@ const CommentNode = component$<{
               fill="none"
               stroke="currentColor"
               stroke-width="1"
-              class={cx(TRUNK_LINE_HIDDEN, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
+              class={cx(TRUNK_LINE_FLATSTEM, "left-[calc(50%-0.5px)] h-full -translate-x-1/2")}
             >
               <line x1="0.5" y1="0" x2="0.5" y2="100%" />
             </svg>
