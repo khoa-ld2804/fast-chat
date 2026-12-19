@@ -10,7 +10,7 @@ pnpm dev      # http://localhost:5173 (binds 0.0.0.0; tailnet allowed hosts conf
 pnpm build    # tsc + lint + client/preview builds
 pnpm build:preview  # preview-only entry points (VITE_CHAT_PREVIEW=1)
 
-# verification (current suite: 29 Node test files / 244 tests pass; Playwright
+# verification (current suite: 30 Node test files / 248 tests pass; Playwright
 # integration smoke: final real-backend smoke covers workspace switch, reactions, pin/unpin)
 pnpm typecheck
 pnpm lint

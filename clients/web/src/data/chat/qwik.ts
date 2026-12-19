@@ -438,11 +438,12 @@ export function useChatWorkspace(
     onSelectThread$: $((parentId: string) => runtime.store?.actions.selectThread(parentId)),
     onSelectRoom$: $((roomId: string) => {
       runtime.store?.actions.selectRoom(roomId);
-      runtime.bridge?.selectRoom(roomId);
+      void runtime.bridge?.selectRoom(roomId);
     }),
-    onSelectSearchResult$: $((result: ChatSearchResultView) =>
-      runtime.store?.actions.selectSearchResult(result),
-    ),
+    onSelectSearchResult$: $((result: ChatSearchResultView) => {
+      runtime.store?.actions.selectSearchResult(result);
+      void runtime.bridge?.selectRoom(result.roomId);
+    }),
     onSelectWorkspace$: $((workspaceId: string) => {
       const bridge = runtime.bridge;
       if (bridge) {
@@ -472,7 +473,10 @@ export function useChatWorkspace(
     onSignOut$: $(() => runtime.store?.actions.signOut()),
     onOpenSidebar$: $(() => runtime.store?.actions.openSidebar()),
     onCloseSidebar$: $(() => runtime.store?.actions.closeSidebar()),
-    onSelectFromSidebar$: $((roomId: string) => runtime.store?.actions.selectFromSidebar(roomId)),
+    onSelectFromSidebar$: $((roomId: string) => {
+      runtime.store?.actions.selectFromSidebar(roomId);
+      void runtime.bridge?.selectRoom(roomId);
+    }),
     onThreadsFromSidebar$: $(() => runtime.store?.actions.threadsFromSidebar()),
     onMentionsFromSidebar$: $(() => runtime.store?.actions.mentionsFromSidebar()),
     onSettingsFromSidebar$: $((section?: SettingsSectionId) =>

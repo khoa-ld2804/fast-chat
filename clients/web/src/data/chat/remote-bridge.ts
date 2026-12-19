@@ -26,7 +26,6 @@ import {
   buildRemoteSearchInput,
   writeRemoteSearchSnapshot,
 } from "~/data/search/remote-snapshot";
-import { getAuthController } from "~/data/auth/qwik";
 
 export interface ChatRemoteBridge {
   sendMessage(roomId: string, text: string, attachment?: ChatAttachment): Promise<void>;
@@ -40,7 +39,7 @@ export interface ChatRemoteBridge {
   createRoom(name: string, options?: CreateRoomInput): Promise<void>;
   sendTyping(roomId: string, typing: boolean): Promise<void>;
   markRead(roomId?: string): void;
-  selectRoom(roomId: string): void;
+  selectRoom(roomId: string): Promise<void>;
   refreshPresence(roomId: string): Promise<void>;
   dispose(): void;
 }
@@ -50,6 +49,172 @@ const cachedMessages = new Map<string, ApiMessage>();
 const TYPING_CLEAR_MS = 6000;
 const PRESENCE_DEBOUNCE_MS = 250;
 const MAX_SUBSCRIBED_ROOMS = 200;
+const ROOM_HISTORY_LIMIT = 200;
+
+interface RoomHistoryCache {
+  workspaceId: string | null;
+  /** Rooms whose latest history page is already hydrated in the store. */
+  loadedRooms: Set<string>;
+  /** Dedupes concurrent selects of the same room. */
+  inFlight: Map<string, Promise<boolean>>;
+  /** Last known room seq from ListRooms metadata (for latest-page fetch). */
+  roomLastSeq: Map<string, number>;
+  /** Bumped on workspace reset so stale responses are dropped. */
+  generation: number;
+}
+
+const roomHistoryCaches = new WeakMap<ChatApi, RoomHistoryCache>();
+
+function roomHistoryCache(api: ChatApi): RoomHistoryCache {
+  let cache = roomHistoryCaches.get(api);
+  if (!cache) {
+    cache = {
+      workspaceId: null,
+      loadedRooms: new Set(),
+      inFlight: new Map(),
+      roomLastSeq: new Map(),
+      generation: 0,
+    };
+    roomHistoryCaches.set(api, cache);
+  }
+  return cache;
+}
+
+function searchSnapshotMessages(): Array<{
+  id: string;
+  roomId: string;
+  senderId: string;
+  text: string;
+  createdAt?: string;
+  deletedAt?: string;
+  attachments?: Array<{ id?: string; filename: string; contentType: string; size?: number }>;
+}> {
+  return [...cachedMessages.values()].map((m) => ({
+    id: m.id,
+    roomId: m.roomId,
+    senderId: m.senderId,
+    text: m.text,
+    createdAt: m.createdAt,
+    ...(m.deletedAt ? { deletedAt: m.deletedAt } : {}),
+    attachments: (m.attachments ?? []).map((a) => ({
+      id: a.id,
+      filename: a.filename,
+      contentType: a.contentType,
+      size: a.size,
+    })),
+  }));
+}
+
+/** Mirrors loaded messages + the full room directory into localStorage for
+ * local search. Never fetches room history. */
+function writeSearchSnapshot(store: ChatStore): void {
+  const ctx = store.getContext();
+  writeRemoteSearchSnapshot(
+    buildRemoteSearchInput(
+      ctx.users,
+      ctx.seed.rooms.map((room) => ({
+        id: room.id,
+        name: room.name,
+        kind: room.kind,
+        ...(room.topic ? { topic: room.topic } : {}),
+      })),
+      searchSnapshotMessages(),
+    ),
+  );
+}
+
+function unknownAuthors(store: ChatStore, messages: readonly ApiMessage[]): ChatUser[] {
+  const authors: ChatUser[] = [];
+  const seen = new Set<string>();
+  for (const m of messages) {
+    const senderId = m.senderId;
+    if (!senderId || seen.has(senderId)) continue;
+    seen.add(senderId);
+    if (store.getContext().users[senderId]) continue;
+    authors.push({
+      id: senderId,
+      name: senderId,
+      handle: senderId,
+      presence: "online",
+    });
+  }
+  return authors;
+}
+
+function hydrateRoomMessagesInStore(
+  store: ChatStore,
+  roomId: string,
+  messages: readonly ApiMessage[],
+  cache: RoomHistoryCache,
+): void {
+  const sorted = [...messages].sort((a, b) => a.roomSeq - b.roomSeq);
+  for (const message of sorted) cachedMessages.set(message.id, message);
+  const last = sorted[sorted.length - 1];
+  if (last) {
+    cache.roomLastSeq.set(roomId, Math.max(cache.roomLastSeq.get(roomId) ?? 0, last.roomSeq));
+  }
+  const users = store.getContext().users;
+  const authors = unknownAuthors(store, sorted);
+  if (authors.length > 0) {
+    store.dispatch({ type: "users/hydrateRemote", users: authors });
+  }
+  const byId = new Map(sorted.map((message) => [message.id, message]));
+  const derived = deriveReplies(sorted, users, byId);
+  store.dispatch({
+    type: "messages/hydrateFromRemote",
+    messagesByRoom: { [roomId]: derived.top },
+    ...(Object.keys(derived.repliesByParent).length > 0
+      ? { repliesByParent: derived.repliesByParent }
+      : {}),
+  });
+  writeSearchSnapshot(store);
+}
+
+/** Lazily fetches one room's latest 200 messages. Concurrent selects share the
+ * same promise; loaded rooms and stale workspace generations are no-ops. */
+function loadRoomHistory(
+  store: ChatStore,
+  api: ChatApi,
+  roomId: string,
+  options: { isCancelled?: () => boolean } = {},
+): Promise<boolean> {
+  const cache = roomHistoryCache(api);
+  const cancelled = () => options.isCancelled?.() === true;
+  if (!roomId || cancelled()) return Promise.resolve(false);
+  if (cache.loadedRooms.has(roomId)) return Promise.resolve(true);
+  const existing = cache.inFlight.get(roomId);
+  if (existing) return existing;
+
+  const generation = cache.generation;
+  const workspaceId = cache.workspaceId;
+  const lastSeq = cache.roomLastSeq.get(roomId) ?? 0;
+  const run = (async (): Promise<boolean> => {
+    try {
+      const history = await api.messages.getHistory({
+        roomId,
+        limit: ROOM_HISTORY_LIMIT,
+        ...(lastSeq > 0 ? { beforeSeq: lastSeq + 1 } : {}),
+      });
+      if (
+        options.isCancelled?.() === true ||
+        cache.generation !== generation ||
+        cache.workspaceId !== workspaceId
+      ) {
+        return false;
+      }
+      hydrateRoomMessagesInStore(store, roomId, history.messages, cache);
+      cache.loadedRooms.add(roomId);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  cache.inFlight.set(roomId, run);
+  void run.finally(() => {
+    if (cache.inFlight.get(roomId) === run) cache.inFlight.delete(roomId);
+  });
+  return run;
+}
 
 function clockTime(iso: string): { time: string; day: string } {
   const date = new Date(iso);
@@ -244,59 +409,51 @@ export async function hydrateWorkspaceRooms(
   },
 ): Promise<{ roomIds: string[]; activeRoomId: string | null } | null> {
   const cancelled = () => options.isCancelled?.() === true;
-  const listedRooms = await listAllRooms(api, options.workspaceId || undefined);
+  const cache = roomHistoryCache(api);
+  const workspaceKey = (options.workspaceId || "").trim();
+  const listedRooms = await listAllRooms(api, workspaceKey || undefined);
   if (cancelled()) return null;
-  const rooms = mapRooms(listedRooms, store.getContext().users);
-  const withHistory = listedRooms.filter((room) => (room.lastSeq ?? 0) > 0);
-  const results = await Promise.all(
-    withHistory.map(async (room) => {
-      try {
-        const history = await api.messages.getHistory({
-          roomId: room.id,
-          limit: 200,
-          ...(room.lastSeq > 0 ? { beforeSeq: room.lastSeq + 1 } : {}),
-        });
-        return { roomId: room.id, messages: history.messages };
-      } catch {
-        return null;
-      }
-    }),
-  );
-  if (cancelled()) return null;
-  if (options.resetSession) cachedMessages.clear();
-  const users = store.getContext().users;
-  const messagesByRoom: Record<string, ChatMessage[]> = {};
-  const repliesByParent: Record<string, ChatMessage[]> = {};
-  const allApiMessages: ApiMessage[] = [];
-  const roomsWithHistory = new Set<string>();
-  for (const result of results) {
-    if (!result) continue;
-    const sorted = [...result.messages].sort((a, b) => a.roomSeq - b.roomSeq);
-    allApiMessages.push(...sorted);
-    for (const message of sorted) cachedMessages.set(message.id, message);
-    if (sorted.length > 0) roomsWithHistory.add(result.roomId);
-    const byId = new Map(sorted.map((message) => [message.id, message]));
-    const derived = deriveReplies(sorted, users, byId);
-    messagesByRoom[result.roomId] = derived.top;
-    for (const [parentId, replies] of Object.entries(derived.repliesByParent)) {
-      repliesByParent[parentId] = replies;
-    }
+  const workspaceChanged = cache.workspaceId !== null && cache.workspaceId !== workspaceKey;
+  const resetCache = options.resetSession || cache.workspaceId === null || workspaceChanged;
+  if (resetCache) {
+    cache.generation += 1;
+    cache.workspaceId = workspaceKey;
+    cache.loadedRooms.clear();
+    cache.inFlight.clear();
+    cache.roomLastSeq.clear();
+    cachedMessages.clear();
   }
+  for (const room of listedRooms) {
+    cache.roomLastSeq.set(room.id, room.lastSeq ?? 0);
+  }
+  const rooms = mapRooms(listedRooms, store.getContext().users);
   const ctx = store.getContext();
   const roomIds = new Set(rooms.map((room) => room.id));
-  const fallbackRoomId =
-    rooms.find((room) => room.id === "general")?.id ??
-    rooms.find((room) => room.id === "design")?.id ??
-    rooms[0]?.id ??
-    null;
-  const historyRoomId =
-    (roomsWithHistory.has("general") ? "general" : undefined) ??
-    rooms.find((room) => roomsWithHistory.has(room.id))?.id ??
-    null;
-  const activeRoomId =
-    !options.resetSession && ctx.activeRoomId && roomIds.has(ctx.activeRoomId)
-      ? ctx.activeRoomId
-      : (historyRoomId ?? fallbackRoomId);
+
+  // Active-room choice uses metadata only (never requires all-room history):
+  // preserve a valid previous selection on non-reset, else prefer a room with
+  // history named general/design, then any room with history, then general/
+  // design, then the first room.
+  const hasHistory = (room: ApiRoom) => (room.lastSeq ?? 0) > 0;
+  const named = (name: string) =>
+    listedRooms.find((room) => room.id === name || room.name.toLowerCase() === name);
+  const activeRoomId = (() => {
+    if (!options.resetSession && ctx.activeRoomId && roomIds.has(ctx.activeRoomId)) {
+      return ctx.activeRoomId;
+    }
+    const general = named("general");
+    const design = named("design");
+    return (
+      (general && hasHistory(general) ? general.id : undefined) ??
+      (design && hasHistory(design) ? design.id : undefined) ??
+      listedRooms.find(hasHistory)?.id ??
+      general?.id ??
+      design?.id ??
+      rooms[0]?.id ??
+      null
+    );
+  })();
+
   store.dispatch({
     type: "rooms/replaceActive",
     workspaceId: options.workspaceId,
@@ -304,53 +461,24 @@ export async function hydrateWorkspaceRooms(
     activeRoomId,
     resetSession: options.resetSession,
   });
-  store.dispatch({
-    type: "messages/hydrateFromRemote",
-    messagesByRoom,
-    ...(Object.keys(repliesByParent).length > 0 ? { repliesByParent } : {}),
-  });
-  const authors: ChatUser[] = [];
-  const seenAuthors = new Set<string>();
-  for (const m of allApiMessages) {
-    const senderId = m.senderId;
-    if (!senderId || seenAuthors.has(senderId)) continue;
-    seenAuthors.add(senderId);
-    if (store.getContext().users[senderId]) continue;
-    authors.push({
-      id: senderId,
-      name: senderId,
-      handle: senderId,
-      presence: "online",
+  // Keep the full room directory in the search snapshot even before history
+  // is lazily loaded (person/room/document local search results).
+  writeSearchSnapshot(store);
+
+  if (activeRoomId) {
+    const loaded = await loadRoomHistory(store, api, activeRoomId, {
+      isCancelled: cancelled,
     });
+    if (cancelled()) return null;
+    if (!loaded) {
+      // Keep an empty room visible instead of stale seed messages.
+      store.dispatch({
+        type: "messages/hydrateFromRemote",
+        messagesByRoom: { [activeRoomId]: [] },
+      });
+      writeSearchSnapshot(store);
+    }
   }
-  if (authors.length > 0) {
-    store.dispatch({ type: "users/hydrateRemote", users: authors });
-  }
-  writeRemoteSearchSnapshot(
-    buildRemoteSearchInput(
-      store.getContext().users,
-      rooms.map((room) => ({
-        id: room.id,
-        name: room.name,
-        kind: room.kind,
-        ...(room.topic ? { topic: room.topic } : {}),
-      })),
-      allApiMessages.map((m) => ({
-        id: m.id,
-        roomId: m.roomId,
-        senderId: m.senderId,
-        text: m.text,
-        createdAt: m.createdAt,
-        ...(m.deletedAt ? { deletedAt: m.deletedAt } : {}),
-        attachments: m.attachments.map((a) => ({
-          id: a.id,
-          filename: a.filename,
-          contentType: a.contentType,
-          size: a.size,
-        })),
-      })),
-    ),
-  );
   return {
     roomIds: rooms.map((room) => room.id),
     activeRoomId,
@@ -416,6 +544,10 @@ export function attachRemoteBridge(options: {
   api: ChatApi;
   userId: string;
   roomIds: string[];
+  /** Optional injected realtime transport (tests / embedding). */
+  realtime?: RemoteRealtimeHandle;
+  /** Optional realtime factory override (tests / embedding). */
+  realtimeFactory?: typeof createRemoteRealtime;
 }): ChatRemoteBridge {
   const { store, api, userId } = options;
   let closed = false;
@@ -426,33 +558,7 @@ export function attachRemoteBridge(options: {
   const msgById = new Map<string, ApiMessage>();
 
   const refreshSearchSnapshot = () => {
-    const ctx = store.getContext();
-    const rooms = ctx.seed.rooms.map((r) => ({
-      id: r.id,
-      name: r.name,
-      kind: r.kind,
-      ...(r.topic ? { topic: r.topic } : {}),
-    }));
-    writeRemoteSearchSnapshot(
-      buildRemoteSearchInput(
-        ctx.users,
-        rooms,
-        [...knownMessages.values()].map((m) => ({
-          id: m.id,
-          roomId: m.roomId,
-          senderId: m.senderId,
-          text: m.text,
-          createdAt: m.createdAt,
-          ...(m.deletedAt ? { deletedAt: m.deletedAt } : {}),
-          attachments: m.attachments.map((a) => ({
-            id: a.id,
-            filename: a.filename,
-            contentType: a.contentType,
-            size: a.size,
-          })),
-        })),
-      ),
-    );
+    writeSearchSnapshot(store);
   };
 
   const localMessageById = (messageId: string): ChatMessage | undefined => {
@@ -538,6 +644,11 @@ export function attachRemoteBridge(options: {
 
   let presenceHandle: RemoteRealtimeHandle | null = null;
 
+  const isCurrentRoom = (roomId: string): boolean => {
+    const ctx = store.getContext();
+    return roomId === ctx.activeRoomId || roomId === ctx.pendingRoomId;
+  };
+
   const refreshPresenceNow = async (roomId: string) => {
     try {
       const res = await api.realtime.getPresence({ roomId });
@@ -551,15 +662,22 @@ export function attachRemoteBridge(options: {
   };
 
   const schedulePresence = (roomId: string) => {
+    if (!isCurrentRoom(roomId)) return;
     const existing = presenceTimers.get(roomId);
     if (existing) clearTimeout(existing);
     presenceTimers.set(
       roomId,
       setTimeout(() => {
         presenceTimers.delete(roomId);
-        if (!closed) void refreshPresenceNow(roomId);
+        if (!closed && isCurrentRoom(roomId)) void refreshPresenceNow(roomId);
       }, PRESENCE_DEBOUNCE_MS),
     );
+  };
+
+  const refreshActivePresence = async () => {
+    const roomId = store.getContext().activeRoomId;
+    if (closed || !roomId) return;
+    await refreshPresenceNow(roomId);
   };
 
   const scheduleTypingClear = (roomId: string, typingUserId: string) => {
@@ -582,20 +700,28 @@ export function attachRemoteBridge(options: {
     typingTimers.delete(key);
   };
 
-  const refreshRooms = async () => {
-    try {
-      const workspaceId = store.getContext().activeWorkspaceId;
-      const hydrated = await hydrateWorkspaceRooms(store, api, {
-        workspaceId,
-        resetSession: false,
-        isCancelled: () => closed,
-      });
-      if (!hydrated || closed) return;
-      roomIds = hydrated.roomIds.slice(0, MAX_SUBSCRIBED_ROOMS);
-      presenceHandle?.setRooms(roomIds);
-    } catch {
-      /* keep current rooms */
-    }
+  let refreshRoomsTask: Promise<void> | null = null;
+  const refreshRooms = (): Promise<void> => {
+    if (refreshRoomsTask) return refreshRoomsTask;
+    const task = (async () => {
+      try {
+        const workspaceId = store.getContext().activeWorkspaceId;
+        const hydrated = await hydrateWorkspaceRooms(store, api, {
+          workspaceId,
+          resetSession: false,
+          isCancelled: () => closed,
+        });
+        if (!hydrated || closed) return;
+        roomIds = hydrated.roomIds.slice(0, MAX_SUBSCRIBED_ROOMS);
+        presenceHandle?.setRooms(roomIds);
+      } catch {
+        /* keep current rooms */
+      }
+    })().finally(() => {
+      if (refreshRoomsTask === task) refreshRoomsTask = null;
+    });
+    refreshRoomsTask = task;
+    return task;
   };
 
   const markReadNow = (roomId?: string) => {
@@ -648,6 +774,9 @@ export function attachRemoteBridge(options: {
       refreshSearchSnapshot();
       markReadNow(hydrated.activeRoomId ?? undefined);
     }
+    // Presence is only refreshed for the active room; resubscribes for other
+    // rooms stay silent.
+    void refreshActivePresence();
   };
 
   const applyEvent = (event: RealtimeEvent) => {
@@ -703,15 +832,23 @@ export function attachRemoteBridge(options: {
         break;
       }
       case "session.revoked": {
-        const current = getAuthController().getSnapshot().session?.sessionId;
-        if (!current || event.sessionId === current) {
-          setAuthToken(null);
-          try {
-            window.location.assign("/login/");
-          } catch {
-            /* ignore */
+        const revokedSessionId = event.sessionId;
+        const redirectIfCurrent = (current: string | undefined) => {
+          if (closed) return;
+          if (!current || revokedSessionId === current) {
+            setAuthToken(null);
+            try {
+              window.location.assign("/login/");
+            } catch {
+              /* ignore */
+            }
           }
-        }
+        };
+        void import("~/data/auth/qwik")
+          .then((mod) =>
+            redirectIfCurrent(mod.getAuthController().getSnapshot().session?.sessionId),
+          )
+          .catch(() => redirectIfCurrent(undefined));
         break;
       }
       case "membership.changed":
@@ -722,7 +859,7 @@ export function attachRemoteBridge(options: {
     }
   };
 
-  const realtime = createRemoteRealtime({
+  const realtime = options.realtime ?? (options.realtimeFactory ?? createRemoteRealtime)({
     userId,
     rooms: roomIds,
     fetchGrant: getRealtimeGrant,
@@ -734,7 +871,10 @@ export function attachRemoteBridge(options: {
           store.actions.setConnectionState("connected");
           if (info.reconnect) {
             void hydrateChatFromRemote(store, api, () => closed).then((result) => {
-              if (result) presenceHandle?.setRooms(result.roomIds);
+              if (result) {
+                presenceHandle?.setRooms(result.roomIds);
+                if (!closed) void refreshActivePresence();
+              }
             });
           }
         } else if (status === "reconnecting" || status === "connecting") {
@@ -744,6 +884,7 @@ export function attachRemoteBridge(options: {
         }
       },
       onPresenceInvalidated(roomId) {
+        if (!isCurrentRoom(roomId)) return;
         schedulePresence(roomId);
       },
     },
@@ -955,10 +1096,21 @@ export function attachRemoteBridge(options: {
     markRead(roomId) {
       markReadNow(roomId);
     },
-    selectRoom(roomId) {
-      void refreshPresenceNow(roomId);
+    async selectRoom(roomId) {
+      const target = roomId.trim();
+      if (!target) return;
+      const loaded = await loadRoomHistory(store, api, target, {
+        isCancelled: () => closed,
+      });
+      if (closed || !isCurrentRoom(target)) return;
+      if (loaded) {
+        markReadNow(target);
+        notifySearchInvalidated();
+      }
+      await refreshPresenceNow(target);
     },
     async refreshPresence(roomId) {
+      if (!isCurrentRoom(roomId)) return;
       await refreshPresenceNow(roomId);
     },
     dispose() {
