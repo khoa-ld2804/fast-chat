@@ -8481,6 +8481,202 @@ func (x *SelectWorkspaceResponse) GetWorkspace() *Workspace {
 	return nil
 }
 
+type SearchMessagesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`                                // keyword query; supports Japanese via Lindera/IPADIC tokenization
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"` // optional; restrict to caller's rooms in this workspace
+	Limit         uint32                 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`                               // default 25, max 50
+	Cursor        string                 `protobuf:"bytes,4,opt,name=cursor,proto3" json:"cursor,omitempty"`                              // opaque offset cursor from a previous response
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchMessagesRequest) Reset() {
+	*x = SearchMessagesRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[136]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchMessagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchMessagesRequest) ProtoMessage() {}
+
+func (x *SearchMessagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[136]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchMessagesRequest.ProtoReflect.Descriptor instead.
+func (*SearchMessagesRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{136}
+}
+
+func (x *SearchMessagesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchMessagesRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *SearchMessagesRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *SearchMessagesRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+type MessageSearchHit struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       *Message               `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	Score         float64                `protobuf:"fixed64,2,opt,name=score,proto3" json:"score,omitempty"` // BM25 relevance score (higher = better)
+	RoomName      string                 `protobuf:"bytes,3,opt,name=room_name,json=roomName,proto3" json:"room_name,omitempty"`
+	Snippet       string                 `protobuf:"bytes,4,opt,name=snippet,proto3" json:"snippet,omitempty"` // plain-text excerpt (Message.text remains full text)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MessageSearchHit) Reset() {
+	*x = MessageSearchHit{}
+	mi := &file_chat_v1_chat_proto_msgTypes[137]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MessageSearchHit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MessageSearchHit) ProtoMessage() {}
+
+func (x *MessageSearchHit) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[137]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MessageSearchHit.ProtoReflect.Descriptor instead.
+func (*MessageSearchHit) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{137}
+}
+
+func (x *MessageSearchHit) GetMessage() *Message {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+func (x *MessageSearchHit) GetScore() float64 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
+func (x *MessageSearchHit) GetRoomName() string {
+	if x != nil {
+		return x.RoomName
+	}
+	return ""
+}
+
+func (x *MessageSearchHit) GetSnippet() string {
+	if x != nil {
+		return x.Snippet
+	}
+	return ""
+}
+
+type SearchMessagesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Hits          []*MessageSearchHit    `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	TookMs        uint32                 `protobuf:"varint,3,opt,name=took_ms,json=tookMs,proto3" json:"took_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchMessagesResponse) Reset() {
+	*x = SearchMessagesResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[138]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchMessagesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchMessagesResponse) ProtoMessage() {}
+
+func (x *SearchMessagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[138]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchMessagesResponse.ProtoReflect.Descriptor instead.
+func (*SearchMessagesResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{138}
+}
+
+func (x *SearchMessagesResponse) GetHits() []*MessageSearchHit {
+	if x != nil {
+		return x.Hits
+	}
+	return nil
+}
+
+func (x *SearchMessagesResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+func (x *SearchMessagesResponse) GetTookMs() uint32 {
+	if x != nil {
+		return x.TookMs
+	}
+	return 0
+}
+
 var File_chat_v1_chat_proto protoreflect.FileDescriptor
 
 const file_chat_v1_chat_proto_rawDesc = "" +
@@ -9076,7 +9272,22 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\"{\n" +
 	"\x17SelectWorkspaceResponse\x12.\n" +
 	"\x13active_workspace_id\x18\x01 \x01(\tR\x11activeWorkspaceId\x120\n" +
-	"\tworkspace\x18\x02 \x01(\v2\x12.chat.v1.WorkspaceR\tworkspace*}\n" +
+	"\tworkspace\x18\x02 \x01(\v2\x12.chat.v1.WorkspaceR\tworkspace\"~\n" +
+	"\x15SearchMessagesRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\rR\x05limit\x12\x16\n" +
+	"\x06cursor\x18\x04 \x01(\tR\x06cursor\"\x8b\x01\n" +
+	"\x10MessageSearchHit\x12*\n" +
+	"\amessage\x18\x01 \x01(\v2\x10.chat.v1.MessageR\amessage\x12\x14\n" +
+	"\x05score\x18\x02 \x01(\x01R\x05score\x12\x1b\n" +
+	"\troom_name\x18\x03 \x01(\tR\broomName\x12\x18\n" +
+	"\asnippet\x18\x04 \x01(\tR\asnippet\"\x81\x01\n" +
+	"\x16SearchMessagesResponse\x12-\n" +
+	"\x04hits\x18\x01 \x03(\v2\x19.chat.v1.MessageSearchHitR\x04hits\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\x12\x17\n" +
+	"\atook_ms\x18\x03 \x01(\rR\x06tookMs*}\n" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fROOM_KIND_GROUP\x10\x01\x12\x14\n" +
@@ -9211,7 +9422,9 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x16UpdateWorkspaceGeneral\x12&.chat.v1.UpdateWorkspaceGeneralRequest\x1a'.chat.v1.UpdateWorkspaceGeneralResponse\x12T\n" +
 	"\x0fRenameWorkspace\x12\x1f.chat.v1.RenameWorkspaceRequest\x1a .chat.v1.RenameWorkspaceResponse\x12T\n" +
 	"\x0fDeleteWorkspace\x12\x1f.chat.v1.DeleteWorkspaceRequest\x1a .chat.v1.DeleteWorkspaceResponse\x12T\n" +
-	"\x0fSelectWorkspace\x12\x1f.chat.v1.SelectWorkspaceRequest\x1a .chat.v1.SelectWorkspaceResponseB(Z&example.com/chat/gen/go/chat/v1;chatv1b\x06proto3"
+	"\x0fSelectWorkspace\x12\x1f.chat.v1.SelectWorkspaceRequest\x1a .chat.v1.SelectWorkspaceResponse2b\n" +
+	"\rSearchService\x12Q\n" +
+	"\x0eSearchMessages\x12\x1e.chat.v1.SearchMessagesRequest\x1a\x1f.chat.v1.SearchMessagesResponseB(Z&example.com/chat/gen/go/chat/v1;chatv1b\x06proto3"
 
 var (
 	file_chat_v1_chat_proto_rawDescOnce sync.Once
@@ -9226,7 +9439,7 @@ func file_chat_v1_chat_proto_rawDescGZIP() []byte {
 }
 
 var file_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
-var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 137)
+var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 140)
 var file_chat_v1_chat_proto_goTypes = []any{
 	(RoomKind)(0),                            // 0: chat.v1.RoomKind
 	(MemberRole)(0),                          // 1: chat.v1.MemberRole
@@ -9375,72 +9588,75 @@ var file_chat_v1_chat_proto_goTypes = []any{
 	(*DeleteWorkspaceResponse)(nil),          // 144: chat.v1.DeleteWorkspaceResponse
 	(*SelectWorkspaceRequest)(nil),           // 145: chat.v1.SelectWorkspaceRequest
 	(*SelectWorkspaceResponse)(nil),          // 146: chat.v1.SelectWorkspaceResponse
-	nil,                                      // 147: chat.v1.CreateUploadResponse.HeadersEntry
-	(*timestamppb.Timestamp)(nil),            // 148: google.protobuf.Timestamp
+	(*SearchMessagesRequest)(nil),            // 147: chat.v1.SearchMessagesRequest
+	(*MessageSearchHit)(nil),                 // 148: chat.v1.MessageSearchHit
+	(*SearchMessagesResponse)(nil),           // 149: chat.v1.SearchMessagesResponse
+	nil,                                      // 150: chat.v1.CreateUploadResponse.HeadersEntry
+	(*timestamppb.Timestamp)(nil),            // 151: google.protobuf.Timestamp
 }
 var file_chat_v1_chat_proto_depIdxs = []int32{
-	148, // 0: chat.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	151, // 0: chat.v1.User.created_at:type_name -> google.protobuf.Timestamp
 	0,   // 1: chat.v1.Room.kind:type_name -> chat.v1.RoomKind
-	148, // 2: chat.v1.Room.created_at:type_name -> google.protobuf.Timestamp
+	151, // 2: chat.v1.Room.created_at:type_name -> google.protobuf.Timestamp
 	1,   // 3: chat.v1.RoomMember.role:type_name -> chat.v1.MemberRole
-	148, // 4: chat.v1.RoomMember.joined_at:type_name -> google.protobuf.Timestamp
+	151, // 4: chat.v1.RoomMember.joined_at:type_name -> google.protobuf.Timestamp
 	3,   // 5: chat.v1.Attachment.status:type_name -> chat.v1.AttachmentStatus
-	148, // 6: chat.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
+	151, // 6: chat.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
 	2,   // 7: chat.v1.Message.kind:type_name -> chat.v1.MessageKind
 	14,  // 8: chat.v1.Message.attachments:type_name -> chat.v1.Attachment
-	148, // 9: chat.v1.Message.created_at:type_name -> google.protobuf.Timestamp
-	148, // 10: chat.v1.Message.edited_at:type_name -> google.protobuf.Timestamp
-	148, // 11: chat.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
+	151, // 9: chat.v1.Message.created_at:type_name -> google.protobuf.Timestamp
+	151, // 10: chat.v1.Message.edited_at:type_name -> google.protobuf.Timestamp
+	151, // 11: chat.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
 	15,  // 12: chat.v1.Message.reactions:type_name -> chat.v1.MessageReaction
-	148, // 13: chat.v1.ReadState.updated_at:type_name -> google.protobuf.Timestamp
+	151, // 13: chat.v1.ReadState.updated_at:type_name -> google.protobuf.Timestamp
 	6,   // 14: chat.v1.ForumPost.my_vote:type_name -> chat.v1.ForumVoteValue
-	148, // 15: chat.v1.ForumPost.created_at:type_name -> google.protobuf.Timestamp
-	148, // 16: chat.v1.ForumPost.edited_at:type_name -> google.protobuf.Timestamp
-	148, // 17: chat.v1.ForumPost.deleted_at:type_name -> google.protobuf.Timestamp
+	151, // 15: chat.v1.ForumPost.created_at:type_name -> google.protobuf.Timestamp
+	151, // 16: chat.v1.ForumPost.edited_at:type_name -> google.protobuf.Timestamp
+	151, // 17: chat.v1.ForumPost.deleted_at:type_name -> google.protobuf.Timestamp
 	6,   // 18: chat.v1.ForumComment.my_vote:type_name -> chat.v1.ForumVoteValue
-	148, // 19: chat.v1.ForumComment.created_at:type_name -> google.protobuf.Timestamp
-	148, // 20: chat.v1.ForumComment.edited_at:type_name -> google.protobuf.Timestamp
-	148, // 21: chat.v1.ForumComment.deleted_at:type_name -> google.protobuf.Timestamp
-	148, // 22: chat.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
-	148, // 23: chat.v1.Document.created_at:type_name -> google.protobuf.Timestamp
-	148, // 24: chat.v1.SessionGrant.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 19: chat.v1.ForumComment.created_at:type_name -> google.protobuf.Timestamp
+	151, // 20: chat.v1.ForumComment.edited_at:type_name -> google.protobuf.Timestamp
+	151, // 21: chat.v1.ForumComment.deleted_at:type_name -> google.protobuf.Timestamp
+	151, // 22: chat.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
+	151, // 23: chat.v1.Document.created_at:type_name -> google.protobuf.Timestamp
+	151, // 24: chat.v1.SessionGrant.expires_at:type_name -> google.protobuf.Timestamp
 	11,  // 25: chat.v1.SessionGrant.user:type_name -> chat.v1.User
 	8,   // 26: chat.v1.SessionGrant.auth_method:type_name -> chat.v1.AuthMethod
-	148, // 27: chat.v1.SessionGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
-	148, // 28: chat.v1.MfaChallenge.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 27: chat.v1.SessionGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	151, // 28: chat.v1.MfaChallenge.expires_at:type_name -> google.protobuf.Timestamp
 	9,   // 29: chat.v1.MfaChallenge.methods:type_name -> chat.v1.MfaMethod
 	22,  // 30: chat.v1.AuthResult.session:type_name -> chat.v1.SessionGrant
 	23,  // 31: chat.v1.AuthResult.mfa:type_name -> chat.v1.MfaChallenge
-	148, // 32: chat.v1.PasskeyInfo.created_at:type_name -> google.protobuf.Timestamp
-	148, // 33: chat.v1.PasskeyInfo.last_used_at:type_name -> google.protobuf.Timestamp
-	148, // 34: chat.v1.IdentityInfo.created_at:type_name -> google.protobuf.Timestamp
-	148, // 35: chat.v1.MfaStatus.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	151, // 32: chat.v1.PasskeyInfo.created_at:type_name -> google.protobuf.Timestamp
+	151, // 33: chat.v1.PasskeyInfo.last_used_at:type_name -> google.protobuf.Timestamp
+	151, // 34: chat.v1.IdentityInfo.created_at:type_name -> google.protobuf.Timestamp
+	151, // 35: chat.v1.MfaStatus.step_up_expires_at:type_name -> google.protobuf.Timestamp
 	8,   // 36: chat.v1.SessionInfo.auth_method:type_name -> chat.v1.AuthMethod
-	148, // 37: chat.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
-	148, // 38: chat.v1.SessionInfo.last_used_at:type_name -> google.protobuf.Timestamp
-	148, // 39: chat.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
-	148, // 40: chat.v1.BeginPasskeyRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 37: chat.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	151, // 38: chat.v1.SessionInfo.last_used_at:type_name -> google.protobuf.Timestamp
+	151, // 39: chat.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 40: chat.v1.BeginPasskeyRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
 	10,  // 41: chat.v1.BeginPasskeyAssertionRequest.purpose:type_name -> chat.v1.PasskeyPurpose
-	148, // 42: chat.v1.BeginPasskeyAssertionResponse.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 42: chat.v1.BeginPasskeyAssertionResponse.expires_at:type_name -> google.protobuf.Timestamp
 	24,  // 43: chat.v1.PasskeyAssertionResult.auth:type_name -> chat.v1.AuthResult
 	50,  // 44: chat.v1.PasskeyAssertionResult.step_up:type_name -> chat.v1.StepUpGrant
-	148, // 45: chat.v1.StepUpGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	151, // 45: chat.v1.StepUpGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
 	25,  // 46: chat.v1.ListPasskeysResponse.passkeys:type_name -> chat.v1.PasskeyInfo
 	27,  // 47: chat.v1.ListOidcProvidersResponse.providers:type_name -> chat.v1.OidcProviderInfo
 	26,  // 48: chat.v1.ListIdentitiesResponse.identities:type_name -> chat.v1.IdentityInfo
 	9,   // 49: chat.v1.CompleteMfaRequest.method:type_name -> chat.v1.MfaMethod
-	148, // 50: chat.v1.BeginTotpEnrollmentResponse.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 50: chat.v1.BeginTotpEnrollmentResponse.expires_at:type_name -> google.protobuf.Timestamp
 	9,   // 51: chat.v1.DisableTotpRequest.method:type_name -> chat.v1.MfaMethod
 	9,   // 52: chat.v1.RegenerateRecoveryCodesRequest.method:type_name -> chat.v1.MfaMethod
 	74,  // 53: chat.v1.StepUpRequest.password:type_name -> chat.v1.PasswordProof
 	75,  // 54: chat.v1.StepUpRequest.totp:type_name -> chat.v1.TotpProof
 	76,  // 55: chat.v1.StepUpRequest.recovery_code:type_name -> chat.v1.RecoveryCodeProof
-	148, // 56: chat.v1.StepUpResponse.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	151, // 56: chat.v1.StepUpResponse.step_up_expires_at:type_name -> google.protobuf.Timestamp
 	79,  // 57: chat.v1.UserPreferences.appearance:type_name -> chat.v1.AppearancePreferences
-	148, // 58: chat.v1.UserPreferences.updated_at:type_name -> google.protobuf.Timestamp
+	151, // 58: chat.v1.UserPreferences.updated_at:type_name -> google.protobuf.Timestamp
 	79,  // 59: chat.v1.UpdatePreferencesRequest.appearance:type_name -> chat.v1.AppearancePreferences
 	29,  // 60: chat.v1.ListSessionsResponse.sessions:type_name -> chat.v1.SessionInfo
-	148, // 61: chat.v1.RefreshSessionResponse.expires_at:type_name -> google.protobuf.Timestamp
+	151, // 61: chat.v1.RefreshSessionResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,   // 62: chat.v1.CreateRoomRequest.kind:type_name -> chat.v1.RoomKind
 	12,  // 63: chat.v1.ListRoomsResponse.rooms:type_name -> chat.v1.Room
 	17,  // 64: chat.v1.ListRoomsResponse.read_states:type_name -> chat.v1.ReadState
@@ -9455,154 +9671,158 @@ var file_chat_v1_chat_proto_depIdxs = []int32{
 	6,   // 73: chat.v1.ForumVoteResult.my_vote:type_name -> chat.v1.ForumVoteValue
 	21,  // 74: chat.v1.GetDocumentResponse.document:type_name -> chat.v1.Document
 	21,  // 75: chat.v1.UpdateDocumentResponse.document:type_name -> chat.v1.Document
-	147, // 76: chat.v1.CreateUploadResponse.headers:type_name -> chat.v1.CreateUploadResponse.HeadersEntry
-	148, // 77: chat.v1.CreateUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
+	150, // 76: chat.v1.CreateUploadResponse.headers:type_name -> chat.v1.CreateUploadResponse.HeadersEntry
+	151, // 77: chat.v1.CreateUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
 	4,   // 78: chat.v1.RegisterPushTokenRequest.platform:type_name -> chat.v1.PushPlatform
-	148, // 79: chat.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
-	148, // 80: chat.v1.Workspace.updated_at:type_name -> google.protobuf.Timestamp
+	151, // 79: chat.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
+	151, // 80: chat.v1.Workspace.updated_at:type_name -> google.protobuf.Timestamp
 	133, // 81: chat.v1.ListWorkspacesResponse.workspaces:type_name -> chat.v1.Workspace
 	133, // 82: chat.v1.CreateWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
 	12,  // 83: chat.v1.CreateWorkspaceResponse.general_channel:type_name -> chat.v1.Room
 	133, // 84: chat.v1.UpdateWorkspaceGeneralResponse.workspace:type_name -> chat.v1.Workspace
 	133, // 85: chat.v1.RenameWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
 	133, // 86: chat.v1.SelectWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
-	30,  // 87: chat.v1.AuthService.RegisterEmail:input_type -> chat.v1.RegisterEmailRequest
-	32,  // 88: chat.v1.AuthService.LoginEmail:input_type -> chat.v1.LoginEmailRequest
-	33,  // 89: chat.v1.AuthService.VerifyEmail:input_type -> chat.v1.VerifyEmailRequest
-	35,  // 90: chat.v1.AuthService.ResendVerificationEmail:input_type -> chat.v1.ResendVerificationEmailRequest
-	37,  // 91: chat.v1.AuthService.RequestPasswordReset:input_type -> chat.v1.RequestPasswordResetRequest
-	39,  // 92: chat.v1.AuthService.ResetPassword:input_type -> chat.v1.ResetPasswordRequest
-	41,  // 93: chat.v1.AuthService.ChangePassword:input_type -> chat.v1.ChangePasswordRequest
-	43,  // 94: chat.v1.AuthService.BeginPasskeyRegistration:input_type -> chat.v1.BeginPasskeyRegistrationRequest
-	45,  // 95: chat.v1.AuthService.FinishPasskeyRegistration:input_type -> chat.v1.FinishPasskeyRegistrationRequest
-	46,  // 96: chat.v1.AuthService.BeginPasskeyAssertion:input_type -> chat.v1.BeginPasskeyAssertionRequest
-	48,  // 97: chat.v1.AuthService.FinishPasskeyAssertion:input_type -> chat.v1.FinishPasskeyAssertionRequest
-	51,  // 98: chat.v1.AuthService.ListPasskeys:input_type -> chat.v1.ListPasskeysRequest
-	53,  // 99: chat.v1.AuthService.DeletePasskey:input_type -> chat.v1.DeletePasskeyRequest
-	55,  // 100: chat.v1.AuthService.ListOidcProviders:input_type -> chat.v1.ListOidcProvidersRequest
-	57,  // 101: chat.v1.AuthService.ExchangeAuthCode:input_type -> chat.v1.ExchangeAuthCodeRequest
-	58,  // 102: chat.v1.AuthService.BeginOidcLink:input_type -> chat.v1.BeginOidcLinkRequest
-	60,  // 103: chat.v1.AuthService.UnlinkOidcIdentity:input_type -> chat.v1.UnlinkOidcIdentityRequest
-	62,  // 104: chat.v1.AuthService.ListIdentities:input_type -> chat.v1.ListIdentitiesRequest
-	64,  // 105: chat.v1.AuthService.CompleteMfa:input_type -> chat.v1.CompleteMfaRequest
-	65,  // 106: chat.v1.AuthService.GetMfaStatus:input_type -> chat.v1.GetMfaStatusRequest
-	66,  // 107: chat.v1.AuthService.BeginTotpEnrollment:input_type -> chat.v1.BeginTotpEnrollmentRequest
-	68,  // 108: chat.v1.AuthService.ConfirmTotpEnrollment:input_type -> chat.v1.ConfirmTotpEnrollmentRequest
-	70,  // 109: chat.v1.AuthService.DisableTotp:input_type -> chat.v1.DisableTotpRequest
-	72,  // 110: chat.v1.AuthService.RegenerateRecoveryCodes:input_type -> chat.v1.RegenerateRecoveryCodesRequest
-	77,  // 111: chat.v1.AuthService.StepUp:input_type -> chat.v1.StepUpRequest
-	87,  // 112: chat.v1.SessionService.GetMe:input_type -> chat.v1.GetMeRequest
-	88,  // 113: chat.v1.SessionService.RefreshSession:input_type -> chat.v1.RefreshSessionRequest
-	90,  // 114: chat.v1.SessionService.Logout:input_type -> chat.v1.LogoutRequest
-	92,  // 115: chat.v1.SessionService.LogoutAll:input_type -> chat.v1.LogoutAllRequest
-	83,  // 116: chat.v1.SessionService.ListSessions:input_type -> chat.v1.ListSessionsRequest
-	85,  // 117: chat.v1.SessionService.RevokeSession:input_type -> chat.v1.RevokeSessionRequest
-	81,  // 118: chat.v1.SessionService.GetPreferences:input_type -> chat.v1.GetPreferencesRequest
-	82,  // 119: chat.v1.SessionService.UpdatePreferences:input_type -> chat.v1.UpdatePreferencesRequest
-	94,  // 120: chat.v1.RoomService.CreateRoom:input_type -> chat.v1.CreateRoomRequest
-	95,  // 121: chat.v1.RoomService.ListRooms:input_type -> chat.v1.ListRoomsRequest
-	97,  // 122: chat.v1.RoomService.GetRoom:input_type -> chat.v1.GetRoomRequest
-	98,  // 123: chat.v1.RoomService.JoinRoom:input_type -> chat.v1.JoinRoomRequest
-	99,  // 124: chat.v1.RoomService.LeaveRoom:input_type -> chat.v1.LeaveRoomRequest
-	101, // 125: chat.v1.RoomService.MarkRead:input_type -> chat.v1.MarkReadRequest
-	102, // 126: chat.v1.RoomService.GetReadStates:input_type -> chat.v1.GetReadStatesRequest
-	104, // 127: chat.v1.MessageService.SendMessage:input_type -> chat.v1.SendMessageRequest
-	105, // 128: chat.v1.MessageService.EditMessage:input_type -> chat.v1.EditMessageRequest
-	106, // 129: chat.v1.MessageService.DeleteMessage:input_type -> chat.v1.DeleteMessageRequest
-	108, // 130: chat.v1.MessageService.ToggleMessageReaction:input_type -> chat.v1.ToggleMessageReactionRequest
-	109, // 131: chat.v1.MessageService.PinMessage:input_type -> chat.v1.PinMessageRequest
-	110, // 132: chat.v1.MessageService.GetHistory:input_type -> chat.v1.GetHistoryRequest
-	112, // 133: chat.v1.ForumService.ListForumPosts:input_type -> chat.v1.ListForumPostsRequest
-	114, // 134: chat.v1.ForumService.CreateForumPost:input_type -> chat.v1.CreateForumPostRequest
-	115, // 135: chat.v1.ForumService.DeleteForumPost:input_type -> chat.v1.DeleteForumPostRequest
-	116, // 136: chat.v1.ForumService.ListForumComments:input_type -> chat.v1.ListForumCommentsRequest
-	118, // 137: chat.v1.ForumService.CreateForumComment:input_type -> chat.v1.CreateForumCommentRequest
-	119, // 138: chat.v1.ForumService.DeleteForumComment:input_type -> chat.v1.DeleteForumCommentRequest
-	120, // 139: chat.v1.ForumService.SetForumVote:input_type -> chat.v1.SetForumVoteRequest
-	122, // 140: chat.v1.DocumentService.GetDocument:input_type -> chat.v1.GetDocumentRequest
-	124, // 141: chat.v1.DocumentService.UpdateDocument:input_type -> chat.v1.UpdateDocumentRequest
-	126, // 142: chat.v1.AttachmentService.CreateUpload:input_type -> chat.v1.CreateUploadRequest
-	128, // 143: chat.v1.AttachmentService.CompleteUpload:input_type -> chat.v1.CompleteUploadRequest
-	129, // 144: chat.v1.PushService.RegisterPushToken:input_type -> chat.v1.RegisterPushTokenRequest
-	131, // 145: chat.v1.PushService.UnregisterPushToken:input_type -> chat.v1.UnregisterPushTokenRequest
-	134, // 146: chat.v1.WorkspaceService.ListWorkspaces:input_type -> chat.v1.ListWorkspacesRequest
-	136, // 147: chat.v1.WorkspaceService.GetWorkspace:input_type -> chat.v1.GetWorkspaceRequest
-	137, // 148: chat.v1.WorkspaceService.CreateWorkspace:input_type -> chat.v1.CreateWorkspaceRequest
-	139, // 149: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:input_type -> chat.v1.UpdateWorkspaceGeneralRequest
-	141, // 150: chat.v1.WorkspaceService.RenameWorkspace:input_type -> chat.v1.RenameWorkspaceRequest
-	143, // 151: chat.v1.WorkspaceService.DeleteWorkspace:input_type -> chat.v1.DeleteWorkspaceRequest
-	145, // 152: chat.v1.WorkspaceService.SelectWorkspace:input_type -> chat.v1.SelectWorkspaceRequest
-	31,  // 153: chat.v1.AuthService.RegisterEmail:output_type -> chat.v1.RegisterEmailResponse
-	24,  // 154: chat.v1.AuthService.LoginEmail:output_type -> chat.v1.AuthResult
-	34,  // 155: chat.v1.AuthService.VerifyEmail:output_type -> chat.v1.VerifyEmailResponse
-	36,  // 156: chat.v1.AuthService.ResendVerificationEmail:output_type -> chat.v1.ResendVerificationEmailResponse
-	38,  // 157: chat.v1.AuthService.RequestPasswordReset:output_type -> chat.v1.RequestPasswordResetResponse
-	40,  // 158: chat.v1.AuthService.ResetPassword:output_type -> chat.v1.ResetPasswordResponse
-	42,  // 159: chat.v1.AuthService.ChangePassword:output_type -> chat.v1.ChangePasswordResponse
-	44,  // 160: chat.v1.AuthService.BeginPasskeyRegistration:output_type -> chat.v1.BeginPasskeyRegistrationResponse
-	25,  // 161: chat.v1.AuthService.FinishPasskeyRegistration:output_type -> chat.v1.PasskeyInfo
-	47,  // 162: chat.v1.AuthService.BeginPasskeyAssertion:output_type -> chat.v1.BeginPasskeyAssertionResponse
-	49,  // 163: chat.v1.AuthService.FinishPasskeyAssertion:output_type -> chat.v1.PasskeyAssertionResult
-	52,  // 164: chat.v1.AuthService.ListPasskeys:output_type -> chat.v1.ListPasskeysResponse
-	54,  // 165: chat.v1.AuthService.DeletePasskey:output_type -> chat.v1.DeletePasskeyResponse
-	56,  // 166: chat.v1.AuthService.ListOidcProviders:output_type -> chat.v1.ListOidcProvidersResponse
-	24,  // 167: chat.v1.AuthService.ExchangeAuthCode:output_type -> chat.v1.AuthResult
-	59,  // 168: chat.v1.AuthService.BeginOidcLink:output_type -> chat.v1.BeginOidcLinkResponse
-	61,  // 169: chat.v1.AuthService.UnlinkOidcIdentity:output_type -> chat.v1.UnlinkOidcIdentityResponse
-	63,  // 170: chat.v1.AuthService.ListIdentities:output_type -> chat.v1.ListIdentitiesResponse
-	24,  // 171: chat.v1.AuthService.CompleteMfa:output_type -> chat.v1.AuthResult
-	28,  // 172: chat.v1.AuthService.GetMfaStatus:output_type -> chat.v1.MfaStatus
-	67,  // 173: chat.v1.AuthService.BeginTotpEnrollment:output_type -> chat.v1.BeginTotpEnrollmentResponse
-	69,  // 174: chat.v1.AuthService.ConfirmTotpEnrollment:output_type -> chat.v1.ConfirmTotpEnrollmentResponse
-	71,  // 175: chat.v1.AuthService.DisableTotp:output_type -> chat.v1.DisableTotpResponse
-	73,  // 176: chat.v1.AuthService.RegenerateRecoveryCodes:output_type -> chat.v1.RegenerateRecoveryCodesResponse
-	78,  // 177: chat.v1.AuthService.StepUp:output_type -> chat.v1.StepUpResponse
-	11,  // 178: chat.v1.SessionService.GetMe:output_type -> chat.v1.User
-	89,  // 179: chat.v1.SessionService.RefreshSession:output_type -> chat.v1.RefreshSessionResponse
-	91,  // 180: chat.v1.SessionService.Logout:output_type -> chat.v1.LogoutResponse
-	93,  // 181: chat.v1.SessionService.LogoutAll:output_type -> chat.v1.LogoutAllResponse
-	84,  // 182: chat.v1.SessionService.ListSessions:output_type -> chat.v1.ListSessionsResponse
-	86,  // 183: chat.v1.SessionService.RevokeSession:output_type -> chat.v1.RevokeSessionResponse
-	80,  // 184: chat.v1.SessionService.GetPreferences:output_type -> chat.v1.UserPreferences
-	80,  // 185: chat.v1.SessionService.UpdatePreferences:output_type -> chat.v1.UserPreferences
-	12,  // 186: chat.v1.RoomService.CreateRoom:output_type -> chat.v1.Room
-	96,  // 187: chat.v1.RoomService.ListRooms:output_type -> chat.v1.ListRoomsResponse
-	12,  // 188: chat.v1.RoomService.GetRoom:output_type -> chat.v1.Room
-	13,  // 189: chat.v1.RoomService.JoinRoom:output_type -> chat.v1.RoomMember
-	100, // 190: chat.v1.RoomService.LeaveRoom:output_type -> chat.v1.LeaveRoomResponse
-	17,  // 191: chat.v1.RoomService.MarkRead:output_type -> chat.v1.ReadState
-	103, // 192: chat.v1.RoomService.GetReadStates:output_type -> chat.v1.GetReadStatesResponse
-	16,  // 193: chat.v1.MessageService.SendMessage:output_type -> chat.v1.Message
-	16,  // 194: chat.v1.MessageService.EditMessage:output_type -> chat.v1.Message
-	107, // 195: chat.v1.MessageService.DeleteMessage:output_type -> chat.v1.DeleteMessageResponse
-	16,  // 196: chat.v1.MessageService.ToggleMessageReaction:output_type -> chat.v1.Message
-	16,  // 197: chat.v1.MessageService.PinMessage:output_type -> chat.v1.Message
-	111, // 198: chat.v1.MessageService.GetHistory:output_type -> chat.v1.GetHistoryResponse
-	113, // 199: chat.v1.ForumService.ListForumPosts:output_type -> chat.v1.ListForumPostsResponse
-	19,  // 200: chat.v1.ForumService.CreateForumPost:output_type -> chat.v1.ForumPost
-	19,  // 201: chat.v1.ForumService.DeleteForumPost:output_type -> chat.v1.ForumPost
-	117, // 202: chat.v1.ForumService.ListForumComments:output_type -> chat.v1.ListForumCommentsResponse
-	20,  // 203: chat.v1.ForumService.CreateForumComment:output_type -> chat.v1.ForumComment
-	20,  // 204: chat.v1.ForumService.DeleteForumComment:output_type -> chat.v1.ForumComment
-	121, // 205: chat.v1.ForumService.SetForumVote:output_type -> chat.v1.ForumVoteResult
-	123, // 206: chat.v1.DocumentService.GetDocument:output_type -> chat.v1.GetDocumentResponse
-	125, // 207: chat.v1.DocumentService.UpdateDocument:output_type -> chat.v1.UpdateDocumentResponse
-	127, // 208: chat.v1.AttachmentService.CreateUpload:output_type -> chat.v1.CreateUploadResponse
-	14,  // 209: chat.v1.AttachmentService.CompleteUpload:output_type -> chat.v1.Attachment
-	130, // 210: chat.v1.PushService.RegisterPushToken:output_type -> chat.v1.RegisterPushTokenResponse
-	132, // 211: chat.v1.PushService.UnregisterPushToken:output_type -> chat.v1.UnregisterPushTokenResponse
-	135, // 212: chat.v1.WorkspaceService.ListWorkspaces:output_type -> chat.v1.ListWorkspacesResponse
-	133, // 213: chat.v1.WorkspaceService.GetWorkspace:output_type -> chat.v1.Workspace
-	138, // 214: chat.v1.WorkspaceService.CreateWorkspace:output_type -> chat.v1.CreateWorkspaceResponse
-	140, // 215: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:output_type -> chat.v1.UpdateWorkspaceGeneralResponse
-	142, // 216: chat.v1.WorkspaceService.RenameWorkspace:output_type -> chat.v1.RenameWorkspaceResponse
-	144, // 217: chat.v1.WorkspaceService.DeleteWorkspace:output_type -> chat.v1.DeleteWorkspaceResponse
-	146, // 218: chat.v1.WorkspaceService.SelectWorkspace:output_type -> chat.v1.SelectWorkspaceResponse
-	153, // [153:219] is the sub-list for method output_type
-	87,  // [87:153] is the sub-list for method input_type
-	87,  // [87:87] is the sub-list for extension type_name
-	87,  // [87:87] is the sub-list for extension extendee
-	0,   // [0:87] is the sub-list for field type_name
+	16,  // 87: chat.v1.MessageSearchHit.message:type_name -> chat.v1.Message
+	148, // 88: chat.v1.SearchMessagesResponse.hits:type_name -> chat.v1.MessageSearchHit
+	30,  // 89: chat.v1.AuthService.RegisterEmail:input_type -> chat.v1.RegisterEmailRequest
+	32,  // 90: chat.v1.AuthService.LoginEmail:input_type -> chat.v1.LoginEmailRequest
+	33,  // 91: chat.v1.AuthService.VerifyEmail:input_type -> chat.v1.VerifyEmailRequest
+	35,  // 92: chat.v1.AuthService.ResendVerificationEmail:input_type -> chat.v1.ResendVerificationEmailRequest
+	37,  // 93: chat.v1.AuthService.RequestPasswordReset:input_type -> chat.v1.RequestPasswordResetRequest
+	39,  // 94: chat.v1.AuthService.ResetPassword:input_type -> chat.v1.ResetPasswordRequest
+	41,  // 95: chat.v1.AuthService.ChangePassword:input_type -> chat.v1.ChangePasswordRequest
+	43,  // 96: chat.v1.AuthService.BeginPasskeyRegistration:input_type -> chat.v1.BeginPasskeyRegistrationRequest
+	45,  // 97: chat.v1.AuthService.FinishPasskeyRegistration:input_type -> chat.v1.FinishPasskeyRegistrationRequest
+	46,  // 98: chat.v1.AuthService.BeginPasskeyAssertion:input_type -> chat.v1.BeginPasskeyAssertionRequest
+	48,  // 99: chat.v1.AuthService.FinishPasskeyAssertion:input_type -> chat.v1.FinishPasskeyAssertionRequest
+	51,  // 100: chat.v1.AuthService.ListPasskeys:input_type -> chat.v1.ListPasskeysRequest
+	53,  // 101: chat.v1.AuthService.DeletePasskey:input_type -> chat.v1.DeletePasskeyRequest
+	55,  // 102: chat.v1.AuthService.ListOidcProviders:input_type -> chat.v1.ListOidcProvidersRequest
+	57,  // 103: chat.v1.AuthService.ExchangeAuthCode:input_type -> chat.v1.ExchangeAuthCodeRequest
+	58,  // 104: chat.v1.AuthService.BeginOidcLink:input_type -> chat.v1.BeginOidcLinkRequest
+	60,  // 105: chat.v1.AuthService.UnlinkOidcIdentity:input_type -> chat.v1.UnlinkOidcIdentityRequest
+	62,  // 106: chat.v1.AuthService.ListIdentities:input_type -> chat.v1.ListIdentitiesRequest
+	64,  // 107: chat.v1.AuthService.CompleteMfa:input_type -> chat.v1.CompleteMfaRequest
+	65,  // 108: chat.v1.AuthService.GetMfaStatus:input_type -> chat.v1.GetMfaStatusRequest
+	66,  // 109: chat.v1.AuthService.BeginTotpEnrollment:input_type -> chat.v1.BeginTotpEnrollmentRequest
+	68,  // 110: chat.v1.AuthService.ConfirmTotpEnrollment:input_type -> chat.v1.ConfirmTotpEnrollmentRequest
+	70,  // 111: chat.v1.AuthService.DisableTotp:input_type -> chat.v1.DisableTotpRequest
+	72,  // 112: chat.v1.AuthService.RegenerateRecoveryCodes:input_type -> chat.v1.RegenerateRecoveryCodesRequest
+	77,  // 113: chat.v1.AuthService.StepUp:input_type -> chat.v1.StepUpRequest
+	87,  // 114: chat.v1.SessionService.GetMe:input_type -> chat.v1.GetMeRequest
+	88,  // 115: chat.v1.SessionService.RefreshSession:input_type -> chat.v1.RefreshSessionRequest
+	90,  // 116: chat.v1.SessionService.Logout:input_type -> chat.v1.LogoutRequest
+	92,  // 117: chat.v1.SessionService.LogoutAll:input_type -> chat.v1.LogoutAllRequest
+	83,  // 118: chat.v1.SessionService.ListSessions:input_type -> chat.v1.ListSessionsRequest
+	85,  // 119: chat.v1.SessionService.RevokeSession:input_type -> chat.v1.RevokeSessionRequest
+	81,  // 120: chat.v1.SessionService.GetPreferences:input_type -> chat.v1.GetPreferencesRequest
+	82,  // 121: chat.v1.SessionService.UpdatePreferences:input_type -> chat.v1.UpdatePreferencesRequest
+	94,  // 122: chat.v1.RoomService.CreateRoom:input_type -> chat.v1.CreateRoomRequest
+	95,  // 123: chat.v1.RoomService.ListRooms:input_type -> chat.v1.ListRoomsRequest
+	97,  // 124: chat.v1.RoomService.GetRoom:input_type -> chat.v1.GetRoomRequest
+	98,  // 125: chat.v1.RoomService.JoinRoom:input_type -> chat.v1.JoinRoomRequest
+	99,  // 126: chat.v1.RoomService.LeaveRoom:input_type -> chat.v1.LeaveRoomRequest
+	101, // 127: chat.v1.RoomService.MarkRead:input_type -> chat.v1.MarkReadRequest
+	102, // 128: chat.v1.RoomService.GetReadStates:input_type -> chat.v1.GetReadStatesRequest
+	104, // 129: chat.v1.MessageService.SendMessage:input_type -> chat.v1.SendMessageRequest
+	105, // 130: chat.v1.MessageService.EditMessage:input_type -> chat.v1.EditMessageRequest
+	106, // 131: chat.v1.MessageService.DeleteMessage:input_type -> chat.v1.DeleteMessageRequest
+	108, // 132: chat.v1.MessageService.ToggleMessageReaction:input_type -> chat.v1.ToggleMessageReactionRequest
+	109, // 133: chat.v1.MessageService.PinMessage:input_type -> chat.v1.PinMessageRequest
+	110, // 134: chat.v1.MessageService.GetHistory:input_type -> chat.v1.GetHistoryRequest
+	112, // 135: chat.v1.ForumService.ListForumPosts:input_type -> chat.v1.ListForumPostsRequest
+	114, // 136: chat.v1.ForumService.CreateForumPost:input_type -> chat.v1.CreateForumPostRequest
+	115, // 137: chat.v1.ForumService.DeleteForumPost:input_type -> chat.v1.DeleteForumPostRequest
+	116, // 138: chat.v1.ForumService.ListForumComments:input_type -> chat.v1.ListForumCommentsRequest
+	118, // 139: chat.v1.ForumService.CreateForumComment:input_type -> chat.v1.CreateForumCommentRequest
+	119, // 140: chat.v1.ForumService.DeleteForumComment:input_type -> chat.v1.DeleteForumCommentRequest
+	120, // 141: chat.v1.ForumService.SetForumVote:input_type -> chat.v1.SetForumVoteRequest
+	122, // 142: chat.v1.DocumentService.GetDocument:input_type -> chat.v1.GetDocumentRequest
+	124, // 143: chat.v1.DocumentService.UpdateDocument:input_type -> chat.v1.UpdateDocumentRequest
+	126, // 144: chat.v1.AttachmentService.CreateUpload:input_type -> chat.v1.CreateUploadRequest
+	128, // 145: chat.v1.AttachmentService.CompleteUpload:input_type -> chat.v1.CompleteUploadRequest
+	129, // 146: chat.v1.PushService.RegisterPushToken:input_type -> chat.v1.RegisterPushTokenRequest
+	131, // 147: chat.v1.PushService.UnregisterPushToken:input_type -> chat.v1.UnregisterPushTokenRequest
+	134, // 148: chat.v1.WorkspaceService.ListWorkspaces:input_type -> chat.v1.ListWorkspacesRequest
+	136, // 149: chat.v1.WorkspaceService.GetWorkspace:input_type -> chat.v1.GetWorkspaceRequest
+	137, // 150: chat.v1.WorkspaceService.CreateWorkspace:input_type -> chat.v1.CreateWorkspaceRequest
+	139, // 151: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:input_type -> chat.v1.UpdateWorkspaceGeneralRequest
+	141, // 152: chat.v1.WorkspaceService.RenameWorkspace:input_type -> chat.v1.RenameWorkspaceRequest
+	143, // 153: chat.v1.WorkspaceService.DeleteWorkspace:input_type -> chat.v1.DeleteWorkspaceRequest
+	145, // 154: chat.v1.WorkspaceService.SelectWorkspace:input_type -> chat.v1.SelectWorkspaceRequest
+	147, // 155: chat.v1.SearchService.SearchMessages:input_type -> chat.v1.SearchMessagesRequest
+	31,  // 156: chat.v1.AuthService.RegisterEmail:output_type -> chat.v1.RegisterEmailResponse
+	24,  // 157: chat.v1.AuthService.LoginEmail:output_type -> chat.v1.AuthResult
+	34,  // 158: chat.v1.AuthService.VerifyEmail:output_type -> chat.v1.VerifyEmailResponse
+	36,  // 159: chat.v1.AuthService.ResendVerificationEmail:output_type -> chat.v1.ResendVerificationEmailResponse
+	38,  // 160: chat.v1.AuthService.RequestPasswordReset:output_type -> chat.v1.RequestPasswordResetResponse
+	40,  // 161: chat.v1.AuthService.ResetPassword:output_type -> chat.v1.ResetPasswordResponse
+	42,  // 162: chat.v1.AuthService.ChangePassword:output_type -> chat.v1.ChangePasswordResponse
+	44,  // 163: chat.v1.AuthService.BeginPasskeyRegistration:output_type -> chat.v1.BeginPasskeyRegistrationResponse
+	25,  // 164: chat.v1.AuthService.FinishPasskeyRegistration:output_type -> chat.v1.PasskeyInfo
+	47,  // 165: chat.v1.AuthService.BeginPasskeyAssertion:output_type -> chat.v1.BeginPasskeyAssertionResponse
+	49,  // 166: chat.v1.AuthService.FinishPasskeyAssertion:output_type -> chat.v1.PasskeyAssertionResult
+	52,  // 167: chat.v1.AuthService.ListPasskeys:output_type -> chat.v1.ListPasskeysResponse
+	54,  // 168: chat.v1.AuthService.DeletePasskey:output_type -> chat.v1.DeletePasskeyResponse
+	56,  // 169: chat.v1.AuthService.ListOidcProviders:output_type -> chat.v1.ListOidcProvidersResponse
+	24,  // 170: chat.v1.AuthService.ExchangeAuthCode:output_type -> chat.v1.AuthResult
+	59,  // 171: chat.v1.AuthService.BeginOidcLink:output_type -> chat.v1.BeginOidcLinkResponse
+	61,  // 172: chat.v1.AuthService.UnlinkOidcIdentity:output_type -> chat.v1.UnlinkOidcIdentityResponse
+	63,  // 173: chat.v1.AuthService.ListIdentities:output_type -> chat.v1.ListIdentitiesResponse
+	24,  // 174: chat.v1.AuthService.CompleteMfa:output_type -> chat.v1.AuthResult
+	28,  // 175: chat.v1.AuthService.GetMfaStatus:output_type -> chat.v1.MfaStatus
+	67,  // 176: chat.v1.AuthService.BeginTotpEnrollment:output_type -> chat.v1.BeginTotpEnrollmentResponse
+	69,  // 177: chat.v1.AuthService.ConfirmTotpEnrollment:output_type -> chat.v1.ConfirmTotpEnrollmentResponse
+	71,  // 178: chat.v1.AuthService.DisableTotp:output_type -> chat.v1.DisableTotpResponse
+	73,  // 179: chat.v1.AuthService.RegenerateRecoveryCodes:output_type -> chat.v1.RegenerateRecoveryCodesResponse
+	78,  // 180: chat.v1.AuthService.StepUp:output_type -> chat.v1.StepUpResponse
+	11,  // 181: chat.v1.SessionService.GetMe:output_type -> chat.v1.User
+	89,  // 182: chat.v1.SessionService.RefreshSession:output_type -> chat.v1.RefreshSessionResponse
+	91,  // 183: chat.v1.SessionService.Logout:output_type -> chat.v1.LogoutResponse
+	93,  // 184: chat.v1.SessionService.LogoutAll:output_type -> chat.v1.LogoutAllResponse
+	84,  // 185: chat.v1.SessionService.ListSessions:output_type -> chat.v1.ListSessionsResponse
+	86,  // 186: chat.v1.SessionService.RevokeSession:output_type -> chat.v1.RevokeSessionResponse
+	80,  // 187: chat.v1.SessionService.GetPreferences:output_type -> chat.v1.UserPreferences
+	80,  // 188: chat.v1.SessionService.UpdatePreferences:output_type -> chat.v1.UserPreferences
+	12,  // 189: chat.v1.RoomService.CreateRoom:output_type -> chat.v1.Room
+	96,  // 190: chat.v1.RoomService.ListRooms:output_type -> chat.v1.ListRoomsResponse
+	12,  // 191: chat.v1.RoomService.GetRoom:output_type -> chat.v1.Room
+	13,  // 192: chat.v1.RoomService.JoinRoom:output_type -> chat.v1.RoomMember
+	100, // 193: chat.v1.RoomService.LeaveRoom:output_type -> chat.v1.LeaveRoomResponse
+	17,  // 194: chat.v1.RoomService.MarkRead:output_type -> chat.v1.ReadState
+	103, // 195: chat.v1.RoomService.GetReadStates:output_type -> chat.v1.GetReadStatesResponse
+	16,  // 196: chat.v1.MessageService.SendMessage:output_type -> chat.v1.Message
+	16,  // 197: chat.v1.MessageService.EditMessage:output_type -> chat.v1.Message
+	107, // 198: chat.v1.MessageService.DeleteMessage:output_type -> chat.v1.DeleteMessageResponse
+	16,  // 199: chat.v1.MessageService.ToggleMessageReaction:output_type -> chat.v1.Message
+	16,  // 200: chat.v1.MessageService.PinMessage:output_type -> chat.v1.Message
+	111, // 201: chat.v1.MessageService.GetHistory:output_type -> chat.v1.GetHistoryResponse
+	113, // 202: chat.v1.ForumService.ListForumPosts:output_type -> chat.v1.ListForumPostsResponse
+	19,  // 203: chat.v1.ForumService.CreateForumPost:output_type -> chat.v1.ForumPost
+	19,  // 204: chat.v1.ForumService.DeleteForumPost:output_type -> chat.v1.ForumPost
+	117, // 205: chat.v1.ForumService.ListForumComments:output_type -> chat.v1.ListForumCommentsResponse
+	20,  // 206: chat.v1.ForumService.CreateForumComment:output_type -> chat.v1.ForumComment
+	20,  // 207: chat.v1.ForumService.DeleteForumComment:output_type -> chat.v1.ForumComment
+	121, // 208: chat.v1.ForumService.SetForumVote:output_type -> chat.v1.ForumVoteResult
+	123, // 209: chat.v1.DocumentService.GetDocument:output_type -> chat.v1.GetDocumentResponse
+	125, // 210: chat.v1.DocumentService.UpdateDocument:output_type -> chat.v1.UpdateDocumentResponse
+	127, // 211: chat.v1.AttachmentService.CreateUpload:output_type -> chat.v1.CreateUploadResponse
+	14,  // 212: chat.v1.AttachmentService.CompleteUpload:output_type -> chat.v1.Attachment
+	130, // 213: chat.v1.PushService.RegisterPushToken:output_type -> chat.v1.RegisterPushTokenResponse
+	132, // 214: chat.v1.PushService.UnregisterPushToken:output_type -> chat.v1.UnregisterPushTokenResponse
+	135, // 215: chat.v1.WorkspaceService.ListWorkspaces:output_type -> chat.v1.ListWorkspacesResponse
+	133, // 216: chat.v1.WorkspaceService.GetWorkspace:output_type -> chat.v1.Workspace
+	138, // 217: chat.v1.WorkspaceService.CreateWorkspace:output_type -> chat.v1.CreateWorkspaceResponse
+	140, // 218: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:output_type -> chat.v1.UpdateWorkspaceGeneralResponse
+	142, // 219: chat.v1.WorkspaceService.RenameWorkspace:output_type -> chat.v1.RenameWorkspaceResponse
+	144, // 220: chat.v1.WorkspaceService.DeleteWorkspace:output_type -> chat.v1.DeleteWorkspaceResponse
+	146, // 221: chat.v1.WorkspaceService.SelectWorkspace:output_type -> chat.v1.SelectWorkspaceResponse
+	149, // 222: chat.v1.SearchService.SearchMessages:output_type -> chat.v1.SearchMessagesResponse
+	156, // [156:223] is the sub-list for method output_type
+	89,  // [89:156] is the sub-list for method input_type
+	89,  // [89:89] is the sub-list for extension type_name
+	89,  // [89:89] is the sub-list for extension extendee
+	0,   // [0:89] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_chat_proto_init() }
@@ -9629,9 +9849,9 @@ func file_chat_v1_chat_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_chat_proto_rawDesc), len(file_chat_v1_chat_proto_rawDesc)),
 			NumEnums:      11,
-			NumMessages:   137,
+			NumMessages:   140,
 			NumExtensions: 0,
-			NumServices:   9,
+			NumServices:   10,
 		},
 		GoTypes:           file_chat_v1_chat_proto_goTypes,
 		DependencyIndexes: file_chat_v1_chat_proto_depIdxs,

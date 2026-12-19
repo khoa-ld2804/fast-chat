@@ -20,6 +20,7 @@ import {
   MfaMethod,
   RoomKind,
   RoomService,
+  SearchService,
   SessionService,
   WorkspaceService,
   type AuthResult as ProtoAuthResult,
@@ -28,7 +29,9 @@ import {
   type ForumComment as ProtoForumComment,
   type ForumPost as ProtoForumPost,
   type Message as ProtoMessage,
+  type MessageSearchHit as ProtoMessageSearchHit,
   type Room as ProtoRoom,
+  type SearchMessagesResponse as ProtoSearchMessagesResponse,
   type User as ProtoUser,
   type UserPreferences as ProtoPrefs,
   type Workspace as ProtoWorkspace,
@@ -55,6 +58,7 @@ import type {
   ForumPost,
   ForumVoteResult,
   Message,
+  MessageSearchHit,
   ReadState,
   Room,
   RoomKind as ApiRoomKind,
@@ -65,6 +69,7 @@ import type {
   WorkspaceChannelKind,
   WorkspaceDirectoryView,
   WorkspaceMutationResponse,
+  SearchMessagesResponse,
 } from "../../core/api/types";
 import {
   getAuthToken,
@@ -336,6 +341,31 @@ export function mapMessage(msg: ProtoMessage): Message {
   };
 }
 
+export function mapSearchHit(hit: ProtoMessageSearchHit): MessageSearchHit | null {
+  if (!hit.message) return null;
+  return {
+    message: mapMessage(hit.message),
+    score: hit.score,
+    roomName: hit.roomName,
+    snippet: hit.snippet,
+  };
+}
+
+export function mapSearchMessagesResponse(
+  res: ProtoSearchMessagesResponse,
+): SearchMessagesResponse {
+  const hits: MessageSearchHit[] = [];
+  for (const hit of res.hits) {
+    const mapped = mapSearchHit(hit);
+    if (mapped) hits.push(mapped);
+  }
+  return {
+    hits,
+    nextCursor: res.nextCursor || undefined,
+    tookMs: res.tookMs,
+  };
+}
+
 export function mapForumPost(post: ProtoForumPost): ForumPost {
   return {
     id: post.id,
@@ -453,6 +483,7 @@ function buildClients(baseUrl: string) {
     docs: createClient(DocumentService, transport),
     attachments: createClient(AttachmentService, transport),
     realtime: createClient(RealtimeService, transport),
+    search: createClient(SearchService, transport),
     workspaces: createClient(WorkspaceService, transport),
   };
 }
@@ -1302,6 +1333,19 @@ export function createRemoteChatApi(): ChatApi {
           userIds: res.userIds,
           updatedAtMs: parseBigInt(res.updatedAtMs),
         };
+      },
+    },
+    search: {
+      async searchMessages(req) {
+        const res = await rpc(() =>
+          clients().search.searchMessages({
+            query: req.query,
+            workspaceId: req.workspaceId ?? "",
+            limit: req.limit ?? 0,
+            cursor: req.cursor ?? "",
+          }),
+        );
+        return mapSearchMessagesResponse(res);
       },
     },
     workspaces: createRemoteWorkspacesApi(),

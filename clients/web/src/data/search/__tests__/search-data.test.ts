@@ -47,6 +47,8 @@ const {
   restoreRecentSearches,
   saveRecentSearches,
 } = await import("../recent.ts");
+const { mergeMessageHitResults, searchResultFromHit } = await import("../hit-results.ts");
+const { highlightParts } = await import("../../../core/search/index.ts");
 
 function memoryStorage(initial: Record<string, string> = {}): Storage & { data: Map<string, string> } {
   const data = new Map<string, string>(Object.entries(initial));
@@ -274,4 +276,90 @@ test("corrupt storage falls back to deterministic seed corpus", () => {
   const corpus = buildSearchCorpusFromStorage(storage);
   assert.ok(searchIndex(corpus.index, "nested replies").some((hit) => hit.kind === "forum-post"));
   assert.ok(searchIndex(corpus.index, "Q4 launch brief").some((hit) => hit.kind === "document"));
+});
+
+test("backend message hits map to message SearchResults and merge with local results", () => {
+  const users = {
+    maya: { id: "maya", name: "Maya Chen", presence: "online" as const, tone: "accent" as const },
+  };
+  const nowMs = Date.parse("2026-12-19T12:00:00.000Z");
+  const hit = {
+    message: {
+      id: "m-remote",
+      roomId: "design",
+      roomSeq: 4,
+      senderId: "maya",
+      clientMessageId: "c-1",
+      kind: "text" as const,
+      text: "The **蒼穹** surface token stays calm.",
+      attachments: [],
+      createdAt: "2026-12-19T11:55:00.000Z",
+    },
+    score: 3.5,
+    roomName: "design",
+    snippet: "The 蒼穹 surface token stays calm.",
+  };
+  const result = searchResultFromHit(hit, users, ["蒼穹"], nowMs);
+  assert.equal(result.id, "message:m-remote");
+  assert.equal(result.kind, "message");
+  assert.equal(result.title, "Maya Chen");
+  assert.equal(result.meta, "#design");
+  assert.equal(result.roomLabel, "#design");
+  assert.equal(result.roomId, "design");
+  assert.equal(result.authorId, "maya");
+  assert.equal(result.authorName, "Maya Chen");
+  assert.equal(result.text, "The 蒼穹 surface token stays calm.");
+  assert.equal(result.snippet, "The 蒼穹 surface token stays calm.");
+  assert.equal(result.time, "5m ago");
+  assert.equal(result.score, 3.5);
+  assert.ok(highlightParts(result.snippet, result.terms).some((part) => part.match && part.text === "蒼穹"));
+
+  // Empty backend snippet falls back to a local excerpt; DM rooms get @ labels.
+  const dmResult = searchResultFromHit(
+    {
+      ...hit,
+      message: { ...hit.message, id: "m-dm", roomId: "dm-maya", text: "quiet " + "x".repeat(400) },
+      roomName: "Maya Chen",
+      snippet: "",
+    },
+    { ...users, maya: { ...users.maya, name: "Maya Chen" } },
+    ["quiet"],
+    nowMs,
+  );
+  assert.equal(dmResult.roomLabel, "@Maya Chen");
+  assert.equal(dmResult.meta, "@Maya Chen");
+  assert.ok(dmResult.snippet.startsWith("quiet"));
+
+  const local = [
+    {
+      id: "forum-post:fp-1",
+      kind: "forum-post" as const,
+      title: "Design tokens",
+      snippet: "Tokens",
+      meta: "#design-review",
+      score: 2,
+      terms: ["design"],
+      roomId: "design-review",
+      roomLabel: "#design-review",
+      authorId: "maya",
+      text: "Design tokens",
+      time: "1h ago",
+    },
+    {
+      id: "message:m-local",
+      kind: "message" as const,
+      title: "Old local",
+      snippet: "Old local",
+      meta: "#design",
+      score: 1,
+      terms: ["design"],
+      roomId: "design",
+      roomLabel: "#design",
+      authorId: "maya",
+      text: "Old local",
+      time: "2h ago",
+    },
+  ];
+  const merged = mergeMessageHitResults([hit], users, ["蒼穹"], local, nowMs);
+  assert.deepEqual(merged.map((item) => item.id), ["message:m-remote", "forum-post:fp-1"]);
 });

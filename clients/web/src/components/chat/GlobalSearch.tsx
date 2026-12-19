@@ -24,6 +24,8 @@ export interface GlobalSearchProps {
   /** Initial scope; legacy chat scopes map onto global scopes. */
   initialScope?: SearchScope | GlobalSearchScope;
   autoFocus?: boolean;
+  /** Optional workspace filter for backend message search. */
+  workspaceId?: string;
   /** Optional host user map merged over the indexed users for avatars. */
   users?: Record<string, ChatUser>;
   onQueryChange$?: QRL<(query: string) => void>;
@@ -52,6 +54,7 @@ export const GlobalSearch = component$<GlobalSearchProps>((props) => {
   } = useGlobalSearch({
     initialQuery: props.initialQuery ?? "",
     initialScope: isGlobalSearchScope(props.initialScope) ? props.initialScope : "all",
+    workspaceId: props.workspaceId,
   });
 
   const open = props.open !== false;

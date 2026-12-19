@@ -59,13 +59,13 @@ Single deployable exposing:
 6. **Room shards** — N shards, each with one writer goroutine/thread; rooms assigned by hash(room_id) % N. Writer assigns per-room `room_seq`, appends to WAL, applies to hot state, wakes group commit, then hands committed events to the publisher (Centrifugo).
 7. **Hot room cache** — recent messages ring per active room, last_seq, recent client_message_id → message_id map; optional Kvrocks warm cache.
 8. **Message log** — WAL segments + snapshots per shard; group commit fsync; cold segments offloaded to object storage (adapter). Message truth (Postgres holds only projections/search index).
-9. **Search indexer** — async projection from WAL/outbox into Postgres `search_messages` with ParadeDB `pg_search` BM25 index (docs/03, docs/07); never on write path.
+9. **Search projection** — derived Postgres `search_messages` with ParadeDB `pg_search` BM25 + Lindera/IPADIC Japanese index (`docs/03`, `docs/07`); single-node v1 syncs via `messages` trigger, async WAL-tail indexer is the scale-out path; queried by `SearchService` (Bun + `pgdialect` over the shared pgx pool).
 10. **Adapters** — interfaces listed in §6.
 
 Zig extreme implements the same core contract. See risk R1 for protocol stack strategy.
 
 ### 3.3 Metadata + search store (Postgres + ParadeDB)
-Postgres 18 with ParadeDB extensions (`pg_search`, `pgvector`) as the single database image. Truth for users, credentials, sessions, identities, rooms, memberships, read states, documents, forum projections, attachments, push tokens, auth audit. `pg_search` BM25 index over `search_messages` for message search. No SQLite dev adapter: tests and dev use the same Postgres/ParadeDB image (docs/09).
+Postgres 18 with ParadeDB extensions (`pg_search`, `pgvector`) as the single database image. Truth for users, credentials, sessions, identities, rooms, memberships, read states, documents, forum projections, attachments, push tokens, auth audit. `pg_search` BM25 index over the derived `search_messages` projection (Lindera/IPADIC Japanese tokenization; trigger-synced in single-node v1) for `SearchService`. No SQLite dev adapter: tests and dev use the same Postgres/ParadeDB image (docs/09).
 
 ### 3.4 Kvrocks (cache/ephemeral)
 Redis-protocol KV store for: session/token cache, rate limits, hot room state, short-lived ceremonies (WebAuthn, OIDC state/nonce, TOTP enrollment, MFA challenge, one-time auth codes). Ephemeral presence is owned by Centrifugo (memory engine), not Kvrocks. TTL-bound keys, `maxmemory` + volatile-lru; AOF everysec + snapshots for warm restart. Never truth: Postgres/WAL remain authoritative; loss degrades gracefully (docs/12 §2.3).
@@ -130,7 +130,7 @@ Normative local/dev stack is Podman Compose (`deploy/compose.yaml`); prod is the
 | `kvrocks` | `apache/kvrocks` (pin latest stable) | `127.0.0.1:6666:6666` | session cache, rate limits, ceremonies, hot room state; volume `kvrocksdata`; password auth |
 | `rustfs` | RustFS (S3-compatible) | `127.0.0.1:9002:9000` S3 API, `127.0.0.1:9003:9001` console | blobs; bucket `chat-blobs` created by init job; volume `rustfsdata` |
 | `mailpit` | `axllent/mailpit` (dev only) | `127.0.0.1:1025:1025` SMTP, `127.0.0.1:8025:8025` web UI | dev SMTP sink; not deployed in prod |
-| `web` | Qwik static build served by `proxy` | via proxy | product web frontend static assets (mock-backed today; dev preview; real backend deferred) |
+| `web` | Qwik static build served by `proxy` | via proxy | product web frontend static assets (real backend default; mock mode via `VITE_CHAT_MODE=mock`; dev preview) |
 
 - Addressing inside compose: `postgres:5432`, `kvrocks:6666`, `rustfs:9000`, `mailpit:1025`, `core:9000`, `core:9100`, `centrifugo` realtime endpoint + gRPC server API port (pin exact ports/config from chosen Centrifugo release); public origin `APP_PUBLIC_URL` (dev `http://localhost:8080`, prod `https://chat.example.com`); S3 public endpoint for presigned URLs (`S3_PUBLIC_ENDPOINT`, dev `http://localhost:9002`).
 - Health: core `GET /healthz` (process alive, 200), `GET /readyz` on :9100 (ready when WAL open/replayed, Postgres + ParadeDB reachable, Kvrocks reachable, RustFS reachable, Centrifugo server API reachable; degraded mode details docs/03 §7; 503 + JSON reasons when not ready), `GET /metrics` Prometheus on :9100 (internal only; compose/Podman healthchecks wired to `/healthz`).
@@ -177,6 +177,6 @@ Zig build mirrors these as compile-time interfaces. No plugin runtime (Lua etc.)
 - RustFS latest stable — S3-compatible blob store (dev).
 - Mailpit latest stable — dev SMTP.
 - Podman + Podman Compose — local topology.
-- Qwik 2.0 RC pinned in `clients/web` (`2.0.0-rc.6`); the product frontend is built on it against the mock layer (real backend wiring deferred).
+- Qwik 2.0 RC pinned in `clients/web` (`2.0.0-rc.6`); the product frontend is built on it, wired to the Go core by default with the mock layer available via `VITE_CHAT_MODE=mock`.
 - Rune (anomalyco/rune) — pre-release, pin a revision; spike required. Native client for desktop + mobile from one Rust codebase (`clients/rune`), platform targets/adapters; verify GPU UI, IME/DnD, notifications, packaging, mobile targets, and Centrifugo binary protocol client support in spike.
 - DTCG Design Tokens Format Module 2025.10 (Oct 28, 2025).

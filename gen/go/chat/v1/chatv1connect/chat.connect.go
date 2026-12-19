@@ -45,6 +45,8 @@ const (
 	PushServiceName = "chat.v1.PushService"
 	// WorkspaceServiceName is the fully-qualified name of the WorkspaceService service.
 	WorkspaceServiceName = "chat.v1.WorkspaceService"
+	// SearchServiceName is the fully-qualified name of the SearchService service.
+	SearchServiceName = "chat.v1.SearchService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -240,6 +242,9 @@ const (
 	// WorkspaceServiceSelectWorkspaceProcedure is the fully-qualified name of the WorkspaceService's
 	// SelectWorkspace RPC.
 	WorkspaceServiceSelectWorkspaceProcedure = "/chat.v1.WorkspaceService/SelectWorkspace"
+	// SearchServiceSearchMessagesProcedure is the fully-qualified name of the SearchService's
+	// SearchMessages RPC.
+	SearchServiceSearchMessagesProcedure = "/chat.v1.SearchService/SearchMessages"
 )
 
 // AuthServiceClient is a client for the chat.v1.AuthService service.
@@ -2354,4 +2359,74 @@ func (UnimplementedWorkspaceServiceHandler) DeleteWorkspace(context.Context, *co
 
 func (UnimplementedWorkspaceServiceHandler) SelectWorkspace(context.Context, *connect.Request[v1.SelectWorkspaceRequest]) (*connect.Response[v1.SelectWorkspaceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.WorkspaceService.SelectWorkspace is not implemented"))
+}
+
+// SearchServiceClient is a client for the chat.v1.SearchService service.
+type SearchServiceClient interface {
+	SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error)
+}
+
+// NewSearchServiceClient constructs a client for the chat.v1.SearchService service. By default, it
+// uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses, and sends
+// uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or
+// connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewSearchServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) SearchServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	searchServiceMethods := v1.File_chat_v1_chat_proto.Services().ByName("SearchService").Methods()
+	return &searchServiceClient{
+		searchMessages: connect.NewClient[v1.SearchMessagesRequest, v1.SearchMessagesResponse](
+			httpClient,
+			baseURL+SearchServiceSearchMessagesProcedure,
+			connect.WithSchema(searchServiceMethods.ByName("SearchMessages")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// searchServiceClient implements SearchServiceClient.
+type searchServiceClient struct {
+	searchMessages *connect.Client[v1.SearchMessagesRequest, v1.SearchMessagesResponse]
+}
+
+// SearchMessages calls chat.v1.SearchService.SearchMessages.
+func (c *searchServiceClient) SearchMessages(ctx context.Context, req *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error) {
+	return c.searchMessages.CallUnary(ctx, req)
+}
+
+// SearchServiceHandler is an implementation of the chat.v1.SearchService service.
+type SearchServiceHandler interface {
+	SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error)
+}
+
+// NewSearchServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewSearchServiceHandler(svc SearchServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	searchServiceMethods := v1.File_chat_v1_chat_proto.Services().ByName("SearchService").Methods()
+	searchServiceSearchMessagesHandler := connect.NewUnaryHandler(
+		SearchServiceSearchMessagesProcedure,
+		svc.SearchMessages,
+		connect.WithSchema(searchServiceMethods.ByName("SearchMessages")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/chat.v1.SearchService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case SearchServiceSearchMessagesProcedure:
+			searchServiceSearchMessagesHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedSearchServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedSearchServiceHandler struct{}
+
+func (UnimplementedSearchServiceHandler) SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.SearchService.SearchMessages is not implemented"))
 }

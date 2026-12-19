@@ -11,13 +11,18 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/dialect/pgdialect"
 
 	"example.com/chat/migrations"
 )
 
-// Store wraps a pgx connection pool.
+// Store wraps a pgx connection pool plus a Bun query builder bound to the same
+// pool (via database/sql). Pool remains the source of truth for connections.
 type Store struct {
 	Pool *pgxpool.Pool
+	Bun  *bun.DB
 }
 
 // Open connects to Postgres and verifies connectivity.
@@ -34,11 +39,19 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 		pool.Close()
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
-	return &Store{Pool: pool}, nil
+	return &Store{Pool: pool, Bun: bun.NewDB(stdlib.OpenDBFromPool(pool), pgdialect.New())}, nil
 }
 
 // Close releases pool connections.
-func (s *Store) Close() { s.Pool.Close() }
+func (s *Store) Close() {
+	if s.Bun != nil {
+		_ = s.Bun.Close()
+	}
+	s.Pool.Close()
+}
+
+// BunDB returns the Bun query builder bound to the shared pgx pool.
+func (s *Store) BunDB() *bun.DB { return s.Bun }
 
 // Ping reports database readiness.
 func (s *Store) Ping(ctx context.Context) error { return s.Pool.Ping(ctx) }

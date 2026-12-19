@@ -685,6 +685,7 @@ export const WorkspaceView = component$<WorkspaceViewProps>((props) => {
           open={true}
           initialQuery={searchQuery}
           initialScope={searchScope}
+          workspaceId={activeWorkspaceId}
           users={usersView}
           autoFocus={live}
           onQueryChange$={onSearchQueryChange$}

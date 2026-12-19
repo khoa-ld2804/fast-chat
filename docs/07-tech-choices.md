@@ -4,7 +4,7 @@
 
 - **Realtime is Centrifugo, not a hand-rolled hub.** Standalone Centrifugo OSS (Go, Apache-2.0; pin exact release at M0 — current verified v6.10.6, Dec 14, 2026; memory engine v1 so no extra broker/Redis). Clients use Centrifugo's binary Protobuf client protocol and our raw proto-encoded `events.proto` payload bytes; core publishes via Centrifugo's gRPC server API after commit (async, never blocks ack), and Centrifugo proxy/credential auth validates sessions/room membership with core. No REST/JSON layer, no custom WebSocket streaming stack. Multi-node later swaps Centrifugo to its Redis-protocol engine (same client protocol/payloads).
 - **v1 truth stores:** **Postgres + ParadeDB** (metadata + search index) + **custom WAL/snapshots per core shard** (messages) + **RustFS/S3-compatible blobs**. Postgres handles all transactional metadata; WAL keeps messages off the Postgres hot path.
-- **ParadeDB is in v1** as the Postgres image (`pg_search` BM25; extension requires `pgvector`): metadata tables + async `search_messages` index. Search indexing is **never on the message write path**; it is an async projection from the committed WAL. Search RPC is a later milestone.
+- **ParadeDB is in v1** as the Postgres image (`pg_search` BM25; extension requires `pgvector`): metadata tables + derived `search_messages` projection. Single-node v1 keeps it in sync with an `AFTER INSERT/UPDATE/DELETE ON messages` trigger (same DB transaction as the SQL message write); the async WAL-tail indexer is the scale-out path that moves indexing off the write path. `SearchService.SearchMessages` is implemented (docs/02).
 - **Kvrocks is in v1** as the shared TTL cache: session/token cache, rate limits, hot room state, and auth ceremonies. Ephemeral presence is owned by Centrifugo. It is **never truth**; loss is tolerated (Postgres/WAL remain authoritative).
 - **ScyllaDB:** still deferred; drop-in `MessageLog` adapter option for horizontal history scale / multi-node.
 
@@ -17,7 +17,7 @@
 | Session token cache, rate limits, hot room state, auth ceremonies | **Kvrocks** (shared, TTL-bound, derived) | same Kvrocks (already multi-node safe via shared instance/cluster) |
 | Realtime fan-out, typing, presence, short channel history | **Centrifugo** (standalone Go server; binary Protobuf protocol; raw proto bytes via gRPC server API; memory engine v1) | Centrifugo Redis-protocol engine for multi-node; ephemeral state only, never truth |
 | Blobs | **RustFS** dev / S3-compatible prod | same + CDN |
-| Search (messages) | **ParadeDB `pg_search` BM25** async projection; Postgres FTS fallback not needed | same + vector search (`pgvector` already present) |
+| Search (messages) | **ParadeDB `pg_search` BM25** over trigger-synced `search_messages` (Lindera/IPADIC Japanese tokenization); Postgres FTS fallback not needed | async WAL-tail indexer (decouples writes) + vector search (`pgvector` already present) |
 | Dev email | **Mailpit** (SMTP sink) | operator SMTP relay (prod) |
 | Metrics/logs | Prometheus + structured logs | add tracing (OTel) |
 | Local orchestration | **Podman Compose** (proxy, core, postgres/ParadeDB, kvrocks, rustfs, mailpit) | systemd/containers; same images |
@@ -28,10 +28,10 @@ Verified (2026-12): ParadeDB Community is AGPL-3.0; `pg_search` 0.26.2 prebuilt 
 
 v1 role:
 - Single database image (`paradedb/paradedb`, Postgres 18) holds all metadata tables (docs/03 §2) and the search projection.
-- Migrations run `CREATE EXTENSION IF NOT EXISTS vector; CREATE EXTENSION IF NOT EXISTS pg_search CASCADE;` and create the `search_messages` table + `USING bm25 (...)` index (verify exact DDL/options against the pinned image at M0).
-- Search index is an async projection: WAL/outbox tail → search indexer → `search_messages(message_id, room_id, sender_id, created_at, deleted_at, text, attachments)` with `pg_search` index. Search is eventually consistent (sub-second to seconds); deleted messages are tombstoned/cleared; edits replace text; rebuild command replays WAL from shard 0. Indexer lag is a metric; stalls never affect writes/acks.
-- Search queries run in Postgres with membership filters (caller's visible rooms) via the core `SearchService` (later milestone; core gRPC, not direct DB access from clients).
-- **Do not put the message write path through it.** Messages live in the core WAL; `search_messages` is not authoritative for messages or for metadata.
+- Migration 0002 creates the `search_messages(message_id, room_id, sender_id, created_at, deleted_at, text, attachments)` table; migration 0006 replaces the index with `USING paradedb (message_id, (text::pdb.lindera(japanese)), room_id, sender_id, created_at)` and adds the `messages_search_sync` trigger on `messages` (INSERT/UPDATE/DELETE → `search_messages` upsert/delete).
+- In single-node v1 the trigger keeps `search_messages` consistent in the same transaction as the SQL message write (edits replace text, deletes tombstone/clear visibility via `deleted_at`, physical deletes remove rows); the table stays derived/rebuildable. The async WAL-tail indexer remains the scale-out path so indexing lag never affects writes/acks.
+- Search queries run in Postgres with membership filters (caller's joined rooms, optional workspace filter, `deleted_at IS NULL`) via `SearchService` over Bun (`uptrace/bun` + `pgdialect`) bound to the shared pgx pool (`stdlib.OpenDBFromPool`); 5s budget, default 25/max 50 page, opaque offset cursor. Core RPC only, not direct DB access from clients.
+- **Do not make `search_messages` authoritative.** It is a derived projection, not truth for messages or metadata; it duplicates message text for search and excludes deleted rows (`deleted_at IS NULL`).
 - License: AGPL-3.0 for Community — for a hosted SaaS review obligations (network-use source offer) or use ParadeDB Cloud/Enterprise; for a learning/self-host project it is fine. Requires the custom Postgres image/extension, not vanilla managed Postgres unless it supports `pg_search`.
 
 ## Kvrocks (cache / ephemeral)
@@ -102,7 +102,7 @@ Rule: don't implement security-critical or protocol-complex code yourself; use t
 | TOTP (RFC 6238/4226) | `github.com/pquerna/otp/totp` (pin latest stable at M0) | focused HOTP/TOTP/otpauth URI library, widely used | hand-rolled HMAC/TOTP, full 2FA frameworks |
 | RPC | `connectrpc.com/connect` v1.21.1 + `google.golang.org/protobuf` | Connect + gRPC + gRPC-Web from one handler; ConnectRPC codegen (`buf`) | grpc-go alone (browser needs proxy), twirp, go-kit |
 | Realtime server API client | Centrifugo gRPC server API proto client generated with `buf` from the pinned Centrifugo release; Centrifugo binary itself | typed publish/disconnect/presence calls over gRPC; no hand-rolled protocol; re-check proto/API at release pin | HTTP JSON server API (avoid JSON layer), custom WebSocket hub |
-| Postgres | `github.com/jackc/pgx/v5` v5.13.0 (+ `pgxpool`) | fastest mature Go PG driver; no ORM; explicit SQL; ParadeDB is wire-compatible Postgres | GORM, ent, sqlboiler |
+| Postgres | `github.com/jackc/pgx/v5` v5.13.0 (+ `pgxpool`); `github.com/uptrace/bun` v1.3.0 + `pgdialect` for `SearchService` queries only | pgx for explicit SQL; lightweight query builder bound to the same pgx pool via `stdlib.OpenDBFromPool` (`Store.BunDB()`) for search joins/filters | GORM, ent, sqlboiler, full ORM adoption |
 | Kvrocks client | `github.com/redis/go-redis/v9` (pin latest stable at M0) | Kvrocks speaks RESP; mature client, pooling, Lua scripts for atomic buckets | custom RESP client, KV frameworks |
 | Migrations | embedded SQL files + tiny migrate runner or `golang-migrate` CLI | no runtime dep bloat; tested forward/rollback | heavy migration frameworks |
 | Blob presign (S3-compatible) | `github.com/minio/minio-go/v7` v7.4.1 | works with RustFS + S3-compatible endpoints; presign/HEAD APIs; lighter than full AWS SDK | full AWS SDK if not needed |

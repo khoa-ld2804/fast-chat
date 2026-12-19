@@ -114,6 +114,9 @@ export function createTransportClient(transport: ApiTransport): ChatApi {
       sendTyping: (req) => call(transport, "realtime.sendTyping", req),
       getPresence: (req) => call(transport, "realtime.getPresence", req),
     },
+    search: {
+      searchMessages: (req) => call(transport, "search.searchMessages", req),
+    },
     workspaces: {
       list: (req = {}) => call(transport, "workspaces.list", req),
       select: (req) => call(transport, "workspaces.select", req),

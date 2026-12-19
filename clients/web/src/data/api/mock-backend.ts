@@ -20,6 +20,13 @@ import {
   validateTotpCode,
 } from "../../core/api/index.ts";
 import { normalizeAppearancePreferences } from "../../core/appearance/preferences.ts";
+import {
+  foldText,
+  makeSnippet,
+  plainTextFromMarkdown,
+  termVariants,
+  tokenizeQuery,
+} from "../../core/search/text.ts";
 import { normalizeWorkspaceState } from "../../core/permissions/seed.ts";
 import type { WorkspaceState } from "../../core/permissions/types.ts";
 import {
@@ -90,6 +97,8 @@ import type {
   Room,
   RoomEvent,
   RoomMember,
+  SearchMessagesRequest,
+  SearchMessagesResponse,
   SendMessageRequest,
   SendTypingRequest,
   SessionGrant,
@@ -616,6 +625,47 @@ function createSeedState(nowMs: number): MockState {
   };
 }
 
+/* ---------------- mock keyword search helpers ---------------- */
+
+function searchScoreText(text: string, tokens: readonly string[]): number {
+  if (!text || tokens.length === 0) return 0;
+  const folded = foldText(text);
+  let score = 0;
+  for (const token of tokens) {
+    const variants = termVariants(token);
+    let matched = "";
+    for (const variant of variants) {
+      if (variant && folded.includes(variant)) {
+        matched = variant;
+        break;
+      }
+    }
+    if (!matched) return 0;
+    let from = 0;
+    let count = 0;
+    while (from <= folded.length - matched.length) {
+      const index = folded.indexOf(matched, from);
+      if (index < 0) break;
+      count += 1;
+      from = index + matched.length;
+    }
+    score += count;
+  }
+  return Math.round(score * 100) / 100;
+}
+
+function decodeSearchCursor(raw: string | undefined): number | null {
+  if (!raw) return 0;
+  const match = /^o:(\d+)$/.exec(raw);
+  if (!match) return null;
+  const offset = Number(match[1]);
+  return Number.isSafeInteger(offset) && offset >= 0 ? offset : null;
+}
+
+function encodeSearchCursor(offset: number): string {
+  return `o:${offset}`;
+}
+
 /* ---------------- mock backend ---------------- */
 
 export class MockChatBackend implements ChatApi {
@@ -639,6 +689,7 @@ export class MockChatBackend implements ChatApi {
   readonly documents: ChatApi["documents"];
   readonly attachments: ChatApi["attachments"];
   readonly realtime: ChatApi["realtime"];
+  readonly search: ChatApi["search"];
   readonly workspaces: ChatApi["workspaces"];
 
   constructor(options: MockBackendOptions = {}) {
@@ -738,6 +789,9 @@ export class MockChatBackend implements ChatApi {
       getAccess: (req) => this.getWorkspaceAccess(req),
       updateAccess: (req) => this.updateWorkspaceAccess(req),
       reset: () => this.resetWorkspaces(),
+    };
+    this.search = {
+      searchMessages: (req) => this.searchMessages(req),
     };
   }
 
@@ -2295,6 +2349,74 @@ export class MockChatBackend implements ChatApi {
     };
   }
 
+  async searchMessages(req: SearchMessagesRequest): Promise<SearchMessagesResponse> {
+    const startedAt = this.nowFn();
+    await this.arrive();
+    const userId = this.requireUserId();
+    const query = typeof req?.query === "string" ? req.query.trim() : "";
+    if (!query) throw apiErrors.invalidArgument("Search query is required", "query");
+    if ([...query].length > 256) {
+      throw apiErrors.invalidArgument("Search query must be at most 256 characters", "query");
+    }
+    if (query.includes("\u0000") || query.includes("\r") || query.includes("\n")) {
+      throw apiErrors.invalidArgument("Search query contains invalid characters", "query");
+    }
+    const rawLimit = req?.limit ?? 0;
+    if (!Number.isInteger(rawLimit) || rawLimit < 0 || rawLimit > 50) {
+      throw apiErrors.invalidArgument("limit must be 1..50", "limit");
+    }
+    const limit = rawLimit === 0 ? 25 : rawLimit;
+    const offset = decodeSearchCursor(req?.cursor);
+    if (offset === null) throw apiErrors.invalidArgument("Invalid search cursor", "cursor");
+    const tokens = tokenizeQuery(query);
+    if (tokens.length === 0) {
+      return { hits: [], tookMs: Math.max(0, this.nowFn() - startedAt) };
+    }
+
+    const joinedRoomIds = new Set(
+      this.state.members.filter((member) => member.userId === userId).map((member) => member.roomId),
+    );
+    const workspaceId = (req?.workspaceId ?? "").trim();
+    const workspaceRoomIds = workspaceId
+      ? new Set(
+          this.state.channels
+            .filter((channel) => channel.workspaceId === workspaceId)
+            .map((channel) => channel.id),
+        )
+      : null;
+
+    const matches: Array<{ message: Message; roomName: string; score: number }> = [];
+    for (const room of this.state.rooms) {
+      if (!joinedRoomIds.has(room.id)) continue;
+      if (workspaceRoomIds && !workspaceRoomIds.has(room.id)) continue;
+      for (const message of this.state.messages[room.id] ?? []) {
+        if (message.deletedAt) continue;
+        const score = searchScoreText(message.text, tokens);
+        if (score <= 0) continue;
+        matches.push({ message, roomName: room.name, score });
+      }
+    }
+    matches.sort(
+      (a, b) =>
+        b.score - a.score ||
+        a.message.id.localeCompare(b.message.id) ||
+        a.message.roomId.localeCompare(b.message.roomId),
+    );
+    const page = matches.slice(offset, offset + limit);
+    const hasMore = matches.length > offset + page.length;
+    const hits = page.map(({ message, roomName, score }) => ({
+      message: clone(message),
+      score,
+      roomName,
+      snippet: makeSnippet(plainTextFromMarkdown(message.text), tokens, 220),
+    }));
+    return {
+      hits,
+      ...(hasMore ? { nextCursor: encodeSearchCursor(offset + page.length) } : {}),
+      tookMs: Math.max(0, this.nowFn() - startedAt),
+    };
+  }
+
   async toggleMessageReaction(
     req: ToggleMessageReactionRequest,
   ): Promise<ToggleMessageReactionResponse> {
@@ -3002,6 +3124,7 @@ export function createMockTransport(backend: MockChatBackend): ApiTransport {
       backend.completeUpload(input as CompleteUploadRequest),
     "realtime.sendTyping": (input) => backend.sendTyping(input as SendTypingRequest),
     "realtime.getPresence": (input) => backend.getPresence(input as GetPresenceRequest),
+    "search.searchMessages": (input) => backend.searchMessages(input as SearchMessagesRequest),
   };
   return {
     call(method, input) {

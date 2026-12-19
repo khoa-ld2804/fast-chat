@@ -25,6 +25,7 @@ import (
 	"example.com/chat/internal/forum"
 	"example.com/chat/internal/httpx"
 	"example.com/chat/internal/realtime"
+	"example.com/chat/internal/search"
 	"example.com/chat/internal/seed"
 	"example.com/chat/internal/store"
 	"example.com/chat/internal/workspace"
@@ -48,23 +49,31 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	startupCtx, cancelStartup := context.WithTimeout(ctx, 30*time.Second)
-	defer cancelStartup()
-
-	st, err := store.Open(startupCtx, cfg.DatabaseURL)
+	openCtx, cancelOpen := context.WithTimeout(ctx, 30*time.Second)
+	st, err := store.Open(openCtx, cfg.DatabaseURL)
+	cancelOpen()
 	if err != nil {
 		return err
 	}
 	defer st.Close()
 
 	if cfg.AutoMigrate {
-		if err := st.Migrate(startupCtx); err != nil {
+		// Large derived projections (e.g. the 0006 search index build over a
+		// huge messages table) can take many minutes; give migrations their
+		// own budget instead of the 30s startup timeout.
+		migrateCtx, cancelMigrate := context.WithTimeout(ctx, 60*time.Minute)
+		err := st.Migrate(migrateCtx)
+		cancelMigrate()
+		if err != nil {
 			return fmt.Errorf("migrate database: %w", err)
 		}
 		logger.Info("migrations applied")
 	}
 	if cfg.AutoSeed {
-		if err := seed.Run(startupCtx, st); err != nil {
+		seedCtx, cancelSeed := context.WithTimeout(ctx, 30*time.Second)
+		err := seed.Run(seedCtx, st)
+		cancelSeed()
+		if err != nil {
 			return fmt.Errorf("seed database: %w", err)
 		}
 		logger.Info("seed data ensured", "demo_email", seed.DemoEmail)
@@ -80,6 +89,7 @@ func run() error {
 	roomSvc := chat.NewRoomService(st)
 	workspaceSvc := workspace.NewService(st)
 	messageSvc := chat.NewMessageService(st, pub)
+	searchSvc := search.NewService(st, messageSvc)
 	pushSvc := chat.NewPushService(st)
 	forumSvc := forum.NewService(st, pub)
 	docSvc := docs.NewService(st, pub)
@@ -112,6 +122,7 @@ func run() error {
 			mux.Handle(chatv1connect.NewRoomServiceHandler(roomSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewWorkspaceServiceHandler(workspaceSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewMessageServiceHandler(messageSvc, handlerOpts...))
+			mux.Handle(chatv1connect.NewSearchServiceHandler(searchSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewForumServiceHandler(forumSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewDocumentServiceHandler(docSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewAttachmentServiceHandler(attachSvc, handlerOpts...))

@@ -61,7 +61,7 @@ Test list (must exist before M2/M3 exit):
 12. Rate limits: per-session message/typing limits; auth per-IP/per-account/per-email buckets; edge IP limits (unit/edge test); Kvrocks down → in-process fallback.
 13. Auth HTTP endpoints: OIDC start/callback happy path, invalid state/error param, provider down; no dev-login endpoint exists; verify-email/reset links handled by SPA calling Connect RPCs.
 14. Proto errors: codes + ErrorInfo reasons stable (incl. step_up_required fields); unknown fields tolerated.
-14a. Search projection: committed WAL message → search_messages row; delete/clear; rebuild from WAL; indexer stall does not affect writes.
+14a. Search projection: message insert/update/delete → trigger-synced `search_messages` row; deleted hidden; Japanese/English BM25 query + cursor paging; rebuild path (and async WAL-tail indexer at scale-out).
 15. Origin check / security unit tests: token redaction, CORS, allowed origins.
 
 ## 4b. Frozen fixture DB lifecycle (template clone model)
@@ -128,6 +128,6 @@ CI mapping that guarantees once-per-trigger: one workflow with concurrency cance
 
 ## 8. Web frontend test suite (current mock-backed state)
 
-- **Current suite:** `clients/web` has 20 Node test files / 170 passing tests (`node --test $(find src -name '*.test.ts' | sort)`, Node native TS stripping). Coverage: pure core (`core/{api,auth,chat,appearance,forum,documents,markdown,i18n}`) + data adapters/mock backends (`data/api` ChatApi mock with latency/version-conflict/idempotency/realtime bus, `data/auth` mock auth state machine incl. demo seed, forum/document storage, appearance settings, reactive helpers). Auth state-machine tests cover registration/login/MFA/TOTP/recovery/passkey limits/step-up/session caps/email-verify/reset/OIDC exchange against the mock auth backend; Passkey/WebAuthn virtual-authenticator Playwright tests above remain for the real backend.
+- **Current suite:** `clients/web` has 29 Node test files / 244 passing tests (`node --test $(find src -name '*.test.ts' | sort)`, Node native TS stripping). Coverage: pure core (`core/{api,auth,chat,appearance,forum,documents,markdown,i18n,search}`) + data adapters/mock backends (`data/api` ChatApi mock with latency/version-conflict/idempotency/realtime bus, `searchMessages` keyword/Japanese/cursor/error tests, remote search hit mapping, `data/auth` mock auth state machine incl. demo seed, forum/document storage, appearance settings, reactive helpers). Auth state-machine tests cover registration/login/MFA/TOTP/recovery/passkey limits/step-up/session caps/email-verify/reset/OIDC exchange against the mock auth backend; Passkey/WebAuthn virtual-authenticator Playwright tests above remain for the real backend.
 - **Build/type gates:** `pnpm typecheck`, `pnpm lint`, `pnpm build` (prod, product settings stub) and `pnpm build:preview`; Playwright integration smoke reports 47/47 production + 6/6 preview (current reported suite; no additional independent claim).
-- **Network boundary:** mock/auth layers make no network calls; only same-origin static asset/SSR document fetches (service worker static shell/assets/offline, route prefetch) exist. No provider/API/ConnectRPC/Centrifugo calls until real backend wiring.
+- **Network boundary:** default real mode uses ConnectRPC/Centrifugo/presigned uploads against the Go core; `VITE_CHAT_MODE=mock` makes no network calls (only same-origin static asset/SSR document fetches, service worker static shell/assets/offline, route prefetch).

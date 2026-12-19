@@ -177,6 +177,12 @@ func (s *MessageService) loadMessage(ctx context.Context, id, viewerID string) (
 	return s.messageFromRow(ctx, s.st.DB(), row, viewerID)
 }
 
+// LoadMessage returns a single message hydrated for viewerID (used by the
+// search service to attach reactions/attachments to search hits).
+func (s *MessageService) LoadMessage(ctx context.Context, id, viewerID string) (*chatv1.Message, error) {
+	return s.loadMessage(ctx, id, viewerID)
+}
+
 func viewerNeutralMessage(msg *chatv1.Message) *chatv1.Message {
 	if msg == nil {
 		return nil

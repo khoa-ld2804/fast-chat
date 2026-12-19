@@ -977,3 +977,29 @@ message SelectWorkspaceResponse {
   string active_workspace_id = 1;
   Workspace workspace = 2;
 }
+
+// ---------- SearchService (ParadeDB BM25 over message text; Lindera Japanese) ----------
+
+service SearchService {
+  rpc SearchMessages(SearchMessagesRequest) returns (SearchMessagesResponse);
+}
+
+message SearchMessagesRequest {
+  string query = 1;                       // keyword query; supports Japanese via Lindera/IPADIC tokenization
+  string workspace_id = 2;                // optional; restrict to caller's rooms in this workspace
+  uint32 limit = 3;                       // default 25, max 50
+  string cursor = 4;                      // opaque offset cursor from a previous response
+}
+
+message MessageSearchHit {
+  Message message = 1;
+  double score = 2;                       // BM25 relevance score (higher = better)
+  string room_name = 3;
+  string snippet = 4;                     // plain-text excerpt (Message.text remains full text)
+}
+
+message SearchMessagesResponse {
+  repeated MessageSearchHit hits = 1;
+  string next_cursor = 2;
+  uint32 took_ms = 3;
+}

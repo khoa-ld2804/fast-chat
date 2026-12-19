@@ -501,4 +501,4 @@ erDiagram
 ```
 
 Message log (WAL/snapshot) is the source of truth for messages; the ER shows metadata DB only.
-`search_messages` (ParadeDB BM25) is a derived async projection from the WAL, not shown as truth.
+`search_messages` (ParadeDB BM25 with Lindera Japanese tokenization) is a derived projection, not shown as truth: single-node v1 syncs it via migration 0006 trigger on `messages`; the async WAL-tail indexer is the scale-out path.

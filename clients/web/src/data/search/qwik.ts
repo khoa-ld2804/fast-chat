@@ -6,12 +6,15 @@ import {
   isBrowser,
   useComputed$,
   useSignal,
+  useTask$,
   useVisibleTask$,
   type ComputedSignal,
   type QRL,
   type Signal,
 } from "@qwik.dev/core";
+import type { MessageSearchHit } from "../../core/api/types.ts";
 import type { ChatUser } from "../../core/chat/types.ts";
+import { getMockApi } from "../api/qwik.ts";
 import {
   filterByScope,
   isGlobalSearchScope,
@@ -41,11 +44,14 @@ import {
   normalizeRecentQuery,
   removeRecentSearch,
 } from "./recent.ts";
+import { mergeMessageHitResults } from "./hit-results.ts";
 
 export interface UseGlobalSearchOptions {
   initialQuery?: string;
   initialScope?: GlobalSearchScope;
   recentLimit?: number;
+  /** Optional workspace filter for backend message keyword search. */
+  workspaceId?: string;
 }
 
 export interface GlobalSearchController {
@@ -92,10 +98,21 @@ export function useGlobalSearch(options: UseGlobalSearchOptions = {}): GlobalSea
   );
   const corpus = useSignal<SearchCorpus>(buildSearchCorpusFromStorage(null));
   const recentSearches = useSignal<string[]>([]);
+  const apiHits = useSignal<MessageSearchHit[]>([]);
+  /** Trimmed query whose backend search response is currently in apiHits. */
+  const apiQuery = useSignal("");
+  const searchRevision = useSignal(0);
 
   const users = useComputed$(() => corpus.value.users);
   const terms = useComputed$(() => tokenizeQuery(query.value));
-  const allResults = useComputed$(() => searchIndex(corpus.value.index, query.value));
+  const allResults = useComputed$(() => {
+    const rawQuery = query.value;
+    const trimmed = rawQuery.trim();
+    const local = searchIndex(corpus.value.index, rawQuery);
+    if (!trimmed) return [];
+    if (apiQuery.value !== trimmed) return local;
+    return mergeMessageHitResults(apiHits.value, users.value, terms.value, local);
+  });
   const results = useComputed$(() => filterByScope(allResults.value, scope.value));
   const counts = useComputed$(() => scopeCounts(allResults.value));
 
@@ -106,6 +123,42 @@ export function useGlobalSearch(options: UseGlobalSearchOptions = {}): GlobalSea
     recentSearches.value = loadRecentSearches(storage);
   });
 
+  // Keyword message search over the active backend (real SearchService or the
+  // mock transport). Local forum/doc/person/room results stay in the merge.
+  useTask$(({ track, cleanup }) => {
+    if (!isBrowser) return;
+    const nextQuery = track(() => query.value).trim();
+    const workspaceId = track(() => options.workspaceId ?? "").trim();
+    track(() => searchRevision.value);
+    let cancelled = false;
+    cleanup(() => {
+      cancelled = true;
+    });
+    if (!nextQuery) {
+      apiQuery.value = "";
+      apiHits.value = [];
+      return;
+    }
+    if (apiQuery.value !== nextQuery) apiQuery.value = "";
+    const api = getMockApi();
+    void api.search
+      .searchMessages({
+        query: nextQuery,
+        ...(workspaceId ? { workspaceId } : {}),
+        limit: 50,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        apiHits.value = res.hits;
+        apiQuery.value = nextQuery;
+      })
+      .catch(() => {
+        if (cancelled) return;
+        apiHits.value = [];
+        apiQuery.value = "";
+      });
+  });
+
   // eslint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(({ cleanup }) => {
     if (!isBrowser) return;
@@ -113,6 +166,10 @@ export function useGlobalSearch(options: UseGlobalSearchOptions = {}): GlobalSea
     const refresh = () => {
       corpus.value = buildSearchCorpusFromStorage(storage, Date.now());
       recentSearches.value = loadRecentSearches(storage);
+    };
+    const invalidate = () => {
+      refresh();
+      searchRevision.value += 1;
     };
     refresh();
     const onStorage = (event: StorageEvent) => {
@@ -125,11 +182,11 @@ export function useGlobalSearch(options: UseGlobalSearchOptions = {}): GlobalSea
         key.startsWith(SEARCH_FORUM_STORAGE_PREFIX) ||
         key.startsWith(SEARCH_DOCUMENT_STORAGE_PREFIX)
       ) {
-        refresh();
+        invalidate();
       }
     };
-    const onInvalidate = () => refresh();
-    const onFocus = () => refresh();
+    const onInvalidate = () => invalidate();
+    const onFocus = () => invalidate();
     window.addEventListener("storage", onStorage);
     window.addEventListener("chat:search-invalidate", onInvalidate);
     window.addEventListener("focus", onFocus);

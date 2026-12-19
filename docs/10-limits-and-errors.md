@@ -244,6 +244,17 @@ Server validates authoritatively; clients mirror these bounds for instant local 
 | write rate | coalesced client writes (no RPC per slider tick); ≤30 `UpdatePreferences`/min per user | inclusive | `resource_exhausted/rate_limited` (`retryable:true`, with `retry_after_ms`) |
 | auth scope | authenticated user only; preferences are always caller-owned (no `user_id` parameter); unauthenticated | — | `unauthenticated/*` |
 
+### 3.12 Search (`SearchService.SearchMessages`)
+| Item | Rule | Boundary | Error |
+|---|---|---|---|
+| query | non-empty after trim; ≤256 Unicode runes; no NUL/CR/LF; ParadeDB parse errors surface as invalid query | inclusive 256 runes | `invalid_argument/empty_query`, `invalid_argument/query_too_long`, `invalid_argument/invalid_query` |
+| limit | 0 = default 25; otherwise 1–50; >50 rejected, not clamped | inclusive 50 | `invalid_argument/invalid_limit` |
+| cursor | empty = offset 0; otherwise opaque base64url `o:<non-negative offset>` from a previous response | format | `invalid_argument/invalid_cursor` |
+| visibility | caller's joined rooms only; optional `workspace_id` narrows to rooms in that workspace; deleted messages excluded (`deleted_at IS NULL`) | — | empty result (no error) when no joined rooms |
+| paging/ordering | score DESC then `message_id` ASC; page size `limit`; `next_cursor` present iff more rows exist (`limit+1` lookahead) | — | — |
+| snippet | plain-text rune-safe excerpt around first case-insensitive matching query term, ~220 runes + ellipsis; `Message.text` remains full text | — | — |
+| budget/storage | 5s request budget; storage/query failures map to storage_unavailable; auth required | — | `unavailable/storage_unavailable`; `unauthenticated/invalid_token` |
+
 ## 4. Error contract
 
 - Every RPC error: Connect code + `ErrorInfo{reason, field, retryable, retry_after_ms, limit, current_revision, step_up_max_age_s, provider_id, action}` in details. `reason` is the stable machine contract; message text is human copy (not parsed by clients).
