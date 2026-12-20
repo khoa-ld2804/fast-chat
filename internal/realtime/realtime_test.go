@@ -339,3 +339,41 @@ func TestErrorReasons(t *testing.T) {
 		t.Fatalf("reason = %q, want room_not_found", reason)
 	}
 }
+
+func TestSendTypingDebounceAndRateLimit(t *testing.T) {
+	pub := &recordingPublisher{}
+	svc := newTestService(pub, "r1")
+	now := time.UnixMilli(100_000)
+	svc.now = func() time.Time { return now }
+	ctx := ctxWithUser("user-1")
+	req := connect.NewRequest(&chatv1.SendTypingRequest{RoomId: "r1", Typing: true})
+	if _, err := svc.SendTyping(ctx, req); err != nil {
+		t.Fatalf("first SendTyping: %v", err)
+	}
+	first := append([]byte(nil), pub.data...)
+	now = now.Add(time.Second)
+	if _, err := svc.SendTyping(ctx, req); err != nil {
+		t.Fatalf("debounced SendTyping: %v", err)
+	}
+	if string(pub.data) != string(first) {
+		t.Fatal("typing republished within 2s debounce window")
+	}
+	now = now.Add(time.Second)
+	if _, err := svc.SendTyping(ctx, req); err != nil {
+		t.Fatalf("post-debounce SendTyping: %v", err)
+	}
+	var ev chatv1.TypingEvent
+	if err := proto.Unmarshal(pub.data, &ev); err != nil || ev.SentAtMs != 102_000 {
+		t.Fatalf("republished event = %+v, err=%v", &ev, err)
+	}
+	// Session burst is 30; 1s refills 0.5 token, so 28 more at t=102s exhaust it.
+	for i := 0; i < 28; i++ {
+		if _, err := svc.SendTyping(ctx, req); err != nil {
+			t.Fatalf("typing burst %d: %v", i, err)
+		}
+	}
+	_, err := svc.SendTyping(ctx, req)
+	if connect.CodeOf(err) != connect.CodeResourceExhausted || errReason(t, err) != "rate_limited" {
+		t.Fatalf("typing over burst: code=%v reason=%q err=%v", connect.CodeOf(err), errReason(t, err), err)
+	}
+}

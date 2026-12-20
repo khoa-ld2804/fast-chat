@@ -502,3 +502,237 @@ erDiagram
 
 Message log (WAL/snapshot) is the source of truth for messages; the ER shows metadata DB only.
 `search_messages` (ParadeDB BM25 with Lindera Japanese tokenization) is a derived projection, not shown as truth: single-node v1 syncs it via migration 0006 trigger on `messages`; the async WAL-tail indexer is the scale-out path.
+
+## 12. Project management (Projects) — entities, task lifecycle & board realtime (implemented v1)
+
+Design: `design/project-management.md`; **normative behavior/schema/RPCs: `docs/13-project-management.md`** (§3 domain, §5 schema, §6 API, §7 realtime/notifications); storage rationale: docs/07 §Project management; frontend modules: docs/11 §8. **Implemented v1 (PM0–PM1 scope as built; 2026-12-19) — migration `0008_project_management.sql`, `internal/projects/**` (42 `ProjectService` RPCs) + `SearchService.SearchTasks`, `internal/realtime` `project:<id>` channels (≤50); diagram reflects shipped schema**; the diagram below is a simplified overview of docs/13 §5.2 (`0008_project_management.sql`: `projects`, `project_members`, `project_sections`, `labels`, `project_tasks`, `task_labels`, `task_checklist_items`, `task_comments`, `task_links`, `task_attachments`, `project_activity`, `pm_notifications`, `pm_idempotency`, `message_task_refs`, `search_tasks` projection). Messages stay in the WAL/snapshot log; task links store only `kind` + `ref_id` (or https URL) and are resolved live against the caller's permissions — no snippets copied. `search_tasks` is a derived ParadeDB BM25 + Lindera projection refreshed by trigger in the task write transaction, never truth.
+
+```mermaid
+erDiagram
+  WORKSPACES ||--o{ PROJECTS : contains
+  USERS ||--o{ PROJECTS : "lead / creates"
+  PROJECTS ||--o{ PROJECT_MEMBERS : "explicit members (LEAD/EDITOR/VIEWER)"
+  USERS ||--o{ PROJECT_MEMBERS : "member"
+  PROJECTS ||--o{ PROJECT_SECTIONS : "ordered board columns"
+  PROJECTS ||--o{ LABELS : defines
+  PROJECTS ||--o{ PROJECT_TASKS : contains
+  PROJECT_SECTIONS ||--o{ PROJECT_TASKS : "section_id + rank"
+  USERS ||--o{ PROJECT_TASKS : "assignee / creator"
+  PROJECT_TASKS ||--o{ TASK_LABELS : tagged
+  LABELS ||--o{ TASK_LABELS : "applied as"
+  PROJECT_TASKS ||--o{ TASK_CHECKLIST_ITEMS : "checklist <=50"
+  PROJECT_TASKS ||--o{ TASK_COMMENTS : "flat comments"
+  USERS ||--o{ TASK_COMMENTS : writes
+  PROJECT_TASKS ||--o{ TASK_LINKS : "MESSAGE / DOCUMENT_ROOM / FORUM_POST / EXTERNAL_URL"
+  PROJECT_TASKS ||--o{ TASK_ATTACHMENTS : "bound attachments"
+  ATTACHMENTS ||--o{ TASK_ATTACHMENTS : "existing attachment rows"
+  PROJECT_TASKS ||--o{ TASK_WATCHERS : watches
+  USERS ||--o{ TASK_WATCHERS : watches
+  PROJECTS ||--o{ PROJECT_ACTIVITY : "ordered by seq"
+  PROJECT_TASKS ||--o{ PROJECT_ACTIVITY : "emits"
+  USERS ||--o{ PM_NOTIFICATIONS : receives
+  PROJECT_TASKS ||--o{ PM_NOTIFICATIONS : "about"
+  MESSAGES ||--o{ MESSAGE_TASK_REFS : "task_refs <=5"
+
+  PROJECTS {
+    text id PK
+    text workspace_id FK
+    text key "2-6 chars [A-Z][A-Z0-9]*, unique per workspace, immutable"
+    text name
+    text description_markdown
+    text visibility "WORKSPACE | PRIVATE"
+    text lead_id FK
+    text status "ACTIVE | ARCHIVED (soft-deleted_at + purge_at 30d)"
+    bigint activity_seq
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz deleted_at
+    timestamptz purge_at
+  }
+  PROJECT_MEMBERS {
+    text project_id PK
+    text user_id PK
+    text role "LEAD | EDITOR | VIEWER"
+    timestamptz joined_at
+  }
+  PROJECT_SECTIONS {
+    text id PK
+    text project_id FK
+    text name "1-48, unique per project"
+    text kind "TODO | IN_PROGRESS | DONE"
+    text rank "lexicographic fractional rank"
+    bigint version
+    timestamptz deleted_at
+  }
+  PROJECT_TASKS {
+    text id PK
+    text project_id FK
+    text section_id FK
+    bigint number "display key KEY-<number>, assigned from projects.task_seq"
+    text title "1-200 code points"
+    text description_markdown "<=16384 bytes"
+    text assignee_id FK "nullable, single assignee"
+    text priority "NONE | LOW | MEDIUM | HIGH | URGENT"
+    date due_date "nullable, date-only YYYY-MM-DD"
+    text rank "lexicographic rank within section"
+    boolean completed "derived from section.kind = DONE, never client-writable"
+    text created_by FK
+    bigint version
+    timestamptz completed_at
+    timestamptz deleted_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  LABELS {
+    text id PK
+    text project_id FK
+    text name "1-24, unique per project, <=50 labels"
+    text tone "neutral | accent | success | warning | danger"
+    bigint version
+  }
+  TASK_LABELS {
+    text task_id PK
+    text label_id PK "<=5 labels per task"
+  }
+  TASK_CHECKLIST_ITEMS {
+    text id PK
+    text task_id FK
+    text text "1-200 code points"
+    boolean done
+    text rank
+    bigint version
+  }
+  TASK_COMMENTS {
+    text id PK
+    text task_id FK
+    text author_id FK
+    text body_markdown "1-4000 bytes, flat"
+    text client_comment_id "idempotency"
+    bigint version
+    timestamptz created_at
+    timestamptz updated_at
+    timestamptz deleted_at
+  }
+  TASK_LINKS {
+    text id PK
+    text task_id FK
+    text kind "MESSAGE | DOCUMENT_ROOM | FORUM_POST | EXTERNAL_URL"
+    text ref_id "nullable for EXTERNAL_URL"
+    text url "only EXTERNAL_URL, https, <=2048 bytes"
+    text created_by FK
+    timestamptz created_at
+  }
+  TASK_ATTACHMENTS {
+    text task_id PK
+    text attachment_id PK "existing ATTACHMENTS rows, <=20/task, 25 MiB each"
+    text added_by FK
+    timestamptz created_at
+  }
+  TASK_WATCHERS {
+    text task_id PK
+    text user_id PK
+  }
+  PROJECT_ACTIVITY {
+    bigint project_id_seq PK "project-scoped seq, total order per project"
+    text project_id FK
+    text task_id FK "nullable"
+    text actor_id FK
+    text type "PROJECT_UPDATED / SECTION_* / LABEL_* / TASK_CREATED|UPDATED|MOVED|DELETED / COMMENT_*"
+    jsonb payload "compact diff + entity refs"
+    timestamptz created_at
+  }
+  PM_NOTIFICATIONS {
+    text id PK
+    text user_id FK
+    text workspace_id
+    text kind "ASSIGNED | MENTIONED | COMMENTED | COMPLETED | PROJECT_ACCESS"
+    text project_id FK
+    text task_id FK
+    text comment_id FK "nullable"
+    text actor_id FK
+    timestamptz created_at
+    timestamptz read_at
+    bigint version
+  }
+  MESSAGE_TASK_REFS {
+    text message_id PK
+    text task_id PK "<=5 task refs per message"
+  }
+```
+
+Notes: exact DDL/columns/constraints are normative in docs/13 §5.2 (this ER is a readable overview, not a second schema). `PROJECTS.task_seq` allocates `<KEY>-<number>` inside the create transaction; `search_tasks` (task_id, project_id, workspace_id, visibility, title, description_markdown, label_names[], updated_at; title weighted above description) is a derived projection, not shown. No milestones table in v1 (PM v2). `task_links` unique `(task_id, kind, ref_id)` for non-URL kinds; titles/snippets never stored; reads resolve live and return `{kind, accessible:false}` with no existence leak. Permissions: effective permission = workspace role + project role (`LEAD`/`EDITOR`/`VIEWER`); `PRIVATE` projects visible to explicit members + workspace owners/admins; `WORKSPACE` visible to all workspace members (join as EDITOR).
+
+### 12.1 Task lifecycle & move (optimistic + `base_version` reconcile)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User (card drag / keyboard move / Move to…)
+  participant C as Qwik client (core/projects store + outbox)
+  participant API as Go core ProjectService (ConnectRPC)
+  participant PG as Postgres (project_tasks + project_activity + pm_idempotency)
+  participant CF as Centrifugo project:<project_id>
+  participant O as Other clients
+  U->>C: drop in section S / Enter in move mode / menu
+  C->>C: optimistic move (temp rank, pending mutation one per entity)
+  C->>API: MoveTask(task_id, target_section_id, after_task_id, base_version, client_request_id)
+  API->>PG: BEGIN; idempotency check(client_request_id); SELECT tasks/section FOR UPDATE; RBAC EDITOR+
+  alt base_version matches
+    PG->>PG: fractional rank between neighbors (rebalance per docs/13 §5.1); version++; completed derived from section.kind; append PROJECT_ACTIVITY(seq)
+    PG-->>API: commit(Task snapshot, activity seq)
+    API-->>C: Task(version+1, rank, section_id)
+    API--)CF: publish ProjectEvent(TASK_MOVED, seq, full Task snapshot) after commit (async)
+    CF--)O: apply strictly by seq (higher version wins; own client_request_id deduped)
+    C->>C: reconcile ack/event; clear pending
+  else version_conflict (task changed since loaded)
+    PG-->>API: current Task
+    API-->>C: failed_precondition/version_conflict + current Task
+    C->>C: roll back optimistic move; refetch task/sections (GetTask/ListTasks); show notice "changed since you opened it" + Show latest; keep drafts where safe; no auto-retry
+  else transport failure / offline
+    C->>C: keep optimistic card + queued glyph; persist outbox entry (one pending mutation per entity; later edit coalesces or aborts visibly)
+    C->>API: replay on reconnect with same client_request_id (idempotent; backoff+jitter)
+    Note over C,API: conflict on replay follows the same rollback + notice path
+  end
+```
+
+```text
+ASCII summary:
+  UI action ──► optimistic move (temp rank) ──► MoveTask(base_version, client_request_id)
+       ▲                                               │
+       │                                    ┌──────────┴──────────┐
+       │                                    ▼                     ▼
+       │                             ack/event(version+)   version_conflict
+       │                                    │                     │
+       └──── reconcile by version ──────────┘                     ▼
+                                                   rollback + refetch + notice (Show latest, drafts kept)
+  Postgres commit ──► async Centrifugo ProjectEvent(seq, full snapshot) ──► others (order by seq; gap → SyncProject)
+```
+
+ASCII lifecycle: `TODO section → IN_PROGRESS section → DONE section` (any section to any section allowed; `completed=true`/`completed_at` derived only when target section kind is DONE, cleared on leaving). Sections can be created/renamed/reordered/deleted by LEAD/EDITOR (≤20, ≥1 per kind; delete asks target section for contained tasks). Checklist item changes fold into `TASK_UPDATED` (no separate activity/notification). Deleting a task is soft delete (`TaskDeleted`); comments/tombstones/activity remain for audit; deleted project is `deleted_at` + 30-day `purge_at` (restorable by support path if configured, else purged by sweeper).
+
+### 12.2 Board realtime (`SyncProject`) + message → task / task refs
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User in #design chat
+  participant W as Qwik client (chat + projects)
+  participant API as Go core (ProjectService / MessageService / SearchService)
+  participant PG as Postgres (+ search_tasks trigger)
+  participant CF as Centrifugo (room:<id>, project:<id>, user:<id>)
+  participant B as Other clients viewing board
+  U->>W: message hover → Create task → QuickCreateDialog → submit
+  W->>API: CreateTaskFromMessage(message_id, project_id, section_id?, client_request_id, client_task_id?)
+  API->>PG: BEGIN; verify room read + project EDITOR; allocate task_seq; insert project_tasks + TASK_LINKS(MESSAGE) + watcher(creator) + PROJECT_ACTIVITY(seq) + notification?; search_tasks trigger
+  PG-->>API: commit(Task snapshot, seq)
+  API-->>W: Task (temp client_task_id replaced)
+  API--)CF: publish ProjectEvent(TASK_CREATED, seq, Task) on project:<id>
+  CF--)B: insert/move card in section (apply by seq; own request deduped)
+  Note over U,B: Sharing a task to a room: SendMessage(task_refs ≤5) → message carries refs; readers resolve via ResolveTaskRefs (≤20) → accessible summary or {accessible:false} "Task unavailable"
+  B->>API: subscribe/reconnect/foreground → GetProject(activity_seq) → SyncProject(after_seq=last_seq)
+  API-->>B: ordered ProjectEvents (or full_snapshot=true → replace project/sections/labels + ListTasks)
+  Note over B,CF: Client applies events strictly by seq; gap → SyncProject; user:<id> carries NotificationSummary unread_count; project channel auth revalidated on membership/visibility change.
+```
+
+ASCII sync: `subscribe project:<id> → GetProject (activity_seq) → SyncProject(after_seq=last_seq) → apply events by seq; gap/snapshot → replace project+sections+labels, refetch ListTasks`. Notifications: created in the triggering transaction (`ASSIGNED`, `MENTIONED`, `COMMENTED`, `COMPLETED`, `PROJECT_ACCESS`; no self-notify; consecutive identical deduped); `NotificationSummary` coalesced snapshot on `user:<id>`; inbox `ListNotifications` day-grouped; click marks read via `MarkNotificationsRead` then `GetTask` navigation (stale → "Task unavailable" + read). Offline: task field edits, moves, checklist, comments queue with one pending mutation per entity; project/section/label creation, attachments, links/invites require connection (docs/13 §7.2).

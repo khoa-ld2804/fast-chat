@@ -102,6 +102,8 @@ enum UserEventType {
   USER_EVENT_TYPE_READ_STATE_UPDATED = 1;
   USER_EVENT_TYPE_SESSION_REVOKED = 2;
   USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED = 3;
+  USER_EVENT_TYPE_NOTIFICATION_SUMMARY = 4;
+  USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED = 5;
 }
 
 message UserEvent {
@@ -112,7 +114,35 @@ message UserEvent {
     ReadState read_state = 10;
     SessionRevoked session_revoked = 11;
     RoomMembershipChanged membership_changed = 12;
+    NotificationSummary notification_summary = 13;
+    ProjectAccessChanged project_access_changed = 14;
   }
+}
+
+// Coalesced unread notification summary for user:<user_id>.
+message NotificationSummary {
+  uint32 unread_count = 1;
+  Notification latest_notification = 2;   // optional; latest unread notification
+}
+
+enum ProjectAccessValue {
+  PROJECT_ACCESS_VALUE_UNSPECIFIED = 0;
+  PROJECT_ACCESS_VALUE_GRANTED = 1;
+  PROJECT_ACCESS_VALUE_REVOKED = 2;
+}
+
+enum ProjectAccessReason {
+  PROJECT_ACCESS_REASON_UNSPECIFIED = 0;
+  PROJECT_ACCESS_REASON_VISIBILITY = 1;
+  PROJECT_ACCESS_REASON_MEMBERSHIP = 2;
+  PROJECT_ACCESS_REASON_PROJECT_DELETED = 3;
+}
+
+message ProjectAccessChanged {
+  string project_id = 1;
+  string workspace_id = 2;
+  ProjectAccessValue access = 3;
+  ProjectAccessReason reason = 4;
 }
 
 message SessionRevoked {
@@ -157,6 +187,7 @@ service RealtimeService {
 
 message GetRealtimeTokenRequest {
   repeated string room_ids = 1;           // 0..200 distinct room ids; every room must be joined by caller
+  repeated string project_ids = 2;        // 0..50 distinct project ids; every project must be viewable by caller
 }
 
 message RealtimeChannelToken {
@@ -176,13 +207,15 @@ message RoomSubscription {
 }
 
 message SubscribeRequest {
-  repeated RoomSubscription rooms = 1;    // 1..200 distinct; logical channel subscription intent; unauthorized rooms rejected
+  repeated RoomSubscription rooms = 1;    // 0..200 distinct; logical channel subscription intent; unauthorized rooms rejected
+  repeated string project_ids = 2;        // 0..50 distinct project ids; unauthorized projects rejected
 }
 
 message StreamReady {
   string stream_id = 1;
   repeated string room_ids = 2;           // accepted rooms, same order as request
   int64 server_timestamp_ms = 3;          // logical ready frame (Centrifugo ack marks real subscription)
+  repeated string project_ids = 4;        // accepted projects, same order as request
 }
 
 message Heartbeat {

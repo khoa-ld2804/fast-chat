@@ -116,6 +116,7 @@ message Message {
   google.protobuf.Timestamp deleted_at = 12;
   repeated MessageReaction reactions = 13;
   bool pinned = 14;
+  repeated string task_ref_ids = 15;      // linked task ids (resolved live via ResolveTaskRefs)
 }
 
 message ReadState {
@@ -701,6 +702,7 @@ message SendMessageRequest {
   string text = 4;
   repeated string attachment_ids = 5;
   string reply_to_message_id = 6;
+  repeated string task_refs = 7;          // optional linked task ids (<=5, viewable by sender)
 }
 
 message EditMessageRequest {
@@ -847,11 +849,21 @@ service AttachmentService {
   rpc CompleteUpload(CompleteUploadRequest) returns (Attachment);
 }
 
+enum AttachmentPurpose {
+  ATTACHMENT_PURPOSE_UNSPECIFIED = 0;
+  ATTACHMENT_PURPOSE_MESSAGE = 1;
+  ATTACHMENT_PURPOSE_EMOJI = 2;
+  ATTACHMENT_PURPOSE_STICKER = 3;
+  ATTACHMENT_PURPOSE_PACK_ICON = 4;
+  ATTACHMENT_PURPOSE_TASK_ATTACHMENT = 5; // room_id must be empty; bind via BindTaskAttachment
+}
+
 message CreateUploadRequest {
   string filename = 1;
   string content_type = 2;
   uint64 size = 3;
-  string room_id = 4;                     // optional binding
+  string room_id = 4;                     // optional binding (must be empty for TASK_ATTACHMENT)
+  AttachmentPurpose purpose = 5;          // default MESSAGE
 }
 
 message CreateUploadResponse {
@@ -982,6 +994,7 @@ message SelectWorkspaceResponse {
 
 service SearchService {
   rpc SearchMessages(SearchMessagesRequest) returns (SearchMessagesResponse);
+  rpc SearchTasks(SearchTasksRequest) returns (SearchTasksResponse);
 }
 
 message SearchMessagesRequest {
@@ -1000,6 +1013,773 @@ message MessageSearchHit {
 
 message SearchMessagesResponse {
   repeated MessageSearchHit hits = 1;
+  string next_cursor = 2;
+  uint32 took_ms = 3;
+}
+
+// ---------- Project management (docs/13; PM v1) ----------
+// PM entities + events live in this file because events.proto imports chat.proto;
+// events.proto re-uses these types in UserEvent and GetRealtimeToken.
+
+enum ProjectVisibility {
+  PROJECT_VISIBILITY_UNSPECIFIED = 0;
+  PROJECT_VISIBILITY_WORKSPACE = 1;
+  PROJECT_VISIBILITY_PRIVATE = 2;
+}
+
+enum ProjectStatus {
+  PROJECT_STATUS_UNSPECIFIED = 0;
+  PROJECT_STATUS_ACTIVE = 1;
+  PROJECT_STATUS_ARCHIVED = 2;
+}
+
+enum ProjectMemberRole {
+  PROJECT_MEMBER_ROLE_UNSPECIFIED = 0;
+  PROJECT_MEMBER_ROLE_VIEWER = 1;
+  PROJECT_MEMBER_ROLE_EDITOR = 2;
+  PROJECT_MEMBER_ROLE_LEAD = 3;
+}
+
+enum ProjectPermissions {
+  PROJECT_PERMISSIONS_UNSPECIFIED = 0;
+  PROJECT_PERMISSIONS_VIEW = 1;
+  PROJECT_PERMISSIONS_EDIT = 2;            // create/edit tasks, comments, checklist, links, attachments
+  PROJECT_PERMISSIONS_MANAGE = 4;          // metadata, sections, labels, members, archive
+  PROJECT_PERMISSIONS_DELETE = 8;          // delete project / visibility change
+  PROJECT_PERMISSIONS_COMMENT_MODERATE = 16; // delete any comment
+  PROJECT_PERMISSIONS_AUDIT = 32;
+  PROJECT_PERMISSIONS_WATCH = 64;
+}
+
+enum SectionKind {
+  SECTION_KIND_UNSPECIFIED = 0;
+  SECTION_KIND_TODO = 1;
+  SECTION_KIND_IN_PROGRESS = 2;
+  SECTION_KIND_DONE = 3;
+}
+
+enum TaskPriority {
+  TASK_PRIORITY_NONE = 0;
+  TASK_PRIORITY_LOW = 1;
+  TASK_PRIORITY_MEDIUM = 2;
+  TASK_PRIORITY_HIGH = 3;
+  TASK_PRIORITY_URGENT = 4;
+}
+
+enum LabelTone {
+  LABEL_TONE_UNSPECIFIED = 0;
+  LABEL_TONE_NEUTRAL = 1;
+  LABEL_TONE_ACCENT = 2;
+  LABEL_TONE_SUCCESS = 3;
+  LABEL_TONE_WARNING = 4;
+  LABEL_TONE_DANGER = 5;
+}
+
+enum TaskStatusFilter {
+  TASK_STATUS_FILTER_UNSPECIFIED = 0;      // defaults to ALL
+  TASK_STATUS_FILTER_OPEN = 1;
+  TASK_STATUS_FILTER_COMPLETED = 2;
+  TASK_STATUS_FILTER_ALL = 3;
+}
+
+enum TaskSort {
+  TASK_SORT_UNSPECIFIED = 0;               // defaults to BOARD
+  TASK_SORT_BOARD = 1;
+  TASK_SORT_DUE = 2;
+  TASK_SORT_PRIORITY = 3;
+  TASK_SORT_UPDATED = 4;
+}
+
+enum TaskLinkKind {
+  TASK_LINK_KIND_UNSPECIFIED = 0;
+  TASK_LINK_KIND_MESSAGE = 1;
+  TASK_LINK_KIND_ROOM = 2;
+  TASK_LINK_KIND_DOCUMENT_ROOM = 3;
+  TASK_LINK_KIND_FORUM_POST = 4;
+  TASK_LINK_KIND_EXTERNAL_URL = 5;
+}
+
+enum NotificationKind {
+  NOTIFICATION_KIND_UNSPECIFIED = 0;
+  NOTIFICATION_KIND_ASSIGNED = 1;
+  NOTIFICATION_KIND_MENTIONED = 2;
+  NOTIFICATION_KIND_COMMENTED = 3;
+  NOTIFICATION_KIND_COMPLETED = 4;
+  NOTIFICATION_KIND_PROJECT_ACCESS = 5;
+}
+
+enum ProjectEventType {
+  PROJECT_EVENT_TYPE_UNSPECIFIED = 0;
+  PROJECT_EVENT_TYPE_PROJECT_UPDATED = 1;
+  PROJECT_EVENT_TYPE_PROJECT_DELETED = 2;
+  PROJECT_EVENT_TYPE_SECTION_CREATED = 3;
+  PROJECT_EVENT_TYPE_SECTION_UPDATED = 4;
+  PROJECT_EVENT_TYPE_SECTION_DELETED = 5;
+  PROJECT_EVENT_TYPE_LABEL_CREATED = 6;
+  PROJECT_EVENT_TYPE_LABEL_UPDATED = 7;
+  PROJECT_EVENT_TYPE_LABEL_DELETED = 8;
+  PROJECT_EVENT_TYPE_TASK_CREATED = 9;
+  PROJECT_EVENT_TYPE_TASK_UPDATED = 10;
+  PROJECT_EVENT_TYPE_TASK_MOVED = 11;
+  PROJECT_EVENT_TYPE_TASK_DELETED = 12;
+  PROJECT_EVENT_TYPE_COMMENT_CREATED = 13;
+  PROJECT_EVENT_TYPE_COMMENT_UPDATED = 14;
+  PROJECT_EVENT_TYPE_COMMENT_DELETED = 15;
+}
+
+message Project {
+  string id = 1;
+  string workspace_id = 2;
+  string key = 3;
+  string name = 4;
+  string description_markdown = 5;
+  ProjectVisibility visibility = 6;
+  string lead_id = 7;
+  ProjectStatus status = 8;
+  int64 activity_seq = 9;
+  int64 version = 10;
+  string created_by = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+  google.protobuf.Timestamp archived_at = 14;
+  google.protobuf.Timestamp deleted_at = 15;
+  uint32 caller_permissions = 16;          // bitmask of ProjectPermissions
+  uint32 open_task_count = 17;
+  uint32 member_count = 18;
+}
+
+message ProjectMember {
+  string project_id = 1;
+  string user_id = 2;
+  ProjectMemberRole role = 3;
+  google.protobuf.Timestamp joined_at = 4;
+  string display_name = 5;
+  string handle = 6;
+  string avatar_url = 7;
+}
+
+message ProjectSection {
+  string id = 1;
+  string project_id = 2;
+  string name = 3;
+  SectionKind kind = 4;
+  string rank = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message Label {
+  string id = 1;
+  string project_id = 2;
+  string name = 3;
+  LabelTone tone = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message Task {
+  string id = 1;
+  string project_id = 2;
+  string project_key = 3;
+  int64 number = 4;
+  string task_ref = 5;                     // "<project.key>-<number>", e.g. "OPS-12"
+  string section_id = 6;
+  string title = 7;
+  string description_markdown = 8;
+  string assignee_id = 9;
+  TaskPriority priority = 10;
+  string due_date = 11;                    // YYYY-MM-DD calendar date; empty = unset
+  repeated string label_ids = 12;
+  string created_by = 13;
+  google.protobuf.Timestamp completed_at = 14;
+  string rank = 15;
+  int64 version = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  google.protobuf.Timestamp deleted_at = 19;
+  bool watching = 20;                      // per-caller watch state
+}
+
+message ChecklistItem {
+  string id = 1;
+  string task_id = 2;
+  string text = 3;
+  bool done = 4;
+  string rank = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  int64 task_version = 9;                  // parent task version after mutation (0 when not applicable)
+}
+
+message TaskComment {
+  string id = 1;
+  string task_id = 2;
+  string author_id = 3;
+  string body_markdown = 4;
+  int64 version = 5;
+  string client_comment_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp edited_at = 8;
+  google.protobuf.Timestamp deleted_at = 9;
+  string author_display_name = 10;
+  string author_handle = 11;
+  string author_avatar_url = 12;
+}
+
+message TaskAttachment {
+  string task_id = 1;
+  Attachment attachment = 2;
+  string added_by = 3;
+  google.protobuf.Timestamp created_at = 4;
+  int64 task_version = 5;                  // parent task version after mutation (0 when not applicable)
+}
+
+message TaskLink {
+  string id = 1;
+  string task_id = 2;
+  TaskLinkKind kind = 3;
+  string ref_id = 4;
+  string url = 5;                          // EXTERNAL_URL only
+  string created_by = 6;
+  google.protobuf.Timestamp created_at = 7;
+  bool accessible = 8;                     // resolved live for caller
+  string title = 9;                        // empty when inaccessible
+  string snippet = 10;                     // empty when inaccessible
+  int64 task_version = 11;                 // parent task version after mutation (0 when not applicable)
+}
+
+message ProjectView {
+  Project project = 1;
+  uint32 caller_permissions = 2;
+  repeated ProjectSection sections = 3;
+  repeated Label labels = 4;
+  repeated ProjectMember members = 5;
+  int64 activity_seq = 6;
+  uint32 unread_notification_count = 7;
+}
+
+message TaskDetail {
+  Task task = 1;
+  repeated Label labels = 2;
+  repeated ChecklistItem checklist = 3;
+  repeated TaskLink links = 4;
+  repeated TaskAttachment attachments = 5;
+  bool watching = 6;
+  uint32 caller_permissions = 7;
+  uint32 comment_count = 8;
+}
+
+message TaskWatchState {
+  string task_id = 1;
+  bool watching = 2;
+}
+
+message TaskDeleted {
+  string task_id = 1;
+  string project_id = 2;
+  int64 version = 3;
+  int64 deleted_at_ms = 4;
+}
+
+message SectionDeleted {
+  string id = 1;
+  string project_id = 2;
+  int64 version = 3;
+  string target_section_id = 4;
+}
+
+message LabelDeleted {
+  string id = 1;
+  string project_id = 2;
+  int64 version = 3;
+}
+
+message ProjectEvent {
+  uint32 version = 1;                      // always 1
+  string project_id = 2;
+  int64 seq = 3;                           // project_activity.seq
+  ProjectEventType type = 4;
+  int64 sent_at_ms = 5;
+  oneof payload {
+    Project project = 10;
+    ProjectSection section = 11;
+    Label label = 12;
+    Task task = 13;
+    TaskComment comment = 14;
+    TaskDeleted task_deleted = 15;
+    SectionDeleted section_deleted = 16;
+    LabelDeleted label_deleted = 17;
+  }
+}
+
+message ProjectSnapshot {
+  Project project = 1;
+  repeated ProjectSection sections = 2;
+  repeated Label labels = 3;
+}
+
+message Notification {
+  string id = 1;
+  string user_id = 2;
+  string workspace_id = 3;
+  NotificationKind kind = 4;
+  string project_id = 5;
+  string task_id = 6;
+  string comment_id = 7;
+  string actor_id = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp read_at = 10;
+  int64 version = 11;
+}
+
+message NotificationsSummary {
+  uint32 unread_count = 1;
+}
+
+message ResolveTaskRefItem {
+  string task_id = 1;
+  bool accessible = 2;
+  Task task = 3;
+}
+
+service ProjectService {
+  // Projects & members
+  rpc CreateProject(CreateProjectRequest) returns (Project);
+  rpc GetProject(GetProjectRequest) returns (ProjectView);
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  rpc UpdateProject(UpdateProjectRequest) returns (Project);
+  rpc ArchiveProject(ArchiveProjectRequest) returns (Project);
+  rpc UnarchiveProject(UnarchiveProjectRequest) returns (Project);
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
+  rpc JoinProject(JoinProjectRequest) returns (ProjectMember);
+  rpc ListProjectMembers(ListProjectMembersRequest) returns (ListProjectMembersResponse);
+  rpc SetProjectMember(SetProjectMemberRequest) returns (ProjectMember);
+  rpc RemoveProjectMember(RemoveProjectMemberRequest) returns (RemoveProjectMemberResponse);
+
+  // Sections & labels
+  rpc CreateSection(CreateSectionRequest) returns (ProjectSection);
+  rpc UpdateSection(UpdateSectionRequest) returns (ProjectSection);
+  rpc MoveSection(MoveSectionRequest) returns (ProjectSection);
+  rpc DeleteSection(DeleteSectionRequest) returns (DeleteSectionResponse);
+  rpc CreateLabel(CreateLabelRequest) returns (Label);
+  rpc UpdateLabel(UpdateLabelRequest) returns (Label);
+  rpc DeleteLabel(DeleteLabelRequest) returns (DeleteLabelResponse);
+
+  // Tasks
+  rpc CreateTask(CreateTaskRequest) returns (Task);
+  rpc GetTask(GetTaskRequest) returns (TaskDetail);
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc ListMyTasks(ListMyTasksRequest) returns (ListMyTasksResponse);
+  rpc UpdateTask(UpdateTaskRequest) returns (Task);
+  rpc MoveTask(MoveTaskRequest) returns (Task);
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
+  rpc ToggleTaskWatch(ToggleTaskWatchRequest) returns (TaskWatchState);
+
+  // Checklist, comments, attachments, links
+  rpc AddChecklistItem(AddChecklistItemRequest) returns (ChecklistItem);
+  rpc UpdateChecklistItem(UpdateChecklistItemRequest) returns (ChecklistItem);
+  rpc DeleteChecklistItem(DeleteChecklistItemRequest) returns (DeleteChecklistItemResponse);
+  rpc ListTaskComments(ListTaskCommentsRequest) returns (ListTaskCommentsResponse);
+  rpc CreateTaskComment(CreateTaskCommentRequest) returns (TaskComment);
+  rpc UpdateTaskComment(UpdateTaskCommentRequest) returns (TaskComment);
+  rpc DeleteTaskComment(DeleteTaskCommentRequest) returns (TaskComment);
+  rpc BindTaskAttachment(BindTaskAttachmentRequest) returns (TaskAttachment);
+  rpc UnbindTaskAttachment(UnbindTaskAttachmentRequest) returns (UnbindTaskAttachmentResponse);
+  rpc AddTaskLink(AddTaskLinkRequest) returns (TaskLink);
+  rpc RemoveTaskLink(RemoveTaskLinkRequest) returns (RemoveTaskLinkResponse);
+
+  // Chat-native & sync
+  rpc CreateTaskFromMessage(CreateTaskFromMessageRequest) returns (Task);
+  rpc ResolveTaskRefs(ResolveTaskRefsRequest) returns (ResolveTaskRefsResponse);
+  rpc SyncProject(SyncProjectRequest) returns (SyncProjectResponse);
+
+  // Notifications
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc MarkNotificationsRead(MarkNotificationsReadRequest) returns (NotificationsSummary);
+}
+
+message CreateProjectRequest {
+  string client_request_id = 1;
+  string workspace_id = 2;
+  string name = 3;
+  string key = 4;                          // optional; derived from name when empty
+  string description_markdown = 5;
+  ProjectVisibility visibility = 6;        // default WORKSPACE
+}
+
+message GetProjectRequest {
+  string project_id = 1;
+}
+
+message ListProjectsRequest {
+  string workspace_id = 1;
+  bool include_archived = 2;
+  string cursor = 3;
+  uint32 limit = 4;                        // default 25, max 100
+}
+
+message ListProjectsResponse {
+  repeated Project projects = 1;
+  string next_cursor = 2;
+}
+
+message UpdateProjectRequest {
+  string project_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  optional string name = 4;
+  optional string description_markdown = 5;
+  optional ProjectVisibility visibility = 6;
+  optional string lead_id = 7;
+}
+
+message ArchiveProjectRequest {
+  string project_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+}
+
+message UnarchiveProjectRequest {
+  string project_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+}
+
+message DeleteProjectRequest {
+  string project_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  string confirm_key = 4;                  // must equal project.key (case-sensitive)
+}
+
+message DeleteProjectResponse {}
+
+message JoinProjectRequest {
+  string project_id = 1;
+  string client_request_id = 2;
+}
+
+message ListProjectMembersRequest {
+  string project_id = 1;
+}
+
+message ListProjectMembersResponse {
+  repeated ProjectMember members = 1;
+}
+
+message SetProjectMemberRequest {
+  string project_id = 1;
+  string user_id = 2;
+  ProjectMemberRole role = 3;
+  string client_request_id = 4;
+}
+
+message RemoveProjectMemberRequest {
+  string project_id = 1;
+  string user_id = 2;
+  string client_request_id = 3;
+}
+
+message RemoveProjectMemberResponse {}
+
+message CreateSectionRequest {
+  string project_id = 1;
+  string name = 2;
+  SectionKind kind = 3;
+  string after_section_id = 4;
+  string client_request_id = 5;
+}
+
+message UpdateSectionRequest {
+  string section_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  optional string name = 4;
+  optional SectionKind kind = 5;
+}
+
+message MoveSectionRequest {
+  string section_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  string after_section_id = 4;             // empty = move to front
+}
+
+message DeleteSectionRequest {
+  string section_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  string target_section_id = 4;            // required when section contains tasks
+}
+
+message DeleteSectionResponse {}
+
+message CreateLabelRequest {
+  string project_id = 1;
+  string name = 2;
+  LabelTone tone = 3;
+  string client_request_id = 4;
+}
+
+message UpdateLabelRequest {
+  string label_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  optional string name = 4;
+  optional LabelTone tone = 5;
+}
+
+message DeleteLabelRequest {
+  string label_id = 1;
+  string client_request_id = 2;
+}
+
+message DeleteLabelResponse {}
+
+message CreateTaskRequest {
+  string client_request_id = 1;
+  string client_task_id = 2;
+  string project_id = 3;
+  string section_id = 4;                   // optional; defaults to first TODO section
+  string title = 5;
+  string description_markdown = 6;
+  string assignee_id = 7;
+  TaskPriority priority = 8;
+  string due_date = 9;                     // YYYY-MM-DD; empty = unset
+  repeated string label_ids = 10;
+}
+
+message GetTaskRequest {
+  string task_id = 1;
+}
+
+message ListTasksRequest {
+  string project_id = 1;
+  string section_id = 2;
+  string assignee_id = 3;
+  string label_id = 4;
+  optional TaskPriority priority = 5;
+  TaskStatusFilter status = 6;
+  string due_before = 7;                   // YYYY-MM-DD inclusive
+  string due_after = 8;                    // YYYY-MM-DD inclusive
+  TaskSort sort = 9;
+  string cursor = 10;
+  uint32 limit = 11;                       // default 100, max 200
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+  string next_cursor = 2;
+}
+
+message ListMyTasksRequest {
+  string workspace_id = 1;
+  TaskStatusFilter status = 2;
+  string cursor = 3;
+  uint32 limit = 4;                        // default 100, max 200
+}
+
+message ListMyTasksResponse {
+  repeated Task tasks = 1;
+  string next_cursor = 2;
+}
+
+message UpdateTaskRequest {
+  string task_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  optional string title = 4;
+  optional string description_markdown = 5;
+  optional string assignee_id = 6;
+  bool clear_assignee = 7;
+  optional TaskPriority priority = 8;
+  optional string due_date = 9;
+  bool clear_due_date = 10;
+  repeated string label_ids = 11;
+  bool clear_labels = 12;                 // true clears all labels; ignored when label_ids set
+}
+
+message MoveTaskRequest {
+  string task_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  string target_section_id = 4;
+  string after_task_id = 5;                // empty = front of target section
+}
+
+message DeleteTaskRequest {
+  string task_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+}
+
+message DeleteTaskResponse {}
+
+message ToggleTaskWatchRequest {
+  string task_id = 1;
+  bool watching = 2;
+  string client_request_id = 3;
+}
+
+message AddChecklistItemRequest {
+  string task_id = 1;
+  string text = 2;
+  string client_request_id = 3;
+}
+
+message UpdateChecklistItemRequest {
+  string item_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  optional string text = 4;
+  optional bool done = 5;
+}
+
+message DeleteChecklistItemRequest {
+  string item_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+}
+
+message DeleteChecklistItemResponse {
+  int64 task_version = 1;
+}
+
+message ListTaskCommentsRequest {
+  string task_id = 1;
+  string cursor = 2;
+  uint32 limit = 3;                        // default 50, max 200
+}
+
+message ListTaskCommentsResponse {
+  repeated TaskComment comments = 1;
+  string next_cursor = 2;
+}
+
+message CreateTaskCommentRequest {
+  string task_id = 1;
+  string body_markdown = 2;
+  string client_comment_id = 3;
+  string client_request_id = 4;
+}
+
+message UpdateTaskCommentRequest {
+  string comment_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+  string body_markdown = 4;
+}
+
+message DeleteTaskCommentRequest {
+  string comment_id = 1;
+  int64 base_version = 2;
+  string client_request_id = 3;
+}
+
+message BindTaskAttachmentRequest {
+  string task_id = 1;
+  string attachment_id = 2;
+  string client_request_id = 3;
+}
+
+message UnbindTaskAttachmentRequest {
+  string task_id = 1;
+  string attachment_id = 2;
+  string client_request_id = 3;
+}
+
+message UnbindTaskAttachmentResponse {
+  int64 task_version = 1;
+}
+
+message AddTaskLinkRequest {
+  string task_id = 1;
+  TaskLinkKind kind = 2;
+  string ref_id = 3;
+  string url = 4;                          // EXTERNAL_URL only
+  string client_request_id = 5;
+}
+
+message RemoveTaskLinkRequest {
+  string link_id = 1;
+  string client_request_id = 2;
+}
+
+message RemoveTaskLinkResponse {
+  int64 task_version = 1;
+}
+
+message CreateTaskFromMessageRequest {
+  string message_id = 1;
+  string project_id = 2;
+  string section_id = 3;
+  string client_request_id = 4;
+  string client_task_id = 5;
+}
+
+message ResolveTaskRefsRequest {
+  repeated string task_ids = 1;            // 1..20 distinct
+}
+
+message ResolveTaskRefsResponse {
+  repeated ResolveTaskRefItem results = 1;
+}
+
+message SyncProjectRequest {
+  string project_id = 1;
+  int64 after_seq = 2;
+  uint32 limit = 3;                        // default 200, max 200
+}
+
+message SyncProjectResponse {
+  repeated ProjectEvent events = 1;
+  int64 next_seq = 2;
+  bool has_more = 3;
+  bool full_snapshot = 4;
+  ProjectSnapshot snapshot = 5;
+}
+
+message ListNotificationsRequest {
+  string workspace_id = 1;
+  bool unread_only = 2;
+  string cursor = 3;
+  uint32 limit = 4;                        // default 25, max 50
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  uint32 unread_count = 2;
+  string next_cursor = 3;
+}
+
+message MarkNotificationsReadRequest {
+  repeated string ids = 1;                 // <=100
+  bool all = 2;
+  google.protobuf.Timestamp through_created_at = 3;
+  string client_request_id = 4;
+}
+
+message TaskSearchHit {
+  Task task = 1;
+  double score = 2;
+  string project_name = 3;
+  string project_key = 4;
+  string snippet = 5;
+}
+
+message SearchTasksRequest {
+  string query = 1;
+  string workspace_id = 2;
+  string project_id = 3;
+  uint32 limit = 4;                        // default 25, max 50
+  string cursor = 5;
+}
+
+message SearchTasksResponse {
+  repeated TaskSearchHit hits = 1;
   string next_cursor = 2;
   uint32 took_ms = 3;
 }

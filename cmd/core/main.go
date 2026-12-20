@@ -24,6 +24,8 @@ import (
 	"example.com/chat/internal/docs"
 	"example.com/chat/internal/forum"
 	"example.com/chat/internal/httpx"
+	"example.com/chat/internal/projects"
+	"example.com/chat/internal/ratelimit"
 	"example.com/chat/internal/realtime"
 	"example.com/chat/internal/search"
 	"example.com/chat/internal/seed"
@@ -50,7 +52,7 @@ func run() error {
 	defer stop()
 
 	openCtx, cancelOpen := context.WithTimeout(ctx, 30*time.Second)
-	st, err := store.Open(openCtx, cfg.DatabaseURL)
+	st, err := store.OpenWithMaxConns(openCtx, cfg.DatabaseURL, cfg.DatabaseMaxConns)
 	cancelOpen()
 	if err != nil {
 		return err
@@ -90,6 +92,20 @@ func run() error {
 	workspaceSvc := workspace.NewService(st)
 	messageSvc := chat.NewMessageService(st, pub)
 	searchSvc := search.NewService(st, messageSvc)
+	searchSvc.SetPMEnabled(cfg.PMEnabled)
+
+	// Warm the BM25 indexes into shared_buffers after startup so the first
+	// searches do not pay cold index reads.
+	go func() {
+		started := time.Now()
+		if err := st.PrewarmBM25(ctx); err != nil {
+			if ctx.Err() == nil {
+				logger.Warn("bm25 prewarm failed", "error", err)
+			}
+			return
+		}
+		logger.Info("bm25 indexes prewarmed", "duration_ms", time.Since(started).Milliseconds())
+	}()
 	pushSvc := chat.NewPushService(st)
 	forumSvc := forum.NewService(st, pub)
 	docSvc := docs.NewService(st, pub)
@@ -102,16 +118,26 @@ func run() error {
 		logger.Warn("attachments bucket not ready; uploads will fail until S3 is reachable", "error", err)
 	}
 	cancelBucket()
+	pmSvc := projects.NewService(st, projects.Options{
+		Publisher:       pub,
+		PresignDownload: attachSvc.PresignGet,
+		PMEnabled:       cfg.PMEnabled,
+	})
 	rtSvc := realtime.NewService(pub, func(ctx context.Context) (string, bool) {
 		p, ok := auth.PrincipalFromContext(ctx)
 		return p.UserID, ok
 	}, st, realtime.TokenConfig{
-		WSURL:       cfg.CentrifugoWSURL,
-		TokenSecret: cfg.CentrifugoClientTokenHMACSecret,
-		TokenTTL:    cfg.CentrifugoTokenTTL,
+		WSURL:         cfg.CentrifugoWSURL,
+		TokenSecret:   cfg.CentrifugoClientTokenHMACSecret,
+		TokenTTL:      cfg.CentrifugoTokenTTL,
+		PMEnabled:     cfg.PMEnabled,
+		ProjectAccess: pmSvc.FilterViewable,
 	})
 
-	handlerOpts := []connect.HandlerOption{connect.WithInterceptors(authenticator.Interceptor())}
+	handlerOpts := []connect.HandlerOption{connect.WithInterceptors(
+		authenticator.Interceptor(),
+		ratelimit.UnaryInterceptor(ratelimit.New()),
+	)}
 	httpHandler := httpx.New(httpx.Options{
 		CORSOrigins: cfg.CORSOrigins,
 		Ready:       st.Ping,
@@ -128,6 +154,7 @@ func run() error {
 			mux.Handle(chatv1connect.NewAttachmentServiceHandler(attachSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewRealtimeServiceHandler(rtSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewPushServiceHandler(pushSvc, handlerOpts...))
+			mux.Handle(chatv1connect.NewProjectServiceHandler(pmSvc, handlerOpts...))
 		},
 	})
 

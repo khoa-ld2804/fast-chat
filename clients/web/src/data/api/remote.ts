@@ -3,7 +3,7 @@
  * Pure TS, SSR-safe at module load (no window/localStorage until called). */
 import { createClient, ConnectError, Code } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
+import { timestampDate, timestampFromDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 import {
   AttachmentService,
   AttachmentStatus,
@@ -15,13 +15,25 @@ import {
   ForumService,
   ForumTargetType,
   ForumVoteValue,
+  LabelTone,
   MessageKind,
   MessageService,
   MfaMethod,
+  NotificationKind,
+  ProjectEventType,
+  ProjectMemberRole,
+  ProjectService,
+  ProjectStatus,
+  ProjectVisibility,
   RoomKind,
   RoomService,
   SearchService,
+  SectionKind,
   SessionService,
+  TaskLinkKind,
+  TaskPriority,
+  TaskSort,
+  TaskStatusFilter,
   WorkspaceService,
   type AuthResult as ProtoAuthResult,
   type Attachment as ProtoAttachment,
@@ -30,6 +42,21 @@ import {
   type ForumPost as ProtoForumPost,
   type Message as ProtoMessage,
   type MessageSearchHit as ProtoMessageSearchHit,
+  type Project as ProtoProject,
+  type ProjectEvent as ProtoProjectEvent,
+  type ProjectMember as ProtoProjectMember,
+  type ProjectSection as ProtoProjectSection,
+  type ProjectView as ProtoProjectView,
+  type Task as ProtoTask,
+  type TaskDetail as ProtoTaskDetail,
+  type TaskComment as ProtoTaskComment,
+  type TaskLink as ProtoTaskLink,
+  type Label as ProtoLabel,
+  type ChecklistItem as ProtoChecklistItem,
+  type TaskAttachment as ProtoTaskAttachment,
+  type Notification as ProtoNotification,
+  type TaskSearchHit as ProtoTaskSearchHit,
+  type ProjectSnapshot as ProtoProjectSnapshot,
   type Room as ProtoRoom,
   type SearchMessagesResponse as ProtoSearchMessagesResponse,
   type User as ProtoUser,
@@ -44,31 +71,50 @@ import {
 } from "../../core/api/errors";
 import {
   createWorkspaceAccessState,
-  defaultChannelCategory,
   isWorkspaceTone,
 } from "../../core/workspace/index";
+import { workspaceChannelFromRoom } from "../workspace/channel-mapping";
+import {
+  createWorkspaceDirectoryStore,
+  WORKSPACE_ROOM_PAGE_SIZE,
+  type WorkspaceDirectorySource,
+} from "../workspace/directory-store";
 import { normalizeWorkspaceState } from "../../core/permissions/index";
 import type { WorkspaceState } from "../../core/permissions/types";
+import { permissionsFromBits } from "../../core/projects/permissions";
 import type {
   Attachment,
   AuthResult,
   ChatApi,
+  ChecklistItem,
   Document,
   ForumComment,
   ForumPost,
   ForumVoteResult,
+  Label,
   Message,
   MessageSearchHit,
+  Notification,
+  Project,
+  ProjectApi,
+  ProjectEvent,
+  ProjectMember,
+  ProjectSection,
+  ProjectView,
   ReadState,
   Room,
   RoomKind as ApiRoomKind,
+  Task,
+  TaskComment,
+  TaskDetail,
+  TaskLink,
+  TaskSearchHit,
   User,
   Workspace,
   WorkspaceApi,
   WorkspaceChannel,
   WorkspaceChannelKind,
   WorkspaceDirectoryView,
-  WorkspaceMutationResponse,
   SearchMessagesResponse,
 } from "../../core/api/types";
 import {
@@ -485,6 +531,7 @@ function buildClients(baseUrl: string) {
     realtime: createClient(RealtimeService, transport),
     search: createClient(SearchService, transport),
     workspaces: createClient(WorkspaceService, transport),
+    projects: createClient(ProjectService, transport),
   };
 }
 
@@ -548,19 +595,6 @@ function mapWorkspace(workspace: ProtoWorkspace): Workspace {
   };
 }
 
-function workspaceChannelKind(kind: RoomKind): WorkspaceChannelKind {
-  switch (kind) {
-    case RoomKind.DIRECT:
-      return "dm";
-    case RoomKind.FORUM:
-      return "forum";
-    case RoomKind.DOCUMENT:
-      return "document";
-    default:
-      return "text";
-  }
-}
-
 function roomKindForWorkspaceChannel(kind: WorkspaceChannelKind | undefined): RoomKind {
   switch (kind) {
     case "dm":
@@ -575,77 +609,43 @@ function roomKindForWorkspaceChannel(kind: WorkspaceChannelKind | undefined): Ro
 }
 
 function mapWorkspaceChannel(room: ProtoRoom, fallbackWorkspaceId = ""): WorkspaceChannel {
-  const kind = workspaceChannelKind(room.kind);
-  return {
-    id: room.id,
-    workspaceId: room.workspaceId || fallbackWorkspaceId,
-    name: room.name,
-    kind,
-    topic: room.topic,
-    category: defaultChannelCategory(kind),
-    memberIds: [],
-    createdBy: room.ownerId,
-    createdAt: isoOr(room.createdAt),
-  };
-}
-
-async function listWorkspaceChannels(workspaceId: string): Promise<WorkspaceChannel[]> {
-  const channels: WorkspaceChannel[] = [];
-  let cursor = "";
-  for (let page = 0; page < 100; page += 1) {
-    const res = await workspaceRpc(() =>
-      clients().rooms.listRooms({
-        pageSize: 200,
-        cursor,
-        workspaceId,
-      }),
-    );
-    for (const room of res.rooms) channels.push(mapWorkspaceChannel(room, workspaceId));
-    if (!res.nextCursor || res.nextCursor === cursor) break;
-    cursor = res.nextCursor;
-  }
-  return channels;
-}
-
-async function fetchWorkspaceDirectory(): Promise<WorkspaceDirectoryView> {
-  const res = await workspaceRpc(() => clients().workspaces.listWorkspaces({}));
-  const workspaces = res.workspaces.map(mapWorkspace);
-  const workspaceIds = new Set(workspaces.map((workspace) => workspace.id));
-  const channelsByWorkspace = await Promise.all(
-    workspaces.map((workspace) => listWorkspaceChannels(workspace.id)),
+  return workspaceChannelFromRoom(
+    mapRoom(room),
+    room.workspaceId || fallbackWorkspaceId,
   );
-  const channels = channelsByWorkspace
-    .flat()
-    .filter((channel) => workspaceIds.has(channel.workspaceId));
-  const activeWorkspaceId = workspaceIds.has(res.activeWorkspaceId)
-    ? res.activeWorkspaceId
-    : (workspaces[0]?.id ?? "");
-  return { workspaces, activeWorkspaceId, channels };
 }
 
 function createRemoteWorkspacesApi(): WorkspaceApi {
   const accessCache = new Map<string, WorkspaceState>();
 
-  const withWorkspace = async (
-    workspace: ProtoWorkspace | undefined,
-  ): Promise<WorkspaceMutationResponse> => {
-    const view = await fetchWorkspaceDirectory();
-    return {
-      ...view,
-      ...(workspace ? { workspace: mapWorkspace(workspace) } : {}),
-    };
-  };
-
-  return {
-    list: () => fetchWorkspaceDirectory(),
+  const source: WorkspaceDirectorySource = {
+    async fetchWorkspaces() {
+      const res = await workspaceRpc(() => clients().workspaces.listWorkspaces({}));
+      return {
+        workspaces: res.workspaces.map(mapWorkspace),
+        activeWorkspaceId: res.activeWorkspaceId,
+      };
+    },
+    async fetchRoomPage(workspaceId, cursor) {
+      const res = await workspaceRpc(() =>
+        clients().rooms.listRooms({
+          pageSize: WORKSPACE_ROOM_PAGE_SIZE,
+          cursor,
+          workspaceId,
+        }),
+      );
+      return {
+        rooms: res.rooms.map(mapRoom),
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
     async select(req) {
       const res = await workspaceRpc(() =>
         clients().workspaces.selectWorkspace({ workspaceId: req.workspaceId }),
       );
-      const view = await withWorkspace(res.workspace);
       return {
-        ...view,
-        activeWorkspaceId: res.activeWorkspaceId || view.activeWorkspaceId,
+        ...(res.workspace ? { workspace: mapWorkspace(res.workspace) } : {}),
+        activeWorkspaceId: res.activeWorkspaceId || res.workspace?.id,
       };
     },
     async create(req) {
@@ -656,14 +656,15 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
           tone: "",
         }),
       );
-      const view = await withWorkspace(res.workspace);
-      const channelId = res.workspace?.id ?? view.workspace?.id ?? "";
+      const workspace = res.workspace ? mapWorkspace(res.workspace) : undefined;
       const channel = res.generalChannel
-        ? mapWorkspaceChannel(res.generalChannel, channelId)
+        ? mapWorkspaceChannel(res.generalChannel, workspace?.id)
         : undefined;
       return {
-        ...view,
+        ...(workspace ? { workspace } : {}),
         ...(channel ? { channel } : {}),
+        ...(workspace ? { activeWorkspaceId: workspace.id } : {}),
+        ...(channel ? { activeChannels: [channel] } : {}),
         created: true,
       };
     },
@@ -678,7 +679,7 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
           inviteCode: req.inviteCode,
         }),
       );
-      return withWorkspace(res.workspace);
+      return res.workspace ? { workspace: mapWorkspace(res.workspace) } : {};
     },
     async rename(req) {
       const res = await workspaceRpc(() =>
@@ -687,19 +688,14 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
           name: req.name,
         }),
       );
-      return withWorkspace(res.workspace);
+      return res.workspace ? { workspace: mapWorkspace(res.workspace) } : {};
     },
     async deleteWorkspace(req) {
-      const removed = await workspaceRpc(() =>
-        clients().workspaces.getWorkspace({ workspaceId: req.workspaceId }),
-      );
       const res = await workspaceRpc(() =>
         clients().workspaces.deleteWorkspace({ workspaceId: req.workspaceId }),
       );
-      const view = await withWorkspace(removed);
       return {
-        ...view,
-        activeWorkspaceId: res.activeWorkspaceId || view.activeWorkspaceId,
+        ...(res.activeWorkspaceId ? { activeWorkspaceId: res.activeWorkspaceId } : {}),
       };
     },
     async createChannel(req) {
@@ -713,10 +709,10 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
           workspaceId: req.workspaceId,
         }),
       );
-      const view = await fetchWorkspaceDirectory();
-      const mapped = mapWorkspaceChannel(room, req.workspaceId);
-      const channel = view.channels.find((item) => item.id === mapped.id) ?? mapped;
-      return { ...view, channel, created: true };
+      return {
+        channel: mapWorkspaceChannel(room, req.workspaceId),
+        created: true,
+      };
     },
     async openDirectMessage(req) {
       const room = await workspaceRpc(() =>
@@ -729,10 +725,10 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
           workspaceId: req.workspaceId,
         }),
       );
-      const view = await fetchWorkspaceDirectory();
-      const mapped = mapWorkspaceChannel(room, req.workspaceId);
-      const channel = view.channels.find((item) => item.id === mapped.id) ?? mapped;
-      return { ...view, channel, created: true };
+      return {
+        channel: mapWorkspaceChannel(room, req.workspaceId),
+        created: true,
+      };
     },
     async getAccess(req) {
       const proto = await workspaceRpc(() =>
@@ -750,9 +746,9 @@ function createRemoteWorkspacesApi(): WorkspaceApi {
     },
     async reset() {
       accessCache.clear();
-      return fetchWorkspaceDirectory();
     },
   };
+  return createWorkspaceDirectoryStore(source);
 }
 
 /* ----------------------------- client impl ---------------------------- */
@@ -1317,10 +1313,53 @@ export function createRemoteChatApi(): ChatApi {
       },
     },
     realtime: {
-      subscribe() {
-        // Durable catch-up comes from GetHistory hydration; live Centrifugo
-        // WebSocket delivery is wired separately when available.
-        return () => {};
+      subscribe(rooms, onEvent, projectIds = [], hooks) {
+        let closed = false;
+        let handle: {
+          disconnect(): void;
+        } | null = null;
+        // Lazy import avoids a module cycle (realtime transport maps proto
+        // events through this module's mappers).
+        void import("../realtime/remote.ts")
+          .then(({ createRemoteRealtime }) => {
+            if (closed) return;
+            handle = createRemoteRealtime({
+              rooms,
+              projects: projectIds,
+              fetchGrant: (roomIds, ids) => getRealtimeGrant(roomIds, ids),
+              callbacks: {
+                onEvent: (event) => {
+                  if (event.kind === "project.event") {
+                    onEvent({ kind: "project", event: event.event });
+                    return;
+                  }
+                  if (event.kind === "project.access") {
+                    onEvent({
+                      kind: "user",
+                      event: {
+                        version: 1,
+                        type: "project_access_changed",
+                        sentAtMs: event.atMs,
+                        projectAccessChanged: {
+                          projectId: event.projectId,
+                          workspaceId: event.workspaceId,
+                          access: event.access,
+                          reason: event.reason,
+                        },
+                      },
+                    });
+                  }
+                },
+                onSubscribed: (channel) => hooks?.onSubscribed?.(channel),
+              },
+            });
+          })
+          .catch(() => {});
+        return () => {
+          closed = true;
+          handle?.disconnect();
+          handle = null;
+        };
       },
       async sendTyping(req) {
         await rpc(() => clients().realtime.sendTyping({ roomId: req.roomId, typing: req.typing }));
@@ -1347,19 +1386,40 @@ export function createRemoteChatApi(): ChatApi {
         );
         return mapSearchMessagesResponse(res);
       },
+      async searchTasks(req) {
+        const res = await rpc(() =>
+          clients().search.searchTasks({
+            query: req.query,
+            workspaceId: req.workspaceId ?? "",
+            projectId: req.projectId ?? "",
+            limit: req.limit ?? 0,
+            cursor: req.cursor ?? "",
+          }),
+        );
+        return {
+          tasks: res.hits.map(mapTaskSearchHit),
+          ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+        };
+      },
     },
     workspaces: createRemoteWorkspacesApi(),
+    projects: createRemoteProjectsApi(),
   } satisfies ChatApi;
 }
 
 /** Mint a short-lived Centrifugo connection + channel token bundle. */
-export async function getRealtimeGrant(roomIds: string[]): Promise<{
+export async function getRealtimeGrant(
+  roomIds: string[],
+  projectIds: string[] = [],
+): Promise<{
   wsUrl: string;
   token: string;
   channelTokens: Record<string, string>;
   expiresAtMs: number;
 }> {
-  const res = await rpc(() => clients().realtime.getRealtimeToken({ roomIds }));
+  const res = await rpc(() =>
+    clients().realtime.getRealtimeToken({ roomIds, projectIds }),
+  );
   const channelTokens: Record<string, string> = {};
   for (const entry of res.channelTokens) channelTokens[entry.channel] = entry.token;
   return {
@@ -1386,3 +1446,1064 @@ export async function putUpload(
 }
 
 export type { WorkspaceDirectoryView };
+
+/* ======================= project management (PM v1) ======================= */
+
+function projectVisibilityToProto(v: string | undefined): ProjectVisibility {
+  if (v === "workspace") return ProjectVisibility.WORKSPACE;
+  if (v === "private") return ProjectVisibility.PRIVATE;
+  return ProjectVisibility.UNSPECIFIED;
+}
+
+function projectStatusFromProto(v: ProjectStatus): "unspecified" | "active" | "archived" {
+  if (v === ProjectStatus.ACTIVE) return "active";
+  if (v === ProjectStatus.ARCHIVED) return "archived";
+  return "unspecified";
+}
+
+function projectRoleFromProto(v: ProjectMemberRole): "unspecified" | "viewer" | "editor" | "lead" {
+  if (v === ProjectMemberRole.VIEWER) return "viewer";
+  if (v === ProjectMemberRole.EDITOR) return "editor";
+  if (v === ProjectMemberRole.LEAD) return "lead";
+  return "unspecified";
+}
+
+function projectRoleToProto(v: string): ProjectMemberRole {
+  if (v === "viewer") return ProjectMemberRole.VIEWER;
+  if (v === "editor") return ProjectMemberRole.EDITOR;
+  if (v === "lead") return ProjectMemberRole.LEAD;
+  return ProjectMemberRole.UNSPECIFIED;
+}
+
+function sectionKindFromProto(v: SectionKind): "unspecified" | "todo" | "in_progress" | "done" {
+  if (v === SectionKind.TODO) return "todo";
+  if (v === SectionKind.IN_PROGRESS) return "in_progress";
+  if (v === SectionKind.DONE) return "done";
+  return "unspecified";
+}
+
+function sectionKindToProto(v: string): SectionKind {
+  if (v === "todo") return SectionKind.TODO;
+  if (v === "in_progress") return SectionKind.IN_PROGRESS;
+  if (v === "done") return SectionKind.DONE;
+  return SectionKind.UNSPECIFIED;
+}
+
+function taskPriorityFromProto(v: TaskPriority): Task["priority"] {
+  switch (v) {
+    case TaskPriority.LOW:
+      return "low";
+    case TaskPriority.MEDIUM:
+      return "medium";
+    case TaskPriority.HIGH:
+      return "high";
+    case TaskPriority.URGENT:
+      return "urgent";
+    default:
+      return "none";
+  }
+}
+
+function taskPriorityToProto(v: string | undefined): TaskPriority {
+  switch (v) {
+    case "low":
+      return TaskPriority.LOW;
+    case "medium":
+      return TaskPriority.MEDIUM;
+    case "high":
+      return TaskPriority.HIGH;
+    case "urgent":
+      return TaskPriority.URGENT;
+    default:
+      return TaskPriority.NONE;
+  }
+}
+
+function labelToneFromProto(v: LabelTone): Label["tone"] {
+  switch (v) {
+    case LabelTone.ACCENT:
+      return "accent";
+    case LabelTone.SUCCESS:
+      return "success";
+    case LabelTone.WARNING:
+      return "warning";
+    case LabelTone.DANGER:
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+function labelToneToProto(v: string): LabelTone {
+  switch (v) {
+    case "accent":
+      return LabelTone.ACCENT;
+    case "success":
+      return LabelTone.SUCCESS;
+    case "warning":
+      return LabelTone.WARNING;
+    case "danger":
+      return LabelTone.DANGER;
+    case "neutral":
+      return LabelTone.NEUTRAL;
+    default:
+      return LabelTone.UNSPECIFIED;
+  }
+}
+
+function taskLinkKindFromProto(v: TaskLinkKind): TaskLink["kind"] | "unspecified" {
+  switch (v) {
+    case TaskLinkKind.MESSAGE:
+      return "message";
+    case TaskLinkKind.ROOM:
+      return "room";
+    case TaskLinkKind.DOCUMENT_ROOM:
+      return "document_room";
+    case TaskLinkKind.FORUM_POST:
+      return "forum_post";
+    case TaskLinkKind.EXTERNAL_URL:
+      return "external_url";
+    default:
+      return "unspecified";
+  }
+}
+
+function taskLinkKindToProto(v: string): TaskLinkKind {
+  switch (v) {
+    case "message":
+      return TaskLinkKind.MESSAGE;
+    case "room":
+      return TaskLinkKind.ROOM;
+    case "document_room":
+      return TaskLinkKind.DOCUMENT_ROOM;
+    case "forum_post":
+      return TaskLinkKind.FORUM_POST;
+    case "external_url":
+      return TaskLinkKind.EXTERNAL_URL;
+    default:
+      return TaskLinkKind.UNSPECIFIED;
+  }
+}
+
+function notificationKindFromProto(v: NotificationKind): Notification["kind"] {
+  switch (v) {
+    case NotificationKind.ASSIGNED:
+      return "assigned";
+    case NotificationKind.MENTIONED:
+      return "mentioned";
+    case NotificationKind.COMMENTED:
+      return "commented";
+    case NotificationKind.COMPLETED:
+      return "completed";
+    case NotificationKind.PROJECT_ACCESS:
+      return "project_access";
+    default:
+      return "unspecified";
+  }
+}
+
+function projectEventTypeFromProto(v: ProjectEventType): ProjectEvent["type"] {
+  switch (v) {
+    case ProjectEventType.PROJECT_UPDATED:
+      return "project_updated";
+    case ProjectEventType.PROJECT_DELETED:
+      return "project_deleted";
+    case ProjectEventType.SECTION_CREATED:
+      return "section_created";
+    case ProjectEventType.SECTION_UPDATED:
+      return "section_updated";
+    case ProjectEventType.SECTION_DELETED:
+      return "section_deleted";
+    case ProjectEventType.LABEL_CREATED:
+      return "label_created";
+    case ProjectEventType.LABEL_UPDATED:
+      return "label_updated";
+    case ProjectEventType.LABEL_DELETED:
+      return "label_deleted";
+    case ProjectEventType.TASK_CREATED:
+      return "task_created";
+    case ProjectEventType.TASK_UPDATED:
+      return "task_updated";
+    case ProjectEventType.TASK_MOVED:
+      return "task_moved";
+    case ProjectEventType.TASK_DELETED:
+      return "task_deleted";
+    case ProjectEventType.COMMENT_CREATED:
+      return "comment_created";
+    case ProjectEventType.COMMENT_UPDATED:
+      return "comment_updated";
+    case ProjectEventType.COMMENT_DELETED:
+      return "comment_deleted";
+    default:
+      return "unspecified";
+  }
+}
+
+function taskStatusFilterToProto(v: string | undefined): TaskStatusFilter {
+  if (v === "open") return TaskStatusFilter.OPEN;
+  if (v === "completed") return TaskStatusFilter.COMPLETED;
+  if (v === "all") return TaskStatusFilter.ALL;
+  return TaskStatusFilter.UNSPECIFIED;
+}
+
+function taskSortToProto(v: string | undefined): TaskSort {
+  if (v === "board") return TaskSort.BOARD;
+  if (v === "due") return TaskSort.DUE;
+  if (v === "priority") return TaskSort.PRIORITY;
+  if (v === "updated") return TaskSort.UPDATED;
+  return TaskSort.UNSPECIFIED;
+}
+
+export function mapProject(p: ProtoProject): Project {
+  const visibility =
+    p.visibility === ProjectVisibility.WORKSPACE
+      ? "workspace"
+      : p.visibility === ProjectVisibility.PRIVATE
+        ? "private"
+        : "workspace";
+  return {
+    id: p.id,
+    workspaceId: p.workspaceId,
+    key: p.key,
+    name: p.name,
+    descriptionMarkdown: p.descriptionMarkdown,
+    visibility,
+    leadId: p.leadId,
+    status: projectStatusFromProto(p.status) === "archived" ? "archived" : "active",
+    version: parseBigInt(p.version),
+    activitySeq: parseBigInt(p.activitySeq),
+    createdBy: p.createdBy,
+    createdAt: isoOr(p.createdAt),
+    updatedAt: isoOr(p.updatedAt),
+    ...(p.archivedAt ? { archivedAt: iso(p.archivedAt) } : {}),
+    ...(p.deletedAt ? { deletedAt: iso(p.deletedAt) } : {}),
+    callerPermissions: permissionsFromBits(p.callerPermissions, {
+      join:
+        visibility === "workspace" &&
+        p.callerPermissions !== 0 &&
+        (p.callerPermissions & 2) === 0,
+    }),
+    openTaskCount: p.openTaskCount,
+    memberCount: p.memberCount,
+  };
+}
+
+export function mapProjectMember(m: ProtoProjectMember): ProjectMember {
+  return {
+    projectId: m.projectId,
+    userId: m.userId,
+    role: projectRoleFromProto(m.role) as ProjectMember["role"],
+    joinedAt: isoOr(m.joinedAt),
+    ...(m.displayName ? { displayName: m.displayName } : {}),
+    ...(m.handle ? { handle: m.handle } : {}),
+    ...(m.avatarUrl ? { avatarUrl: m.avatarUrl } : {}),
+  };
+}
+
+export function mapProjectSection(s: ProtoProjectSection): ProjectSection {
+  return {
+    id: s.id,
+    projectId: s.projectId,
+    name: s.name,
+    kind: sectionKindFromProto(s.kind) as ProjectSection["kind"],
+    rank: s.rank,
+    version: parseBigInt(s.version),
+    createdAt: isoOr(s.createdAt),
+    updatedAt: isoOr(s.updatedAt),
+  };
+}
+
+export function mapLabel(l: ProtoLabel): Label {
+  return {
+    id: l.id,
+    projectId: l.projectId,
+    name: l.name,
+    tone: labelToneFromProto(l.tone),
+    version: parseBigInt(l.version),
+    createdAt: isoOr(l.createdAt),
+    updatedAt: isoOr(l.updatedAt),
+  };
+}
+
+export function mapTask(t: ProtoTask): Task {
+  return {
+    id: t.id,
+    projectId: t.projectId,
+    projectKey: t.projectKey || undefined,
+    sectionId: t.sectionId,
+    number: parseBigInt(t.number),
+    taskRef: t.taskRef || undefined,
+    title: t.title,
+    descriptionMarkdown: t.descriptionMarkdown,
+    assigneeId: t.assigneeId || null,
+    priority: taskPriorityFromProto(t.priority),
+    dueDate: t.dueDate || null,
+    labelIds: [...t.labelIds],
+    createdBy: t.createdBy,
+    completedAt: t.completedAt ? iso(t.completedAt) ?? null : null,
+    rank: t.rank,
+    version: parseBigInt(t.version),
+    createdAt: isoOr(t.createdAt),
+    updatedAt: isoOr(t.updatedAt),
+    deletedAt: t.deletedAt ? iso(t.deletedAt) ?? null : null,
+    watching: t.watching,
+  };
+}
+
+export function mapChecklistItem(c: ProtoChecklistItem): ChecklistItem {
+  const taskVersion = parseBigInt(c.taskVersion);
+  return {
+    id: c.id,
+    taskId: c.taskId,
+    text: c.text,
+    done: c.done,
+    rank: c.rank,
+    version: parseBigInt(c.version),
+    ...(taskVersion > 0 ? { taskVersion } : {}),
+    createdAt: isoOr(c.createdAt),
+    updatedAt: isoOr(c.updatedAt),
+  };
+}
+
+export function mapTaskComment(c: ProtoTaskComment): TaskComment {
+  return {
+    id: c.id,
+    taskId: c.taskId,
+    authorId: c.authorId,
+    authorName: c.authorDisplayName || undefined,
+    authorHandle: c.authorHandle || undefined,
+    bodyMarkdown: c.bodyMarkdown,
+    clientCommentId: c.clientCommentId || undefined,
+    version: parseBigInt(c.version),
+    createdAt: isoOr(c.createdAt),
+    updatedAt: iso(c.editedAt) ?? isoOr(c.createdAt),
+    editedAt: iso(c.editedAt),
+    deletedAt: iso(c.deletedAt),
+    anonymous: !c.authorId,
+  };
+}
+
+export function mapTaskAttachment(a: ProtoTaskAttachment): import("../../core/api/types").TaskAttachment {
+  const att = a.attachment ? mapAttachment(a.attachment) : undefined;
+  const attachmentId = att?.id ?? "";
+  const taskVersion = parseBigInt(a.taskVersion);
+  return {
+    id: `${attachmentId}:${a.taskId}`,
+    taskId: a.taskId,
+    attachmentId,
+    filename: att?.filename ?? "",
+    mimeType: att?.contentType,
+    sizeBytes: att?.size,
+    url: att?.downloadUrl,
+    addedBy: a.addedBy,
+    createdAt: isoOr(a.createdAt),
+    createdBy: a.addedBy,
+    ...(taskVersion > 0 ? { taskVersion } : {}),
+  };
+}
+
+export function mapTaskLink(l: ProtoTaskLink): TaskLink {
+  const taskVersion = parseBigInt(l.taskVersion);
+  return {
+    id: l.id,
+    taskId: l.taskId,
+    kind: taskLinkKindFromProto(l.kind) as Exclude<TaskLink["kind"], "unspecified">,
+    ...(l.refId ? { refId: l.refId } : {}),
+    ...(l.url ? { url: l.url } : {}),
+    accessible: l.accessible,
+    ...(l.accessible && l.title ? { title: l.title } : {}),
+    ...(l.accessible && l.snippet ? { snippet: l.snippet } : {}),
+    createdBy: l.createdBy,
+    createdAt: isoOr(l.createdAt),
+    ...(taskVersion > 0 ? { taskVersion } : {}),
+  };
+}
+
+export function mapProjectView(v: ProtoProjectView): ProjectView {
+  const project = v.project ? mapProject(v.project) : undefined;
+  if (!project) throw new ChatApiError("not_found", "Project not found");
+  const callerPermissions = permissionsFromBits(v.callerPermissions, {
+    join:
+      project.visibility === "workspace" &&
+      v.callerPermissions !== 0 &&
+      (v.callerPermissions & 2) === 0 &&
+      !v.members.some((m) => m.userId === project.leadId && false),
+  });
+  return {
+    project: { ...project, callerPermissions },
+    callerPermissions,
+    sections: v.sections.map(mapProjectSection),
+    labels: v.labels.map(mapLabel),
+    members: v.members.map(mapProjectMember),
+    activitySeq: parseBigInt(v.activitySeq),
+    unreadNotificationCount: v.unreadNotificationCount,
+  };
+}
+
+export function mapTaskDetail(d: ProtoTaskDetail): TaskDetail {
+  if (!d.task) throw new ChatApiError("not_found", "Task not found");
+  const task = mapTask(d.task);
+  const labels = d.labels.map(mapLabel);
+  return {
+    ...task,
+    labels,
+    checklist: d.checklist.map(mapChecklistItem),
+    links: d.links.map(mapTaskLink),
+    attachments: d.attachments.map(mapTaskAttachment),
+    watching: d.watching,
+    callerPermissions: permissionsFromBits(d.callerPermissions, {
+      archived: false,
+    }),
+    commentCount: d.commentCount,
+    watcherCount: 0,
+  };
+}
+
+export function mapProjectEvent(e: ProtoProjectEvent): ProjectEvent {
+  const base: ProjectEvent = {
+    version: e.version,
+    projectId: e.projectId,
+    seq: parseBigInt(e.seq),
+    type: projectEventTypeFromProto(e.type),
+    sentAtMs: parseBigInt(e.sentAtMs),
+  };
+  switch (e.payload.case) {
+    case "project":
+      return { ...base, project: mapProject(e.payload.value) };
+    case "section":
+      return { ...base, section: mapProjectSection(e.payload.value) };
+    case "label":
+      return { ...base, label: mapLabel(e.payload.value) };
+    case "task":
+      return { ...base, task: mapTask(e.payload.value) };
+    case "comment":
+      return { ...base, comment: mapTaskComment(e.payload.value) };
+    case "taskDeleted": {
+      const p = e.payload.value;
+      return {
+        ...base,
+        taskDeleted: {
+          taskId: p.taskId,
+          projectId: p.projectId,
+          version: parseBigInt(p.version),
+          deletedAtMs: parseBigInt(p.deletedAtMs),
+          deletedAt: new Date(parseBigInt(p.deletedAtMs)).toISOString(),
+        },
+      };
+    }
+    case "sectionDeleted": {
+      const p = e.payload.value;
+      return {
+        ...base,
+        sectionDeleted: {
+          id: p.id,
+          projectId: p.projectId,
+          version: parseBigInt(p.version),
+          ...(p.targetSectionId ? { targetSectionId: p.targetSectionId } : {}),
+        },
+      };
+    }
+    case "labelDeleted": {
+      const p = e.payload.value;
+      return {
+        ...base,
+        labelDeleted: { id: p.id, projectId: p.projectId, version: parseBigInt(p.version) },
+      };
+    }
+    default:
+      return base;
+  }
+}
+
+export function mapNotification(n: ProtoNotification): Notification {
+  return {
+    id: n.id,
+    userId: n.userId,
+    workspaceId: n.workspaceId,
+    kind: notificationKindFromProto(n.kind),
+    projectId: n.projectId,
+    ...(n.taskId ? { taskId: n.taskId } : {}),
+    ...(n.commentId ? { commentId: n.commentId } : {}),
+    actorId: n.actorId,
+    createdAt: isoOr(n.createdAt),
+    ...(n.readAt ? { readAt: iso(n.readAt) } : {}),
+    version: parseBigInt(n.version),
+  };
+}
+
+export function mapTaskSearchHit(hit: ProtoTaskSearchHit): TaskSearchHit {
+  const task = hit.task ? mapTask(hit.task) : undefined;
+  if (!task) {
+    return {
+      id: "",
+      projectId: "",
+      projectKey: hit.projectKey,
+      sectionId: "",
+      number: 0,
+      title: "",
+      descriptionMarkdown: "",
+      assigneeId: null,
+      priority: "none",
+      dueDate: null,
+      labelIds: [],
+      createdBy: "",
+      completedAt: null,
+      rank: "",
+      version: 0,
+      createdAt: new Date(0).toISOString(),
+      updatedAt: new Date(0).toISOString(),
+      projectName: hit.projectName,
+      score: hit.score,
+      snippet: hit.snippet,
+    };
+  }
+  return {
+    ...task,
+    projectKey: hit.projectKey || task.projectKey || "",
+    projectName: hit.projectName || undefined,
+    score: hit.score,
+    snippet: hit.snippet || undefined,
+  };
+}
+
+function mapProjectSnapshot(s: ProtoProjectSnapshot) {
+  return {
+    project: s.project ? mapProject(s.project) : undefined,
+    sections: s.sections.map(mapProjectSection),
+    labels: s.labels.map(mapLabel),
+  };
+}
+
+function optionalTimestamp(value: string | undefined): Timestamp | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : timestampFromDate(date);
+}
+
+export function createRemoteProjectsApi(): ProjectApi {
+  return {
+    async createProject(req) {
+      const res = await rpc(() =>
+        clients().projects.createProject({
+          clientRequestId: req.clientRequestId,
+          workspaceId: req.workspaceId,
+          name: req.name,
+          key: req.key ?? "",
+          descriptionMarkdown: req.descriptionMarkdown ?? "",
+          visibility: projectVisibilityToProto(req.visibility),
+        }),
+      );
+      return mapProject(res);
+    },
+    async getProject(req) {
+      const res = await rpc(() => clients().projects.getProject({ projectId: req.projectId }));
+      return mapProjectView(res);
+    },
+    async listProjects(req) {
+      const res = await rpc(() =>
+        clients().projects.listProjects({
+          workspaceId: req.workspaceId,
+          includeArchived: req.includeArchived ?? false,
+          cursor: req.cursor ?? "",
+          limit: req.limit ?? 0,
+        }),
+      );
+      return {
+        projects: res.projects.map(mapProject),
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
+    async updateProject(req) {
+      const res = await rpc(() =>
+        clients().projects.updateProject({
+          projectId: req.projectId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          ...(req.name !== undefined ? { name: req.name } : {}),
+          ...(req.descriptionMarkdown !== undefined
+            ? { descriptionMarkdown: req.descriptionMarkdown }
+            : {}),
+          ...(req.visibility !== undefined
+            ? { visibility: projectVisibilityToProto(req.visibility) }
+            : {}),
+          ...(req.leadId !== undefined ? { leadId: req.leadId } : {}),
+        }),
+      );
+      return mapProject(res);
+    },
+    async archiveProject(req) {
+      const res = await rpc(() =>
+        clients().projects.archiveProject({
+          projectId: req.projectId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapProject(res);
+    },
+    async unarchiveProject(req) {
+      const res = await rpc(() =>
+        clients().projects.unarchiveProject({
+          projectId: req.projectId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapProject(res);
+    },
+    async deleteProject(req) {
+      await rpc(() =>
+        clients().projects.deleteProject({
+          projectId: req.projectId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          confirmKey: req.confirmKey,
+        }),
+      );
+      return {};
+    },
+    async joinProject(req) {
+      const res = await rpc(() =>
+        clients().projects.joinProject({
+          projectId: req.projectId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapProjectMember(res);
+    },
+    async listProjectMembers(req) {
+      const res = await rpc(() =>
+        clients().projects.listProjectMembers({ projectId: req.projectId }),
+      );
+      return { members: res.members.map(mapProjectMember) };
+    },
+    async setProjectMember(req) {
+      const res = await rpc(() =>
+        clients().projects.setProjectMember({
+          projectId: req.projectId,
+          userId: req.userId,
+          role: projectRoleToProto(req.role),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapProjectMember(res);
+    },
+    async removeProjectMember(req) {
+      await rpc(() =>
+        clients().projects.removeProjectMember({
+          projectId: req.projectId,
+          userId: req.userId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return {};
+    },
+    async createSection(req) {
+      const res = await rpc(() =>
+        clients().projects.createSection({
+          projectId: req.projectId,
+          name: req.name,
+          kind: sectionKindToProto(req.kind),
+          afterSectionId: req.afterSectionId ?? "",
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapProjectSection(res);
+    },
+    async updateSection(req) {
+      const res = await rpc(() =>
+        clients().projects.updateSection({
+          sectionId: req.sectionId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          ...(req.name !== undefined ? { name: req.name } : {}),
+          ...(req.kind !== undefined ? { kind: sectionKindToProto(req.kind) } : {}),
+        }),
+      );
+      return mapProjectSection(res);
+    },
+    async moveSection(req) {
+      const res = await rpc(() =>
+        clients().projects.moveSection({
+          sectionId: req.sectionId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          afterSectionId: req.afterSectionId ?? "",
+        }),
+      );
+      return mapProjectSection(res);
+    },
+    async deleteSection(req) {
+      await rpc(() =>
+        clients().projects.deleteSection({
+          sectionId: req.sectionId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          targetSectionId: req.targetSectionId ?? "",
+        }),
+      );
+      return {};
+    },
+    async createLabel(req) {
+      const res = await rpc(() =>
+        clients().projects.createLabel({
+          projectId: req.projectId,
+          name: req.name,
+          tone: labelToneToProto(req.tone),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapLabel(res);
+    },
+    async updateLabel(req) {
+      const res = await rpc(() =>
+        clients().projects.updateLabel({
+          labelId: req.labelId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          ...(req.name !== undefined ? { name: req.name } : {}),
+          ...(req.tone !== undefined ? { tone: labelToneToProto(req.tone) } : {}),
+        }),
+      );
+      return mapLabel(res);
+    },
+    async deleteLabel(req) {
+      await rpc(() =>
+        clients().projects.deleteLabel({
+          labelId: req.labelId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return {};
+    },
+    async createTask(req) {
+      const res = await rpc(() =>
+        clients().projects.createTask({
+          clientRequestId: req.clientRequestId,
+          clientTaskId: req.clientTaskId ?? "",
+          projectId: req.projectId,
+          sectionId: req.sectionId ?? "",
+          title: req.title,
+          descriptionMarkdown: req.descriptionMarkdown ?? "",
+          assigneeId: req.assigneeId ?? "",
+          priority: taskPriorityToProto(req.priority),
+          dueDate: req.dueDate ?? "",
+          labelIds: req.labelIds ?? [],
+        }),
+      );
+      return mapTask(res);
+    },
+    async getTask(req) {
+      const res = await rpc(() => clients().projects.getTask({ taskId: req.taskId }));
+      return mapTaskDetail(res);
+    },
+    async listTasks(req) {
+      const res = await rpc(() =>
+        clients().projects.listTasks({
+          projectId: req.projectId,
+          sectionId: req.sectionId ?? "",
+          assigneeId: req.assigneeId ?? "",
+          labelId: req.labelId ?? "",
+          ...(req.priority !== undefined
+            ? { priority: taskPriorityToProto(req.priority) }
+            : {}),
+          status: taskStatusFilterToProto(req.status),
+          dueBefore: req.dueBefore ?? "",
+          dueAfter: req.dueAfter ?? "",
+          sort: taskSortToProto(req.sort),
+          cursor: req.cursor ?? "",
+          limit: req.limit ?? 0,
+        }),
+      );
+      return {
+        tasks: res.tasks.map(mapTask),
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
+    async listMyTasks(req) {
+      const res = await rpc(() =>
+        clients().projects.listMyTasks({
+          workspaceId: req.workspaceId ?? "",
+          status: taskStatusFilterToProto(req.status),
+          cursor: req.cursor ?? "",
+          limit: req.limit ?? 0,
+        }),
+      );
+      return {
+        tasks: res.tasks.map(mapTask),
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
+    async updateTask(req) {
+      const res = await rpc(() =>
+        clients().projects.updateTask({
+          taskId: req.taskId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          ...(req.title !== undefined ? { title: req.title } : {}),
+          ...(req.descriptionMarkdown !== undefined
+            ? { descriptionMarkdown: req.descriptionMarkdown }
+            : {}),
+          ...(req.assigneeId !== undefined && req.assigneeId !== null
+            ? { assigneeId: req.assigneeId }
+            : {}),
+          clearAssignee: req.clearAssignee ?? req.assigneeId === null,
+          ...(req.priority !== undefined
+            ? { priority: taskPriorityToProto(req.priority) }
+            : {}),
+          ...(req.dueDate !== undefined && req.dueDate !== null
+            ? { dueDate: req.dueDate }
+            : {}),
+          clearDueDate: req.clearDueDate ?? req.dueDate === null,
+          labelIds: req.labelIds ?? [],
+          clearLabels: req.clearLabels ?? false,
+        }),
+      );
+      return mapTask(res);
+    },
+    async moveTask(req) {
+      const res = await rpc(() =>
+        clients().projects.moveTask({
+          taskId: req.taskId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          targetSectionId: req.targetSectionId,
+          afterTaskId: req.afterTaskId ?? "",
+        }),
+      );
+      return mapTask(res);
+    },
+    async deleteTask(req) {
+      await rpc(() =>
+        clients().projects.deleteTask({
+          taskId: req.taskId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return {};
+    },
+    async toggleTaskWatch(req) {
+      const res = await rpc(() =>
+        clients().projects.toggleTaskWatch({
+          taskId: req.taskId,
+          watching: req.watching,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return { taskId: res.taskId, watching: res.watching };
+    },
+    async addChecklistItem(req) {
+      const res = await rpc(() =>
+        clients().projects.addChecklistItem({
+          taskId: req.taskId,
+          text: req.text,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapChecklistItem(res);
+    },
+    async updateChecklistItem(req) {
+      const res = await rpc(() =>
+        clients().projects.updateChecklistItem({
+          itemId: req.itemId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          ...(req.text !== undefined ? { text: req.text } : {}),
+          ...(req.done !== undefined ? { done: req.done } : {}),
+        }),
+      );
+      return mapChecklistItem(res);
+    },
+    async deleteChecklistItem(req) {
+      const res = await rpc(() =>
+        clients().projects.deleteChecklistItem({
+          itemId: req.itemId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      const taskVersion = parseBigInt(res.taskVersion);
+      return taskVersion > 0 ? { taskVersion } : {};
+    },
+    async listTaskComments(req) {
+      const res = await rpc(() =>
+        clients().projects.listTaskComments({
+          taskId: req.taskId,
+          cursor: req.cursor ?? "",
+          limit: req.limit ?? 0,
+        }),
+      );
+      return {
+        comments: res.comments.map(mapTaskComment),
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
+    async createTaskComment(req) {
+      const res = await rpc(() =>
+        clients().projects.createTaskComment({
+          taskId: req.taskId,
+          bodyMarkdown: req.bodyMarkdown,
+          clientCommentId: req.clientCommentId ?? "",
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapTaskComment(res);
+    },
+    async updateTaskComment(req) {
+      const res = await rpc(() =>
+        clients().projects.updateTaskComment({
+          commentId: req.commentId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+          bodyMarkdown: req.bodyMarkdown,
+        }),
+      );
+      return mapTaskComment(res);
+    },
+    async deleteTaskComment(req) {
+      const res = await rpc(() =>
+        clients().projects.deleteTaskComment({
+          commentId: req.commentId,
+          baseVersion: BigInt(req.baseVersion),
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapTaskComment(res);
+    },
+    async bindTaskAttachment(req) {
+      const res = await rpc(() =>
+        clients().projects.bindTaskAttachment({
+          taskId: req.taskId,
+          attachmentId: req.attachmentId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapTaskAttachment(res);
+    },
+    async unbindTaskAttachment(req) {
+      const res = await rpc(() =>
+        clients().projects.unbindTaskAttachment({
+          taskId: req.taskId,
+          attachmentId: req.attachmentId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      const taskVersion = parseBigInt(res.taskVersion);
+      return taskVersion > 0 ? { taskVersion } : {};
+    },
+    async addTaskLink(req) {
+      const res = await rpc(() =>
+        clients().projects.addTaskLink({
+          taskId: req.taskId,
+          kind: taskLinkKindToProto(req.kind),
+          refId: req.refId ?? "",
+          url: req.url ?? "",
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      return mapTaskLink(res);
+    },
+    async removeTaskLink(req) {
+      const res = await rpc(() =>
+        clients().projects.removeTaskLink({
+          linkId: req.linkId,
+          clientRequestId: req.clientRequestId,
+        }),
+      );
+      const taskVersion = parseBigInt(res.taskVersion);
+      return taskVersion > 0 ? { taskVersion } : {};
+    },
+    async createTaskFromMessage(req) {
+      const res = await rpc(() =>
+        clients().projects.createTaskFromMessage({
+          messageId: req.messageId,
+          projectId: req.projectId,
+          sectionId: req.sectionId ?? "",
+          clientRequestId: req.clientRequestId,
+          clientTaskId: req.clientTaskId ?? "",
+        }),
+      );
+      return mapTask(res);
+    },
+    async resolveTaskRefs(req) {
+      const res = await rpc(() =>
+        clients().projects.resolveTaskRefs({ taskIds: req.taskIds }),
+      );
+      return {
+        results: res.results.map((r) => {
+          const task = r.task ? mapTask(r.task) : undefined;
+          return {
+            taskId: r.taskId,
+            accessible: r.accessible,
+            ...(task
+              ? {
+                  task,
+                  projectId: task.projectId,
+                  projectKey: task.projectKey,
+                  number: task.number,
+                  taskRef: task.taskRef,
+                  title: task.title,
+                  completed: !!task.completedAt,
+                  assigneeId: task.assigneeId,
+                  dueDate: task.dueDate,
+                  priority: task.priority,
+                }
+              : {}),
+          };
+        }),
+      };
+    },
+    async syncProject(req) {
+      const res = await rpc(() =>
+        clients().projects.syncProject({
+          projectId: req.projectId,
+          afterSeq: BigInt(req.afterSeq),
+          limit: req.limit ?? 0,
+        }),
+      );
+      const snapshot = res.snapshot ? mapProjectSnapshot(res.snapshot) : undefined;
+      return {
+        events: res.events.map(mapProjectEvent),
+        nextSeq: parseBigInt(res.nextSeq),
+        hasMore: res.hasMore,
+        fullSnapshot: res.fullSnapshot,
+        ...(snapshot?.project
+          ? {
+              snapshot: {
+                project: snapshot.project,
+                sections: snapshot.sections,
+                labels: snapshot.labels,
+              },
+            }
+          : {}),
+      };
+    },
+    async listNotifications(req) {
+      const res = await rpc(() =>
+        clients().projects.listNotifications({
+          workspaceId: req.workspaceId ?? "",
+          unreadOnly: req.unreadOnly ?? false,
+          cursor: req.cursor ?? "",
+          limit: req.limit ?? 0,
+        }),
+      );
+      return {
+        notifications: res.notifications.map(mapNotification),
+        unreadCount: res.unreadCount,
+        ...(res.nextCursor ? { nextCursor: res.nextCursor } : {}),
+      };
+    },
+    async markNotificationsRead(req) {
+      const through = optionalTimestamp(req.throughCreatedAt);
+      const res = await rpc(() =>
+        clients().projects.markNotificationsRead({
+          ids: req.ids ?? [],
+          all: req.all ?? false,
+          ...(through ? { throughCreatedAt: through } : {}),
+        }),
+      );
+      return { unreadCount: res.unreadCount };
+    },
+  };
+}

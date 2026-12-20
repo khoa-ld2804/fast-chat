@@ -40,6 +40,18 @@ func (s *RoomService) ListRooms(ctx context.Context, req *connect.Request[chatv1
 	if limit > 200 {
 		return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_page_size", "page_size must be <= 200")
 	}
+	var (
+		cursorAt *time.Time
+		cursorID string
+	)
+	if req.Msg.Cursor != "" {
+		cur, err := decodeRoomCursor(req.Msg.Cursor)
+		if err != nil {
+			return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_cursor", "invalid cursor")
+		}
+		at := time.UnixMicro(cur.ActivityAtUs).UTC()
+		cursorAt, cursorID = &at, cur.ID
+	}
 	workspaceFilter := strings.TrimSpace(req.Msg.WorkspaceId)
 	rows, err := s.st.DB().Query(ctx, `
 		SELECT r.id, r.kind, r.name, r.topic, r.owner_id, r.last_seq,
@@ -48,34 +60,39 @@ func (s *RoomService) ListRooms(ctx context.Context, req *connect.Request[chatv1
 		FROM rooms r
 		JOIN room_members m ON m.room_id = r.id AND m.user_id = $1
 		LEFT JOIN read_states rs ON rs.room_id = r.id AND rs.user_id = $1
-		WHERE ($2 = '' OR r.id > $2)
-		  AND ($4 = '' OR r.workspace_id = $4)
-		ORDER BY r.id ASC
-		LIMIT $3`, p.UserID, req.Msg.Cursor, limit+1, workspaceFilter)
+		WHERE ($2::timestamptz IS NULL OR (r.last_activity_at, r.id) < ($2, $3))
+		  AND ($5 = '' OR r.workspace_id = $5)
+		ORDER BY r.last_activity_at DESC, r.id DESC
+		LIMIT $4`, p.UserID, cursorAt, cursorID, limit+1, workspaceFilter)
 	if err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
 	defer rows.Close()
 
 	resp := &chatv1.ListRoomsResponse{}
+	var (
+		lastActivity time.Time
+		lastID       string
+	)
 	for rows.Next() {
 		var (
-			r                       chatv1.Room
-			kind                    int16
-			lastActivity, createdAt time.Time
-			lastRead                int64
-			readUpdatedAt           *time.Time
+			r                     chatv1.Room
+			kind                  int16
+			activityAt, createdAt time.Time
+			lastRead              int64
+			readUpdatedAt         *time.Time
 		)
 		if err := rows.Scan(&r.Id, &kind, &r.Name, &r.Topic, &r.OwnerId, &r.LastSeq,
-			&lastActivity, &createdAt, &r.WorkspaceId, &lastRead, &readUpdatedAt); err != nil {
+			&activityAt, &createdAt, &r.WorkspaceId, &lastRead, &readUpdatedAt); err != nil {
 			return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 		}
 		if len(resp.Rooms) == limit {
-			resp.NextCursor = resp.Rooms[limit-1].Id
+			resp.NextCursor = encodeRoomCursor(lastActivity, lastID)
 			break
 		}
+		lastActivity, lastID = activityAt, r.Id
 		r.Kind = chatv1.RoomKind(kind)
-		r.LastActivityAtMs = lastActivity.UnixMilli()
+		r.LastActivityAtMs = activityAt.UnixMilli()
 		r.CreatedAt = timestamppb.New(createdAt)
 		resp.Rooms = append(resp.Rooms, &r)
 		if readUpdatedAt != nil {

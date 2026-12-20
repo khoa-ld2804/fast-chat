@@ -22,6 +22,7 @@ import { createRemoteRealtime, type RemoteRealtimeHandle } from "~/data/realtime
 import { getRealtimeGrant } from "~/data/api/remote";
 import { setAuthToken } from "~/data/api/remote-config";
 import { WORKSPACE_DIRECTORY_EVENT } from "~/data/workspace/storage";
+import { getWorkspaceDirectory } from "~/data/workspace/directory-store";
 import {
   buildRemoteSearchInput,
   writeRemoteSearchSnapshot,
@@ -171,7 +172,9 @@ function hydrateRoomMessagesInStore(
 }
 
 /** Lazily fetches one room's latest 200 messages. Concurrent selects share the
- * same promise; loaded rooms and stale workspace generations are no-ops. */
+ * same promise; loaded rooms and stale workspace generations are no-ops.
+ * Forum/document rooms have their own data loaders (posts/document RPC) and
+ * message history RPCs reject non-message room kinds. */
 function loadRoomHistory(
   store: ChatStore,
   api: ChatApi,
@@ -182,6 +185,11 @@ function loadRoomHistory(
   const cancelled = () => options.isCancelled?.() === true;
   if (!roomId || cancelled()) return Promise.resolve(false);
   if (cache.loadedRooms.has(roomId)) return Promise.resolve(true);
+  const room = store.getContext().seed.rooms.find((item) => item.id === roomId);
+  if (room && (room.kind === "forum" || room.kind === "document")) {
+    cache.loadedRooms.add(roomId);
+    return Promise.resolve(true);
+  }
   const existing = cache.inFlight.get(roomId);
   if (existing) return existing;
 
@@ -338,25 +346,6 @@ function mapRooms(rooms: ApiRoom[], users: Record<string, ChatUser>): ChatRoom[]
   });
 }
 
-async function listAllRooms(
-  api: ChatApi,
-  workspaceId?: string,
-): Promise<ApiRoom[]> {
-  const rooms: ApiRoom[] = [];
-  let cursor = "";
-  for (let page = 0; page < 50; page += 1) {
-    const res = await api.rooms.listRooms({
-      pageSize: 200,
-      ...(cursor ? { cursor } : {}),
-      ...(workspaceId ? { workspaceId } : {}),
-    });
-    rooms.push(...res.rooms);
-    if (!res.nextCursor || res.nextCursor === cursor) break;
-    cursor = res.nextCursor;
-  }
-  return rooms;
-}
-
 function newClientId(): string {
   try {
     if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -411,7 +400,7 @@ export async function hydrateWorkspaceRooms(
   const cancelled = () => options.isCancelled?.() === true;
   const cache = roomHistoryCache(api);
   const workspaceKey = (options.workspaceId || "").trim();
-  const listedRooms = await listAllRooms(api, workspaceKey || undefined);
+  const listedRooms = await getWorkspaceDirectory(api).listRooms(workspaceKey);
   if (cancelled()) return null;
   const workspaceChanged = cache.workspaceId !== null && cache.workspaceId !== workspaceKey;
   const resetCache = options.resetSession || cache.workspaceId === null || workspaceChanged;
@@ -435,6 +424,7 @@ export async function hydrateWorkspaceRooms(
   // history named general/design, then any room with history, then general/
   // design, then the first room.
   const hasHistory = (room: ApiRoom) => (room.lastSeq ?? 0) > 0;
+  const isMessageRoom = (room: ApiRoom) => room.kind !== "forum" && room.kind !== "document";
   const named = (name: string) =>
     listedRooms.find((room) => room.id === name || room.name.toLowerCase() === name);
   const activeRoomId = (() => {
@@ -444,9 +434,10 @@ export async function hydrateWorkspaceRooms(
     const general = named("general");
     const design = named("design");
     return (
-      (general && hasHistory(general) ? general.id : undefined) ??
-      (design && hasHistory(design) ? design.id : undefined) ??
-      listedRooms.find(hasHistory)?.id ??
+      (general && isMessageRoom(general) && hasHistory(general) ? general.id : undefined) ??
+      (design && isMessageRoom(design) && hasHistory(design) ? design.id : undefined) ??
+      listedRooms.find((room) => isMessageRoom(room) && hasHistory(room))?.id ??
+      listedRooms.find(isMessageRoom)?.id ??
       general?.id ??
       design?.id ??
       rooms[0]?.id ??
@@ -491,8 +482,9 @@ export async function hydrateChatFromRemote(
   isCancelled: () => boolean,
 ): Promise<{ roomIds: string[]; userId: string } | null> {
   try {
+    const directory = getWorkspaceDirectory(api);
     const [workspaceView, me] = await Promise.all([
-      api.workspaces.list(),
+      directory.list(),
       api.session.getMe().catch(() => null),
     ]);
     if (isCancelled()) return null;
@@ -626,9 +618,13 @@ export function attachRemoteBridge(options: {
     notifySearchInvalidated();
   };
 
-  const notifyForumInvalidated = (roomId: string) => {
+  const notifyForumInvalidated = (roomId: string, postId?: string) => {
     try {
-      window.dispatchEvent(new CustomEvent("chat:forum-invalidate", { detail: { roomId } }));
+      window.dispatchEvent(
+        new CustomEvent("chat:forum-invalidate", {
+          detail: { roomId, ...(postId ? { postId } : {}) },
+        }),
+      );
     } catch {
       /* non-browser */
     }
@@ -740,7 +736,7 @@ export function attachRemoteBridge(options: {
     activeWorkspaceId?: string;
     resetSession?: boolean;
   } = {}): Promise<void> => {
-    const view = await api.workspaces.list();
+    const view = await getWorkspaceDirectory(api).list();
     if (closed) return;
     const workspaces = view.workspaces.map(toChatWorkspace);
     const previousActive = store.getContext().activeWorkspaceId;
@@ -802,6 +798,10 @@ export function attachRemoteBridge(options: {
       case "room.updated": {
         const mapped = mapRoom(event.room);
         store.dispatch({ type: "rooms/upsertRemote", room: mapped });
+        getWorkspaceDirectory(api).upsertRoom(
+          store.getContext().activeWorkspaceId,
+          event.room,
+        );
         if (!roomIds.includes(mapped.id)) {
           roomIds = [...roomIds, mapped.id];
           presenceHandle?.setRooms(roomIds);
@@ -809,9 +809,17 @@ export function attachRemoteBridge(options: {
         break;
       }
       case "forum.post":
+        if (event.post.authorId !== userId) notifyForumInvalidated(event.roomId);
+        break;
       case "forum.comment":
+        if (event.comment.authorId !== userId) {
+          notifyForumInvalidated(event.roomId, event.comment.postId);
+        }
+        break;
       case "forum.vote":
-        notifyForumInvalidated(event.roomId);
+        if (event.vote.actorId !== userId) {
+          notifyForumInvalidated(event.roomId, event.vote.postId || undefined);
+        }
         break;
       case "document.updated":
         notifyDocumentInvalidated(event.roomId);
@@ -852,6 +860,7 @@ export function attachRemoteBridge(options: {
         break;
       }
       case "membership.changed":
+        getWorkspaceDirectory(api).invalidateRooms();
         void refreshRooms();
         break;
       default:
@@ -890,8 +899,12 @@ export function attachRemoteBridge(options: {
     },
   });
   presenceHandle = realtime;
+  let directorySyncTail: Promise<void> = Promise.resolve();
   const onDirectoryEvent = () => {
-    if (!closed) void syncDirectory().catch(() => {});
+    if (closed) return;
+    const run = directorySyncTail.then(() => syncDirectory());
+    directorySyncTail = run.catch(() => {});
+    void run.catch(() => {});
   };
   if (typeof window !== "undefined") {
     window.addEventListener(WORKSPACE_DIRECTORY_EVENT, onDirectoryEvent);
@@ -900,7 +913,7 @@ export function attachRemoteBridge(options: {
   const bridge: ChatRemoteBridge = {
     async selectWorkspace(workspaceId) {
       try {
-        await api.workspaces.select({ workspaceId });
+        await getWorkspaceDirectory(api).select({ workspaceId });
         if (closed) return;
         await syncDirectory({ activeWorkspaceId: workspaceId, resetSession: true });
         if (closed) return;
@@ -916,7 +929,8 @@ export function attachRemoteBridge(options: {
     },
     async createWorkspace(name, initials) {
       try {
-        const res = await api.workspaces.create({
+        const directory = getWorkspaceDirectory(api);
+        const res = await directory.create({
           name,
           ...(initials ? { initials } : {}),
         });
@@ -954,6 +968,7 @@ export function attachRemoteBridge(options: {
           workspaceId,
         });
         if (closed) return;
+        getWorkspaceDirectory(api).invalidateRooms(workspaceId);
         await refreshRooms();
         if (closed) return;
         markRoomPrefetched(room.id);

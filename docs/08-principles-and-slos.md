@@ -33,6 +33,7 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 - Logout/session revoked: wipe local caches + in-flight state; clear message store.
 - Offline read: cached rooms/messages readable; composer disabled or queued (bounded), clearly communicated.
 - Appearance preferences: apply locally at once (no network wait); sync to server in the background (coalesced, optimistic `version` + `client_request_id`). Server is authority; other devices converge on next `GetPreferences` (foreground/settings open/conflict). Offline/errors keep the local setting and retry; a version conflict refetches and reapplies the pending snapshot only if still desired.
+- Project management (implemented v1, PM0–PM1 scope as built; docs/13 §7): task/board edits apply optimistically with `base_version` + `client_request_id`; stale version → rollback + draft kept + calm "Show latest" conflict state (never silent overwrite); backend idempotency replays queued mutations with `client_task_id`/`client_comment_id` (web IndexedDB offline outbox/cache not yet implemented); `activity_seq` gaps trigger `SyncProject` (full snapshot + task refetch when compacted); access revoke handling and notification unread convergence via `UserEvent{NotificationSummary}` + `ListNotifications` (web notification UI currently unread badges only).
 
 ### 2.3 Observability & SLOs (v1 targets, measured continuously)
 
@@ -49,9 +50,18 @@ Positioning: we don't sell features; we sell trust. Reliability is the primary f
 | Recovery RTO | ≤ 30s; RPO 0 acked | chaos test |
 | Invalid/failed requests | < 0.1% unexpected 5xx | metrics + logs |
 | Client crash-free sessions | ≥ 99.8% | crash reporting (opt-in, no content) |
+| PM write ack (task/project/section/label/comment; implemented v1 target, not benchmarked, docs/13 §10) | p50 ≤ 15ms, p99 ≤ 100ms (local NVMe, single node) | RPC histograms |
+| PM board/list/detail read (GetProject/ListTasks/GetTask, ≤500 tasks) | p99 ≤ 100ms | RPC histograms |
+| PM board load (500 tasks, client + server) | p95 ≤ 300ms | opt-in client telemetry + server timings |
+| PM write availability | ≥ 99.5% monthly | RPC non-error counter |
+| PM project event delivery (commit → live subscriber) | p99 ≤ 1s | synthetic probe |
+| PM conflict honesty | 100% stale `base_version` → `version_conflict`; 0 silent overwrites | contract/integration tests + counter |
+| PM task search query | p95 ≤ 300ms (5s budget cap) | histogram |
+| PM notification unread convergence across devices | p99 ≤ 2s online | synthetic/e2e probe |
+| PM sync gap recovery (≤200-event gap) | p99 ≤ 1s | probe + counter |
 
-- Alert on: fsync failures, replay anomalies, WAL lag, Centrifugo slow-consumer/disconnect/error spikes + publish failures, search indexer lag, auth failure/rate-limit spikes, email send failures, Kvrocks/Postgres/RustFS/Centrifugo health, RPC error budget burn, disk >80%, backup failures, restore verification failures.
-- Structured logs with request id; no tokens/message text; metrics per RPC/realtime connection + publish; traces optional later.
+- Alert on: fsync failures, replay anomalies, WAL lag, Centrifugo slow-consumer/disconnect/error spikes + publish failures, search indexer lag, auth failure/rate-limit spikes, email send failures, Kvrocks/Postgres/RustFS/Centrifugo health, RPC error budget burn, disk >80%, backup failures, restore verification failures; PM (proposed): `pm_publish_failures_total`, `pm_sync_gap_total` spikes, `pm_search_sync_errors_total`, notification backlog, rank rebalance storms, Postgres error budget burn.
+- Structured logs with request id; no tokens/message text/task text/comment bodies; metrics per RPC/realtime connection + publish (PM metrics by method/code/reason only, no project/user/task ids); traces optional later.
 - Status page + known-issues; incident postmortems stored in repo docs/incidents.
 
 ### 2.4 Change safety
@@ -115,10 +125,11 @@ Rules: virtualized lists everywhere; no per-message component closures for whole
 - Auth edge states: passkey unsupported context (non-HTTPS/non-localhost), lost authenticator → recovery codes/password reset/OIDC, OIDC provider down → retry only that button, unverified email → resend with cooldown, email enumeration impossible (always-generic copy).
 - Editing/deleting: tombstone visible honestly ("message deleted"), edit shows "(edited)"; no hidden rewrites.
 - Membership removal: channel disappears + local data purge policy documented.
+- PM edge cases (implemented v1 backend/controller, web core; docs/13 §7–8): version conflict keeps draft + shows "Show latest"; offline queue bounded/coalesced per entity is target only (web outbox not implemented); deleted/inaccessible task link or `task_refs` renders "Task unavailable" with no title/stale snapshot leak; removed private-project access handling on `ProjectAccessChanged`/channel revalidation; 30-day soft-delete purge jobs deferred (schema + soft delete in place); tombstones honest in UI; error states never expose another project's existence (`not_found`, not `permission_denied`).
 - Failed attachment upload: retry, no empty bubble; partial uploads cleaned up (TTL sweep).
 - Abuse/legal: report/block surface minimal but planned before public; proactive moderation hooks later.
 - Data export + account deletion: must actually delete from metadata, credentials/sessions, blobs, WAL (compaction), search index, and Kvrocks TTL entries; test end-to-end.
 
 ## 7. Scope rule
 
-When choosing between a new feature and reliability/polish of existing flows, reliability wins every time. Feature freeze for v1: auth, rooms/DMs, text + attachments, edit/delete, read state, typing, presence, push notifications (mobile), design system. Everything else is post-trust.
+When choosing between a new feature and reliability/polish of existing flows, reliability wins every time. Feature freeze for v1: auth, rooms/DMs, text + attachments, edit/delete, read state, typing, presence, push notifications (mobile), design system. Everything else is post-trust. Project management (`docs/13`) is an additive, feature-flagged track, **implemented v1 at PM0–PM1 scope as built** (remaining gaps in docs/13 status + docs/14 §9), and must not weaken these guarantees or delay v1 reliability work; it inherits this quality contract (durable ack, honest conflicts, convergence, privacy, accessibility, lightweight).

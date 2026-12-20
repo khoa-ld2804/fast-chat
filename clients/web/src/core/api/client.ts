@@ -1,13 +1,19 @@
 /* Configurable transport -> typed ChatApi client. A real ConnectRPC adapter or
  * the in-memory mock transport plugs in via `ApiTransport`. Pure TS, no Qwik/DOM. */
 import { ChatApiError, apiErrors, toChatApiError } from "./errors";
-import type { ChatApi, RealtimeEvent } from "./types";
+import type { ChatApi, RealtimeEvent, RealtimeSubscriptionHooks } from "./types";
 
 export interface ApiTransport {
   /** Invoke a service method by `"<service>.<method>"` (e.g. `"auth.loginEmail"`). */
   call(method: string, input?: unknown): Promise<unknown>;
-  /** Optional push channel; returns an unsubscribe function. */
-  subscribe?(rooms: string[], onEvent: (event: RealtimeEvent) => void): () => void;
+  /** Optional push channel; returns an unsubscribe function. `projectIds`
+   * extends the subscription to `project:<id>` feeds (mock transport). */
+  subscribe?(
+    rooms: string[],
+    onEvent: (event: RealtimeEvent) => void,
+    projectIds?: string[],
+    hooks?: RealtimeSubscriptionHooks,
+  ): () => void;
 }
 
 async function call<T>(transport: ApiTransport, method: string, input?: unknown): Promise<T> {
@@ -102,20 +108,23 @@ export function createTransportClient(transport: ApiTransport): ChatApi {
       completeUpload: (req) => call(transport, "attachments.completeUpload", req),
     },
     realtime: {
-      subscribe: (rooms, onEvent) => {
+      subscribe: (rooms, onEvent, projectIds, hooks) => {
         if (!transport.subscribe) {
           throw new ChatApiError(
             "not_implemented",
             "Transport does not provide realtime subscriptions",
           );
         }
-        return transport.subscribe(rooms, onEvent);
+        return projectIds !== undefined || hooks !== undefined
+          ? transport.subscribe(rooms, onEvent, projectIds, hooks)
+          : transport.subscribe(rooms, onEvent);
       },
       sendTyping: (req) => call(transport, "realtime.sendTyping", req),
       getPresence: (req) => call(transport, "realtime.getPresence", req),
     },
     search: {
       searchMessages: (req) => call(transport, "search.searchMessages", req),
+      searchTasks: (req) => call(transport, "search.searchTasks", req),
     },
     workspaces: {
       list: (req = {}) => call(transport, "workspaces.list", req),
@@ -129,6 +138,50 @@ export function createTransportClient(transport: ApiTransport): ChatApi {
       getAccess: (req) => call(transport, "workspaces.getAccess", req),
       updateAccess: (req) => call(transport, "workspaces.updateAccess", req),
       reset: (req = {}) => call(transport, "workspaces.reset", req),
+    },
+    projects: {
+      createProject: (req) => call(transport, "projects.createProject", req),
+      getProject: (req) => call(transport, "projects.getProject", req),
+      listProjects: (req) => call(transport, "projects.listProjects", req),
+      updateProject: (req) => call(transport, "projects.updateProject", req),
+      archiveProject: (req) => call(transport, "projects.archiveProject", req),
+      unarchiveProject: (req) => call(transport, "projects.unarchiveProject", req),
+      deleteProject: (req) => call(transport, "projects.deleteProject", req),
+      joinProject: (req) => call(transport, "projects.joinProject", req),
+      listProjectMembers: (req) => call(transport, "projects.listProjectMembers", req),
+      setProjectMember: (req) => call(transport, "projects.setProjectMember", req),
+      removeProjectMember: (req) => call(transport, "projects.removeProjectMember", req),
+      createSection: (req) => call(transport, "projects.createSection", req),
+      updateSection: (req) => call(transport, "projects.updateSection", req),
+      moveSection: (req) => call(transport, "projects.moveSection", req),
+      deleteSection: (req) => call(transport, "projects.deleteSection", req),
+      createLabel: (req) => call(transport, "projects.createLabel", req),
+      updateLabel: (req) => call(transport, "projects.updateLabel", req),
+      deleteLabel: (req) => call(transport, "projects.deleteLabel", req),
+      createTask: (req) => call(transport, "projects.createTask", req),
+      getTask: (req) => call(transport, "projects.getTask", req),
+      listTasks: (req) => call(transport, "projects.listTasks", req),
+      listMyTasks: (req) => call(transport, "projects.listMyTasks", req),
+      updateTask: (req) => call(transport, "projects.updateTask", req),
+      moveTask: (req) => call(transport, "projects.moveTask", req),
+      deleteTask: (req) => call(transport, "projects.deleteTask", req),
+      toggleTaskWatch: (req) => call(transport, "projects.toggleTaskWatch", req),
+      addChecklistItem: (req) => call(transport, "projects.addChecklistItem", req),
+      updateChecklistItem: (req) => call(transport, "projects.updateChecklistItem", req),
+      deleteChecklistItem: (req) => call(transport, "projects.deleteChecklistItem", req),
+      listTaskComments: (req) => call(transport, "projects.listTaskComments", req),
+      createTaskComment: (req) => call(transport, "projects.createTaskComment", req),
+      updateTaskComment: (req) => call(transport, "projects.updateTaskComment", req),
+      deleteTaskComment: (req) => call(transport, "projects.deleteTaskComment", req),
+      bindTaskAttachment: (req) => call(transport, "projects.bindTaskAttachment", req),
+      unbindTaskAttachment: (req) => call(transport, "projects.unbindTaskAttachment", req),
+      addTaskLink: (req) => call(transport, "projects.addTaskLink", req),
+      removeTaskLink: (req) => call(transport, "projects.removeTaskLink", req),
+      createTaskFromMessage: (req) => call(transport, "projects.createTaskFromMessage", req),
+      resolveTaskRefs: (req) => call(transport, "projects.resolveTaskRefs", req),
+      syncProject: (req) => call(transport, "projects.syncProject", req),
+      listNotifications: (req) => call(transport, "projects.listNotifications", req),
+      markNotificationsRead: (req) => call(transport, "projects.markNotificationsRead", req),
     },
   };
 }

@@ -126,6 +126,12 @@ func (s *Service) downloadURL(ctx context.Context, key string) string {
 	return u.String()
 }
 
+// PresignGet returns a short-lived presigned download URL for objectKey. It is
+// used by ProjectService to surface task attachment metadata with URLs.
+func (s *Service) PresignGet(ctx context.Context, objectKey string) string {
+	return s.downloadURL(ctx, objectKey)
+}
+
 func (s *Service) attachmentProto(ctx context.Context, id, filename, contentType string, size uint64, status chatv1.AttachmentStatus, key string, createdAt time.Time) *chatv1.Attachment {
 	out := &chatv1.Attachment{
 		Id:          id,
@@ -158,8 +164,28 @@ func (s *Service) CreateUpload(ctx context.Context, req *connect.Request[chatv1.
 	if req.Msg.Size > maxUploadBytes {
 		return nil, httpx.Error(connect.CodeInvalidArgument, "attachment_too_large", "attachment exceeds 25 MiB")
 	}
+	purpose := int16(chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_MESSAGE)
+	switch req.Msg.Purpose {
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_UNSPECIFIED:
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_MESSAGE:
+		purpose = 1
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_EMOJI:
+		purpose = 2
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_STICKER:
+		purpose = 3
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_PACK_ICON:
+		purpose = 4
+	case chatv1.AttachmentPurpose_ATTACHMENT_PURPOSE_TASK_ATTACHMENT:
+		purpose = 5
+	default:
+		return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_attachment_purpose", "invalid attachment purpose")
+	}
 	var roomParam *string
-	if req.Msg.RoomId != "" {
+	if purpose == 5 {
+		if req.Msg.RoomId != "" {
+			return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_attachment_binding", "task attachments must not set room_id")
+		}
+	} else if req.Msg.RoomId != "" {
 		if _, err := chat.RequireRoomMember(ctx, s.st.DB(), req.Msg.RoomId, p.UserID); errors.Is(err, chat.ErrRoomHidden) {
 			return nil, httpx.Error(connect.CodeNotFound, "room_not_found", "room not found")
 		} else if err != nil {
@@ -175,8 +201,8 @@ func (s *Service) CreateUpload(ctx context.Context, req *connect.Request[chatv1.
 	if _, err := s.st.DB().Exec(ctx, `
 		INSERT INTO attachments (id, uploader_id, room_id, purpose, object_key, filename,
 		                         content_type, size, status, created_at)
-		VALUES ($1, $2, $3, 1, $4, $5, $6, $7, 1, $8)`,
-		id, p.UserID, roomParam, key, req.Msg.Filename, req.Msg.ContentType, req.Msg.Size, now); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9)`,
+		id, p.UserID, roomParam, purpose, key, req.Msg.Filename, req.Msg.ContentType, req.Msg.Size, now); err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
 	uploadURL, err := s.public.PresignedPutObject(ctx, s.bucket, key, s.ttl)

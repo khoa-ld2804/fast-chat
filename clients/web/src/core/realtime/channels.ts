@@ -4,11 +4,14 @@
 
 export const ROOM_CHANNEL_PREFIX = "room:";
 export const USER_CHANNEL_PREFIX = "user:";
+export const PROJECT_CHANNEL_PREFIX = "project:";
 /** SubscribeRequest allows 1..200 distinct room ids per subscription. */
 export const MAX_SUBSCRIBED_ROOMS = 200;
+/** Up to 50 project channels per session in addition to room channels. */
+export const MAX_SUBSCRIBED_PROJECTS = 50;
 export const MAX_CHANNEL_ID_LENGTH = 128;
 
-export type ChannelScope = "room" | "user";
+export type ChannelScope = "room" | "user" | "project";
 
 export interface ParsedChannel {
   scope: ChannelScope;
@@ -39,6 +42,13 @@ export function userChannel(userId: string): string {
   return `${USER_CHANNEL_PREFIX}${userId}`;
 }
 
+export function projectChannel(projectId: string): string {
+  if (!isValidChannelId(projectId)) {
+    throw new TypeError("Invalid realtime project id");
+  }
+  return `${PROJECT_CHANNEL_PREFIX}${projectId}`;
+}
+
 export function parseChannel(channel: unknown): ParsedChannel | null {
   if (typeof channel !== "string") return null;
   if (channel.startsWith(ROOM_CHANNEL_PREFIX)) {
@@ -48,6 +58,10 @@ export function parseChannel(channel: unknown): ParsedChannel | null {
   if (channel.startsWith(USER_CHANNEL_PREFIX)) {
     const id = channel.slice(USER_CHANNEL_PREFIX.length);
     return isValidChannelId(id) ? { scope: "user", id } : null;
+  }
+  if (channel.startsWith(PROJECT_CHANNEL_PREFIX)) {
+    const id = channel.slice(PROJECT_CHANNEL_PREFIX.length);
+    return isValidChannelId(id) ? { scope: "project", id } : null;
   }
   return null;
 }
@@ -88,4 +102,31 @@ export function normalizeRoomIds(
 /** Wire room subscription list (`room:<id>`) for a SubscribeRequest. */
 export function roomChannels(roomIds: readonly string[]): string[] {
   return normalizeRoomIds(roomIds).map(roomChannel);
+}
+
+/** Validate + dedupe project ids (0..50) preserving request order. */
+export function normalizeProjectIds(projectIds: readonly string[]): string[] {
+  if (!Array.isArray(projectIds)) {
+    throw new TypeError("Realtime projects must be an array");
+  }
+  if (projectIds.length > MAX_SUBSCRIBED_PROJECTS) {
+    throw new RangeError(
+      `Realtime subscriptions support at most ${MAX_SUBSCRIBED_PROJECTS} projects`,
+    );
+  }
+  const seen = new Set<string>();
+  const distinct: string[] = [];
+  for (const projectId of projectIds) {
+    if (!isValidChannelId(projectId)) {
+      throw new TypeError("Invalid realtime project id");
+    }
+    if (seen.has(projectId)) continue;
+    seen.add(projectId);
+    distinct.push(projectId);
+  }
+  return distinct;
+}
+
+export function projectChannels(projectIds: readonly string[]): string[] {
+  return normalizeProjectIds(projectIds).map(projectChannel);
 }

@@ -128,6 +128,8 @@ const (
 	UserEventType_USER_EVENT_TYPE_READ_STATE_UPDATED      UserEventType = 1
 	UserEventType_USER_EVENT_TYPE_SESSION_REVOKED         UserEventType = 2
 	UserEventType_USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED UserEventType = 3
+	UserEventType_USER_EVENT_TYPE_NOTIFICATION_SUMMARY    UserEventType = 4
+	UserEventType_USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED  UserEventType = 5
 )
 
 // Enum value maps for UserEventType.
@@ -137,12 +139,16 @@ var (
 		1: "USER_EVENT_TYPE_READ_STATE_UPDATED",
 		2: "USER_EVENT_TYPE_SESSION_REVOKED",
 		3: "USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED",
+		4: "USER_EVENT_TYPE_NOTIFICATION_SUMMARY",
+		5: "USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED",
 	}
 	UserEventType_value = map[string]int32{
 		"USER_EVENT_TYPE_UNSPECIFIED":             0,
 		"USER_EVENT_TYPE_READ_STATE_UPDATED":      1,
 		"USER_EVENT_TYPE_SESSION_REVOKED":         2,
 		"USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED": 3,
+		"USER_EVENT_TYPE_NOTIFICATION_SUMMARY":    4,
+		"USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED":  5,
 	}
 )
 
@@ -171,6 +177,107 @@ func (x UserEventType) Number() protoreflect.EnumNumber {
 // Deprecated: Use UserEventType.Descriptor instead.
 func (UserEventType) EnumDescriptor() ([]byte, []int) {
 	return file_chat_v1_events_proto_rawDescGZIP(), []int{1}
+}
+
+type ProjectAccessValue int32
+
+const (
+	ProjectAccessValue_PROJECT_ACCESS_VALUE_UNSPECIFIED ProjectAccessValue = 0
+	ProjectAccessValue_PROJECT_ACCESS_VALUE_GRANTED     ProjectAccessValue = 1
+	ProjectAccessValue_PROJECT_ACCESS_VALUE_REVOKED     ProjectAccessValue = 2
+)
+
+// Enum value maps for ProjectAccessValue.
+var (
+	ProjectAccessValue_name = map[int32]string{
+		0: "PROJECT_ACCESS_VALUE_UNSPECIFIED",
+		1: "PROJECT_ACCESS_VALUE_GRANTED",
+		2: "PROJECT_ACCESS_VALUE_REVOKED",
+	}
+	ProjectAccessValue_value = map[string]int32{
+		"PROJECT_ACCESS_VALUE_UNSPECIFIED": 0,
+		"PROJECT_ACCESS_VALUE_GRANTED":     1,
+		"PROJECT_ACCESS_VALUE_REVOKED":     2,
+	}
+)
+
+func (x ProjectAccessValue) Enum() *ProjectAccessValue {
+	p := new(ProjectAccessValue)
+	*p = x
+	return p
+}
+
+func (x ProjectAccessValue) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectAccessValue) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_events_proto_enumTypes[2].Descriptor()
+}
+
+func (ProjectAccessValue) Type() protoreflect.EnumType {
+	return &file_chat_v1_events_proto_enumTypes[2]
+}
+
+func (x ProjectAccessValue) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectAccessValue.Descriptor instead.
+func (ProjectAccessValue) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{2}
+}
+
+type ProjectAccessReason int32
+
+const (
+	ProjectAccessReason_PROJECT_ACCESS_REASON_UNSPECIFIED     ProjectAccessReason = 0
+	ProjectAccessReason_PROJECT_ACCESS_REASON_VISIBILITY      ProjectAccessReason = 1
+	ProjectAccessReason_PROJECT_ACCESS_REASON_MEMBERSHIP      ProjectAccessReason = 2
+	ProjectAccessReason_PROJECT_ACCESS_REASON_PROJECT_DELETED ProjectAccessReason = 3
+)
+
+// Enum value maps for ProjectAccessReason.
+var (
+	ProjectAccessReason_name = map[int32]string{
+		0: "PROJECT_ACCESS_REASON_UNSPECIFIED",
+		1: "PROJECT_ACCESS_REASON_VISIBILITY",
+		2: "PROJECT_ACCESS_REASON_MEMBERSHIP",
+		3: "PROJECT_ACCESS_REASON_PROJECT_DELETED",
+	}
+	ProjectAccessReason_value = map[string]int32{
+		"PROJECT_ACCESS_REASON_UNSPECIFIED":     0,
+		"PROJECT_ACCESS_REASON_VISIBILITY":      1,
+		"PROJECT_ACCESS_REASON_MEMBERSHIP":      2,
+		"PROJECT_ACCESS_REASON_PROJECT_DELETED": 3,
+	}
+)
+
+func (x ProjectAccessReason) Enum() *ProjectAccessReason {
+	p := new(ProjectAccessReason)
+	*p = x
+	return p
+}
+
+func (x ProjectAccessReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectAccessReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_events_proto_enumTypes[3].Descriptor()
+}
+
+func (ProjectAccessReason) Type() protoreflect.EnumType {
+	return &file_chat_v1_events_proto_enumTypes[3]
+}
+
+func (x ProjectAccessReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectAccessReason.Descriptor instead.
+func (ProjectAccessReason) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{3}
 }
 
 type RoomEvent struct {
@@ -615,6 +722,8 @@ type UserEvent struct {
 	//	*UserEvent_ReadState
 	//	*UserEvent_SessionRevoked
 	//	*UserEvent_MembershipChanged
+	//	*UserEvent_NotificationSummary
+	//	*UserEvent_ProjectAccessChanged
 	Payload       isUserEvent_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -705,6 +814,24 @@ func (x *UserEvent) GetMembershipChanged() *RoomMembershipChanged {
 	return nil
 }
 
+func (x *UserEvent) GetNotificationSummary() *NotificationSummary {
+	if x != nil {
+		if x, ok := x.Payload.(*UserEvent_NotificationSummary); ok {
+			return x.NotificationSummary
+		}
+	}
+	return nil
+}
+
+func (x *UserEvent) GetProjectAccessChanged() *ProjectAccessChanged {
+	if x != nil {
+		if x, ok := x.Payload.(*UserEvent_ProjectAccessChanged); ok {
+			return x.ProjectAccessChanged
+		}
+	}
+	return nil
+}
+
 type isUserEvent_Payload interface {
 	isUserEvent_Payload()
 }
@@ -721,11 +848,144 @@ type UserEvent_MembershipChanged struct {
 	MembershipChanged *RoomMembershipChanged `protobuf:"bytes,12,opt,name=membership_changed,json=membershipChanged,proto3,oneof"`
 }
 
+type UserEvent_NotificationSummary struct {
+	NotificationSummary *NotificationSummary `protobuf:"bytes,13,opt,name=notification_summary,json=notificationSummary,proto3,oneof"`
+}
+
+type UserEvent_ProjectAccessChanged struct {
+	ProjectAccessChanged *ProjectAccessChanged `protobuf:"bytes,14,opt,name=project_access_changed,json=projectAccessChanged,proto3,oneof"`
+}
+
 func (*UserEvent_ReadState) isUserEvent_Payload() {}
 
 func (*UserEvent_SessionRevoked) isUserEvent_Payload() {}
 
 func (*UserEvent_MembershipChanged) isUserEvent_Payload() {}
+
+func (*UserEvent_NotificationSummary) isUserEvent_Payload() {}
+
+func (*UserEvent_ProjectAccessChanged) isUserEvent_Payload() {}
+
+// Coalesced unread notification summary for user:<user_id>.
+type NotificationSummary struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	UnreadCount        uint32                 `protobuf:"varint,1,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	LatestNotification *Notification          `protobuf:"bytes,2,opt,name=latest_notification,json=latestNotification,proto3" json:"latest_notification,omitempty"` // optional; latest unread notification
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *NotificationSummary) Reset() {
+	*x = NotificationSummary{}
+	mi := &file_chat_v1_events_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationSummary) ProtoMessage() {}
+
+func (x *NotificationSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_events_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationSummary.ProtoReflect.Descriptor instead.
+func (*NotificationSummary) Descriptor() ([]byte, []int) {
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *NotificationSummary) GetUnreadCount() uint32 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+func (x *NotificationSummary) GetLatestNotification() *Notification {
+	if x != nil {
+		return x.LatestNotification
+	}
+	return nil
+}
+
+type ProjectAccessChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Access        ProjectAccessValue     `protobuf:"varint,3,opt,name=access,proto3,enum=chat.v1.ProjectAccessValue" json:"access,omitempty"`
+	Reason        ProjectAccessReason    `protobuf:"varint,4,opt,name=reason,proto3,enum=chat.v1.ProjectAccessReason" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectAccessChanged) Reset() {
+	*x = ProjectAccessChanged{}
+	mi := &file_chat_v1_events_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectAccessChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectAccessChanged) ProtoMessage() {}
+
+func (x *ProjectAccessChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_events_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectAccessChanged.ProtoReflect.Descriptor instead.
+func (*ProjectAccessChanged) Descriptor() ([]byte, []int) {
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ProjectAccessChanged) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ProjectAccessChanged) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ProjectAccessChanged) GetAccess() ProjectAccessValue {
+	if x != nil {
+		return x.Access
+	}
+	return ProjectAccessValue_PROJECT_ACCESS_VALUE_UNSPECIFIED
+}
+
+func (x *ProjectAccessChanged) GetReason() ProjectAccessReason {
+	if x != nil {
+		return x.Reason
+	}
+	return ProjectAccessReason_PROJECT_ACCESS_REASON_UNSPECIFIED
+}
 
 type SessionRevoked struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -737,7 +997,7 @@ type SessionRevoked struct {
 
 func (x *SessionRevoked) Reset() {
 	*x = SessionRevoked{}
-	mi := &file_chat_v1_events_proto_msgTypes[5]
+	mi := &file_chat_v1_events_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -749,7 +1009,7 @@ func (x *SessionRevoked) String() string {
 func (*SessionRevoked) ProtoMessage() {}
 
 func (x *SessionRevoked) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[5]
+	mi := &file_chat_v1_events_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -762,7 +1022,7 @@ func (x *SessionRevoked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionRevoked.ProtoReflect.Descriptor instead.
 func (*SessionRevoked) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{5}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SessionRevoked) GetSessionId() string {
@@ -790,7 +1050,7 @@ type RoomMembershipChanged struct {
 
 func (x *RoomMembershipChanged) Reset() {
 	*x = RoomMembershipChanged{}
-	mi := &file_chat_v1_events_proto_msgTypes[6]
+	mi := &file_chat_v1_events_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -802,7 +1062,7 @@ func (x *RoomMembershipChanged) String() string {
 func (*RoomMembershipChanged) ProtoMessage() {}
 
 func (x *RoomMembershipChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[6]
+	mi := &file_chat_v1_events_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -815,7 +1075,7 @@ func (x *RoomMembershipChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomMembershipChanged.ProtoReflect.Descriptor instead.
 func (*RoomMembershipChanged) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{6}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RoomMembershipChanged) GetRoomId() string {
@@ -852,7 +1112,7 @@ type PresenceEvent struct {
 
 func (x *PresenceEvent) Reset() {
 	*x = PresenceEvent{}
-	mi := &file_chat_v1_events_proto_msgTypes[7]
+	mi := &file_chat_v1_events_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +1124,7 @@ func (x *PresenceEvent) String() string {
 func (*PresenceEvent) ProtoMessage() {}
 
 func (x *PresenceEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[7]
+	mi := &file_chat_v1_events_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +1137,7 @@ func (x *PresenceEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresenceEvent.ProtoReflect.Descriptor instead.
 func (*PresenceEvent) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{7}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PresenceEvent) GetRoomId() string {
@@ -903,14 +1163,15 @@ func (x *PresenceEvent) GetUpdatedAtMs() int64 {
 
 type GetRealtimeTokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	RoomIds       []string               `protobuf:"bytes,1,rep,name=room_ids,json=roomIds,proto3" json:"room_ids,omitempty"` // 0..200 distinct room ids; every room must be joined by caller
+	RoomIds       []string               `protobuf:"bytes,1,rep,name=room_ids,json=roomIds,proto3" json:"room_ids,omitempty"`          // 0..200 distinct room ids; every room must be joined by caller
+	ProjectIds    []string               `protobuf:"bytes,2,rep,name=project_ids,json=projectIds,proto3" json:"project_ids,omitempty"` // 0..50 distinct project ids; every project must be viewable by caller
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetRealtimeTokenRequest) Reset() {
 	*x = GetRealtimeTokenRequest{}
-	mi := &file_chat_v1_events_proto_msgTypes[8]
+	mi := &file_chat_v1_events_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -922,7 +1183,7 @@ func (x *GetRealtimeTokenRequest) String() string {
 func (*GetRealtimeTokenRequest) ProtoMessage() {}
 
 func (x *GetRealtimeTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[8]
+	mi := &file_chat_v1_events_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -935,12 +1196,19 @@ func (x *GetRealtimeTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRealtimeTokenRequest.ProtoReflect.Descriptor instead.
 func (*GetRealtimeTokenRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{8}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetRealtimeTokenRequest) GetRoomIds() []string {
 	if x != nil {
 		return x.RoomIds
+	}
+	return nil
+}
+
+func (x *GetRealtimeTokenRequest) GetProjectIds() []string {
+	if x != nil {
+		return x.ProjectIds
 	}
 	return nil
 }
@@ -955,7 +1223,7 @@ type RealtimeChannelToken struct {
 
 func (x *RealtimeChannelToken) Reset() {
 	*x = RealtimeChannelToken{}
-	mi := &file_chat_v1_events_proto_msgTypes[9]
+	mi := &file_chat_v1_events_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -967,7 +1235,7 @@ func (x *RealtimeChannelToken) String() string {
 func (*RealtimeChannelToken) ProtoMessage() {}
 
 func (x *RealtimeChannelToken) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[9]
+	mi := &file_chat_v1_events_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -980,7 +1248,7 @@ func (x *RealtimeChannelToken) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealtimeChannelToken.ProtoReflect.Descriptor instead.
 func (*RealtimeChannelToken) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{9}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RealtimeChannelToken) GetChannel() string {
@@ -1009,7 +1277,7 @@ type GetRealtimeTokenResponse struct {
 
 func (x *GetRealtimeTokenResponse) Reset() {
 	*x = GetRealtimeTokenResponse{}
-	mi := &file_chat_v1_events_proto_msgTypes[10]
+	mi := &file_chat_v1_events_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1021,7 +1289,7 @@ func (x *GetRealtimeTokenResponse) String() string {
 func (*GetRealtimeTokenResponse) ProtoMessage() {}
 
 func (x *GetRealtimeTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[10]
+	mi := &file_chat_v1_events_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1034,7 +1302,7 @@ func (x *GetRealtimeTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRealtimeTokenResponse.ProtoReflect.Descriptor instead.
 func (*GetRealtimeTokenResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{10}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetRealtimeTokenResponse) GetWsUrl() string {
@@ -1074,7 +1342,7 @@ type RoomSubscription struct {
 
 func (x *RoomSubscription) Reset() {
 	*x = RoomSubscription{}
-	mi := &file_chat_v1_events_proto_msgTypes[11]
+	mi := &file_chat_v1_events_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1354,7 @@ func (x *RoomSubscription) String() string {
 func (*RoomSubscription) ProtoMessage() {}
 
 func (x *RoomSubscription) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[11]
+	mi := &file_chat_v1_events_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1367,7 @@ func (x *RoomSubscription) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoomSubscription.ProtoReflect.Descriptor instead.
 func (*RoomSubscription) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{11}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RoomSubscription) GetRoomId() string {
@@ -1111,14 +1379,15 @@ func (x *RoomSubscription) GetRoomId() string {
 
 type SubscribeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Rooms         []*RoomSubscription    `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"` // 1..200 distinct; logical channel subscription intent; unauthorized rooms rejected
+	Rooms         []*RoomSubscription    `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`                             // 0..200 distinct; logical channel subscription intent; unauthorized rooms rejected
+	ProjectIds    []string               `protobuf:"bytes,2,rep,name=project_ids,json=projectIds,proto3" json:"project_ids,omitempty"` // 0..50 distinct project ids; unauthorized projects rejected
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SubscribeRequest) Reset() {
 	*x = SubscribeRequest{}
-	mi := &file_chat_v1_events_proto_msgTypes[12]
+	mi := &file_chat_v1_events_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1399,7 @@ func (x *SubscribeRequest) String() string {
 func (*SubscribeRequest) ProtoMessage() {}
 
 func (x *SubscribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[12]
+	mi := &file_chat_v1_events_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1412,7 @@ func (x *SubscribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{12}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SubscribeRequest) GetRooms() []*RoomSubscription {
@@ -1153,18 +1422,26 @@ func (x *SubscribeRequest) GetRooms() []*RoomSubscription {
 	return nil
 }
 
+func (x *SubscribeRequest) GetProjectIds() []string {
+	if x != nil {
+		return x.ProjectIds
+	}
+	return nil
+}
+
 type StreamReady struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	StreamId          string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
 	RoomIds           []string               `protobuf:"bytes,2,rep,name=room_ids,json=roomIds,proto3" json:"room_ids,omitempty"`                                  // accepted rooms, same order as request
 	ServerTimestampMs int64                  `protobuf:"varint,3,opt,name=server_timestamp_ms,json=serverTimestampMs,proto3" json:"server_timestamp_ms,omitempty"` // logical ready frame (Centrifugo ack marks real subscription)
+	ProjectIds        []string               `protobuf:"bytes,4,rep,name=project_ids,json=projectIds,proto3" json:"project_ids,omitempty"`                         // accepted projects, same order as request
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *StreamReady) Reset() {
 	*x = StreamReady{}
-	mi := &file_chat_v1_events_proto_msgTypes[13]
+	mi := &file_chat_v1_events_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1176,7 +1453,7 @@ func (x *StreamReady) String() string {
 func (*StreamReady) ProtoMessage() {}
 
 func (x *StreamReady) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[13]
+	mi := &file_chat_v1_events_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1189,7 +1466,7 @@ func (x *StreamReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamReady.ProtoReflect.Descriptor instead.
 func (*StreamReady) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{13}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StreamReady) GetStreamId() string {
@@ -1213,6 +1490,13 @@ func (x *StreamReady) GetServerTimestampMs() int64 {
 	return 0
 }
 
+func (x *StreamReady) GetProjectIds() []string {
+	if x != nil {
+		return x.ProjectIds
+	}
+	return nil
+}
+
 type Heartbeat struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	ServerTimestampMs int64                  `protobuf:"varint,1,opt,name=server_timestamp_ms,json=serverTimestampMs,proto3" json:"server_timestamp_ms,omitempty"` // logical control frame; transport ping/pong is Centrifugo's
@@ -1222,7 +1506,7 @@ type Heartbeat struct {
 
 func (x *Heartbeat) Reset() {
 	*x = Heartbeat{}
-	mi := &file_chat_v1_events_proto_msgTypes[14]
+	mi := &file_chat_v1_events_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1234,7 +1518,7 @@ func (x *Heartbeat) String() string {
 func (*Heartbeat) ProtoMessage() {}
 
 func (x *Heartbeat) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[14]
+	mi := &file_chat_v1_events_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1247,7 +1531,7 @@ func (x *Heartbeat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Heartbeat.ProtoReflect.Descriptor instead.
 func (*Heartbeat) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{14}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Heartbeat) GetServerTimestampMs() int64 {
@@ -1274,7 +1558,7 @@ type SubscribeResponse struct {
 
 func (x *SubscribeResponse) Reset() {
 	*x = SubscribeResponse{}
-	mi := &file_chat_v1_events_proto_msgTypes[15]
+	mi := &file_chat_v1_events_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1286,7 +1570,7 @@ func (x *SubscribeResponse) String() string {
 func (*SubscribeResponse) ProtoMessage() {}
 
 func (x *SubscribeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[15]
+	mi := &file_chat_v1_events_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1299,7 +1583,7 @@ func (x *SubscribeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeResponse.ProtoReflect.Descriptor instead.
 func (*SubscribeResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{15}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SubscribeResponse) GetEvent() isSubscribeResponse_Event {
@@ -1413,7 +1697,7 @@ type SendTypingRequest struct {
 
 func (x *SendTypingRequest) Reset() {
 	*x = SendTypingRequest{}
-	mi := &file_chat_v1_events_proto_msgTypes[16]
+	mi := &file_chat_v1_events_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1425,7 +1709,7 @@ func (x *SendTypingRequest) String() string {
 func (*SendTypingRequest) ProtoMessage() {}
 
 func (x *SendTypingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[16]
+	mi := &file_chat_v1_events_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1438,7 +1722,7 @@ func (x *SendTypingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTypingRequest.ProtoReflect.Descriptor instead.
 func (*SendTypingRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{16}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SendTypingRequest) GetRoomId() string {
@@ -1463,7 +1747,7 @@ type SendTypingResponse struct {
 
 func (x *SendTypingResponse) Reset() {
 	*x = SendTypingResponse{}
-	mi := &file_chat_v1_events_proto_msgTypes[17]
+	mi := &file_chat_v1_events_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1475,7 +1759,7 @@ func (x *SendTypingResponse) String() string {
 func (*SendTypingResponse) ProtoMessage() {}
 
 func (x *SendTypingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[17]
+	mi := &file_chat_v1_events_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1488,7 +1772,7 @@ func (x *SendTypingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTypingResponse.ProtoReflect.Descriptor instead.
 func (*SendTypingResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{17}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{19}
 }
 
 type GetPresenceRequest struct {
@@ -1500,7 +1784,7 @@ type GetPresenceRequest struct {
 
 func (x *GetPresenceRequest) Reset() {
 	*x = GetPresenceRequest{}
-	mi := &file_chat_v1_events_proto_msgTypes[18]
+	mi := &file_chat_v1_events_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1512,7 +1796,7 @@ func (x *GetPresenceRequest) String() string {
 func (*GetPresenceRequest) ProtoMessage() {}
 
 func (x *GetPresenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[18]
+	mi := &file_chat_v1_events_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1525,7 +1809,7 @@ func (x *GetPresenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPresenceRequest.ProtoReflect.Descriptor instead.
 func (*GetPresenceRequest) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{18}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetPresenceRequest) GetRoomId() string {
@@ -1546,7 +1830,7 @@ type GetPresenceResponse struct {
 
 func (x *GetPresenceResponse) Reset() {
 	*x = GetPresenceResponse{}
-	mi := &file_chat_v1_events_proto_msgTypes[19]
+	mi := &file_chat_v1_events_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1558,7 +1842,7 @@ func (x *GetPresenceResponse) String() string {
 func (*GetPresenceResponse) ProtoMessage() {}
 
 func (x *GetPresenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_v1_events_proto_msgTypes[19]
+	mi := &file_chat_v1_events_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1571,7 +1855,7 @@ func (x *GetPresenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPresenceResponse.ProtoReflect.Descriptor instead.
 func (*GetPresenceResponse) Descriptor() ([]byte, []int) {
-	return file_chat_v1_events_proto_rawDescGZIP(), []int{19}
+	return file_chat_v1_events_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetPresenceResponse) GetRoomId() string {
@@ -1637,7 +1921,7 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
 	"\x06typing\x18\x03 \x01(\bR\x06typing\x12\x1c\n" +
 	"\n" +
-	"sent_at_ms\x18\x04 \x01(\x03R\bsentAtMs\"\xc4\x02\n" +
+	"sent_at_ms\x18\x04 \x01(\x03R\bsentAtMs\"\xee\x03\n" +
 	"\tUserEvent\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\rR\aversion\x12*\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x16.chat.v1.UserEventTypeR\x04type\x12\x1c\n" +
@@ -1647,8 +1931,19 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	"read_state\x18\n" +
 	" \x01(\v2\x12.chat.v1.ReadStateH\x00R\treadState\x12B\n" +
 	"\x0fsession_revoked\x18\v \x01(\v2\x17.chat.v1.SessionRevokedH\x00R\x0esessionRevoked\x12O\n" +
-	"\x12membership_changed\x18\f \x01(\v2\x1e.chat.v1.RoomMembershipChangedH\x00R\x11membershipChangedB\t\n" +
-	"\apayload\"G\n" +
+	"\x12membership_changed\x18\f \x01(\v2\x1e.chat.v1.RoomMembershipChangedH\x00R\x11membershipChanged\x12Q\n" +
+	"\x14notification_summary\x18\r \x01(\v2\x1c.chat.v1.NotificationSummaryH\x00R\x13notificationSummary\x12U\n" +
+	"\x16project_access_changed\x18\x0e \x01(\v2\x1d.chat.v1.ProjectAccessChangedH\x00R\x14projectAccessChangedB\t\n" +
+	"\apayload\"\x80\x01\n" +
+	"\x13NotificationSummary\x12!\n" +
+	"\funread_count\x18\x01 \x01(\rR\vunreadCount\x12F\n" +
+	"\x13latest_notification\x18\x02 \x01(\v2\x15.chat.v1.NotificationR\x12latestNotification\"\xc3\x01\n" +
+	"\x14ProjectAccessChanged\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x123\n" +
+	"\x06access\x18\x03 \x01(\x0e2\x1b.chat.v1.ProjectAccessValueR\x06access\x124\n" +
+	"\x06reason\x18\x04 \x01(\x0e2\x1c.chat.v1.ProjectAccessReasonR\x06reason\"G\n" +
 	"\x0eSessionRevoked\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
@@ -1661,9 +1956,11 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	"\rPresenceEvent\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x19\n" +
 	"\buser_ids\x18\x02 \x03(\tR\auserIds\x12\"\n" +
-	"\rupdated_at_ms\x18\x03 \x01(\x03R\vupdatedAtMs\"4\n" +
+	"\rupdated_at_ms\x18\x03 \x01(\x03R\vupdatedAtMs\"U\n" +
 	"\x17GetRealtimeTokenRequest\x12\x19\n" +
-	"\broom_ids\x18\x01 \x03(\tR\aroomIds\"F\n" +
+	"\broom_ids\x18\x01 \x03(\tR\aroomIds\x12\x1f\n" +
+	"\vproject_ids\x18\x02 \x03(\tR\n" +
+	"projectIds\"F\n" +
 	"\x14RealtimeChannelToken\x12\x18\n" +
 	"\achannel\x18\x01 \x01(\tR\achannel\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"\xb1\x01\n" +
@@ -1673,13 +1970,17 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	"\x0echannel_tokens\x18\x03 \x03(\v2\x1d.chat.v1.RealtimeChannelTokenR\rchannelTokens\x12\"\n" +
 	"\rexpires_at_ms\x18\x04 \x01(\x03R\vexpiresAtMs\"+\n" +
 	"\x10RoomSubscription\x12\x17\n" +
-	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"C\n" +
+	"\aroom_id\x18\x01 \x01(\tR\x06roomId\"d\n" +
 	"\x10SubscribeRequest\x12/\n" +
-	"\x05rooms\x18\x01 \x03(\v2\x19.chat.v1.RoomSubscriptionR\x05rooms\"u\n" +
+	"\x05rooms\x18\x01 \x03(\v2\x19.chat.v1.RoomSubscriptionR\x05rooms\x12\x1f\n" +
+	"\vproject_ids\x18\x02 \x03(\tR\n" +
+	"projectIds\"\x96\x01\n" +
 	"\vStreamReady\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x19\n" +
 	"\broom_ids\x18\x02 \x03(\tR\aroomIds\x12.\n" +
-	"\x13server_timestamp_ms\x18\x03 \x01(\x03R\x11serverTimestampMs\";\n" +
+	"\x13server_timestamp_ms\x18\x03 \x01(\x03R\x11serverTimestampMs\x12\x1f\n" +
+	"\vproject_ids\x18\x04 \x03(\tR\n" +
+	"projectIds\";\n" +
 	"\tHeartbeat\x12.\n" +
 	"\x13server_timestamp_ms\x18\x01 \x01(\x03R\x11serverTimestampMs\"\xe4\x02\n" +
 	"\x11SubscribeResponse\x12,\n" +
@@ -1716,12 +2017,23 @@ const file_chat_v1_events_proto_rawDesc = "" +
 	" EVENT_TYPE_FORUM_COMMENT_DELETED\x10\n" +
 	"\x12!\n" +
 	"\x1dEVENT_TYPE_FORUM_VOTE_UPDATED\x10\v\x12\x1f\n" +
-	"\x1bEVENT_TYPE_DOCUMENT_UPDATED\x10\f*\xaa\x01\n" +
+	"\x1bEVENT_TYPE_DOCUMENT_UPDATED\x10\f*\x80\x02\n" +
 	"\rUserEventType\x12\x1f\n" +
 	"\x1bUSER_EVENT_TYPE_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"USER_EVENT_TYPE_READ_STATE_UPDATED\x10\x01\x12#\n" +
 	"\x1fUSER_EVENT_TYPE_SESSION_REVOKED\x10\x02\x12+\n" +
-	"'USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED\x10\x032\xc1\x02\n" +
+	"'USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED\x10\x03\x12(\n" +
+	"$USER_EVENT_TYPE_NOTIFICATION_SUMMARY\x10\x04\x12*\n" +
+	"&USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED\x10\x05*~\n" +
+	"\x12ProjectAccessValue\x12$\n" +
+	" PROJECT_ACCESS_VALUE_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cPROJECT_ACCESS_VALUE_GRANTED\x10\x01\x12 \n" +
+	"\x1cPROJECT_ACCESS_VALUE_REVOKED\x10\x02*\xb3\x01\n" +
+	"\x13ProjectAccessReason\x12%\n" +
+	"!PROJECT_ACCESS_REASON_UNSPECIFIED\x10\x00\x12$\n" +
+	" PROJECT_ACCESS_REASON_VISIBILITY\x10\x01\x12$\n" +
+	" PROJECT_ACCESS_REASON_MEMBERSHIP\x10\x02\x12)\n" +
+	"%PROJECT_ACCESS_REASON_PROJECT_DELETED\x10\x032\xc1\x02\n" +
 	"\x0fRealtimeService\x12D\n" +
 	"\tSubscribe\x12\x19.chat.v1.SubscribeRequest\x1a\x1a.chat.v1.SubscribeResponse0\x01\x12W\n" +
 	"\x10GetRealtimeToken\x12 .chat.v1.GetRealtimeTokenRequest\x1a!.chat.v1.GetRealtimeTokenResponse\x12E\n" +
@@ -1741,76 +2053,86 @@ func file_chat_v1_events_proto_rawDescGZIP() []byte {
 	return file_chat_v1_events_proto_rawDescData
 }
 
-var file_chat_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chat_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_chat_v1_events_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_chat_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_chat_v1_events_proto_goTypes = []any{
 	(EventType)(0),                   // 0: chat.v1.EventType
 	(UserEventType)(0),               // 1: chat.v1.UserEventType
-	(*RoomEvent)(nil),                // 2: chat.v1.RoomEvent
-	(*DeletedMessage)(nil),           // 3: chat.v1.DeletedMessage
-	(*ForumVoteUpdated)(nil),         // 4: chat.v1.ForumVoteUpdated
-	(*TypingEvent)(nil),              // 5: chat.v1.TypingEvent
-	(*UserEvent)(nil),                // 6: chat.v1.UserEvent
-	(*SessionRevoked)(nil),           // 7: chat.v1.SessionRevoked
-	(*RoomMembershipChanged)(nil),    // 8: chat.v1.RoomMembershipChanged
-	(*PresenceEvent)(nil),            // 9: chat.v1.PresenceEvent
-	(*GetRealtimeTokenRequest)(nil),  // 10: chat.v1.GetRealtimeTokenRequest
-	(*RealtimeChannelToken)(nil),     // 11: chat.v1.RealtimeChannelToken
-	(*GetRealtimeTokenResponse)(nil), // 12: chat.v1.GetRealtimeTokenResponse
-	(*RoomSubscription)(nil),         // 13: chat.v1.RoomSubscription
-	(*SubscribeRequest)(nil),         // 14: chat.v1.SubscribeRequest
-	(*StreamReady)(nil),              // 15: chat.v1.StreamReady
-	(*Heartbeat)(nil),                // 16: chat.v1.Heartbeat
-	(*SubscribeResponse)(nil),        // 17: chat.v1.SubscribeResponse
-	(*SendTypingRequest)(nil),        // 18: chat.v1.SendTypingRequest
-	(*SendTypingResponse)(nil),       // 19: chat.v1.SendTypingResponse
-	(*GetPresenceRequest)(nil),       // 20: chat.v1.GetPresenceRequest
-	(*GetPresenceResponse)(nil),      // 21: chat.v1.GetPresenceResponse
-	(*Message)(nil),                  // 22: chat.v1.Message
-	(*Room)(nil),                     // 23: chat.v1.Room
-	(*ForumPost)(nil),                // 24: chat.v1.ForumPost
-	(*ForumComment)(nil),             // 25: chat.v1.ForumComment
-	(*Document)(nil),                 // 26: chat.v1.Document
-	(ForumTargetType)(0),             // 27: chat.v1.ForumTargetType
-	(ForumVoteValue)(0),              // 28: chat.v1.ForumVoteValue
-	(*ReadState)(nil),                // 29: chat.v1.ReadState
+	(ProjectAccessValue)(0),          // 2: chat.v1.ProjectAccessValue
+	(ProjectAccessReason)(0),         // 3: chat.v1.ProjectAccessReason
+	(*RoomEvent)(nil),                // 4: chat.v1.RoomEvent
+	(*DeletedMessage)(nil),           // 5: chat.v1.DeletedMessage
+	(*ForumVoteUpdated)(nil),         // 6: chat.v1.ForumVoteUpdated
+	(*TypingEvent)(nil),              // 7: chat.v1.TypingEvent
+	(*UserEvent)(nil),                // 8: chat.v1.UserEvent
+	(*NotificationSummary)(nil),      // 9: chat.v1.NotificationSummary
+	(*ProjectAccessChanged)(nil),     // 10: chat.v1.ProjectAccessChanged
+	(*SessionRevoked)(nil),           // 11: chat.v1.SessionRevoked
+	(*RoomMembershipChanged)(nil),    // 12: chat.v1.RoomMembershipChanged
+	(*PresenceEvent)(nil),            // 13: chat.v1.PresenceEvent
+	(*GetRealtimeTokenRequest)(nil),  // 14: chat.v1.GetRealtimeTokenRequest
+	(*RealtimeChannelToken)(nil),     // 15: chat.v1.RealtimeChannelToken
+	(*GetRealtimeTokenResponse)(nil), // 16: chat.v1.GetRealtimeTokenResponse
+	(*RoomSubscription)(nil),         // 17: chat.v1.RoomSubscription
+	(*SubscribeRequest)(nil),         // 18: chat.v1.SubscribeRequest
+	(*StreamReady)(nil),              // 19: chat.v1.StreamReady
+	(*Heartbeat)(nil),                // 20: chat.v1.Heartbeat
+	(*SubscribeResponse)(nil),        // 21: chat.v1.SubscribeResponse
+	(*SendTypingRequest)(nil),        // 22: chat.v1.SendTypingRequest
+	(*SendTypingResponse)(nil),       // 23: chat.v1.SendTypingResponse
+	(*GetPresenceRequest)(nil),       // 24: chat.v1.GetPresenceRequest
+	(*GetPresenceResponse)(nil),      // 25: chat.v1.GetPresenceResponse
+	(*Message)(nil),                  // 26: chat.v1.Message
+	(*Room)(nil),                     // 27: chat.v1.Room
+	(*ForumPost)(nil),                // 28: chat.v1.ForumPost
+	(*ForumComment)(nil),             // 29: chat.v1.ForumComment
+	(*Document)(nil),                 // 30: chat.v1.Document
+	(ForumTargetType)(0),             // 31: chat.v1.ForumTargetType
+	(ForumVoteValue)(0),              // 32: chat.v1.ForumVoteValue
+	(*ReadState)(nil),                // 33: chat.v1.ReadState
+	(*Notification)(nil),             // 34: chat.v1.Notification
 }
 var file_chat_v1_events_proto_depIdxs = []int32{
 	0,  // 0: chat.v1.RoomEvent.type:type_name -> chat.v1.EventType
-	22, // 1: chat.v1.RoomEvent.message:type_name -> chat.v1.Message
-	3,  // 2: chat.v1.RoomEvent.deleted:type_name -> chat.v1.DeletedMessage
-	23, // 3: chat.v1.RoomEvent.room:type_name -> chat.v1.Room
-	24, // 4: chat.v1.RoomEvent.forum_post:type_name -> chat.v1.ForumPost
-	25, // 5: chat.v1.RoomEvent.forum_comment:type_name -> chat.v1.ForumComment
-	4,  // 6: chat.v1.RoomEvent.forum_vote_updated:type_name -> chat.v1.ForumVoteUpdated
-	26, // 7: chat.v1.RoomEvent.document:type_name -> chat.v1.Document
-	27, // 8: chat.v1.ForumVoteUpdated.target_type:type_name -> chat.v1.ForumTargetType
-	28, // 9: chat.v1.ForumVoteUpdated.value:type_name -> chat.v1.ForumVoteValue
+	26, // 1: chat.v1.RoomEvent.message:type_name -> chat.v1.Message
+	5,  // 2: chat.v1.RoomEvent.deleted:type_name -> chat.v1.DeletedMessage
+	27, // 3: chat.v1.RoomEvent.room:type_name -> chat.v1.Room
+	28, // 4: chat.v1.RoomEvent.forum_post:type_name -> chat.v1.ForumPost
+	29, // 5: chat.v1.RoomEvent.forum_comment:type_name -> chat.v1.ForumComment
+	6,  // 6: chat.v1.RoomEvent.forum_vote_updated:type_name -> chat.v1.ForumVoteUpdated
+	30, // 7: chat.v1.RoomEvent.document:type_name -> chat.v1.Document
+	31, // 8: chat.v1.ForumVoteUpdated.target_type:type_name -> chat.v1.ForumTargetType
+	32, // 9: chat.v1.ForumVoteUpdated.value:type_name -> chat.v1.ForumVoteValue
 	1,  // 10: chat.v1.UserEvent.type:type_name -> chat.v1.UserEventType
-	29, // 11: chat.v1.UserEvent.read_state:type_name -> chat.v1.ReadState
-	7,  // 12: chat.v1.UserEvent.session_revoked:type_name -> chat.v1.SessionRevoked
-	8,  // 13: chat.v1.UserEvent.membership_changed:type_name -> chat.v1.RoomMembershipChanged
-	11, // 14: chat.v1.GetRealtimeTokenResponse.channel_tokens:type_name -> chat.v1.RealtimeChannelToken
-	13, // 15: chat.v1.SubscribeRequest.rooms:type_name -> chat.v1.RoomSubscription
-	15, // 16: chat.v1.SubscribeResponse.ready:type_name -> chat.v1.StreamReady
-	2,  // 17: chat.v1.SubscribeResponse.room_event:type_name -> chat.v1.RoomEvent
-	5,  // 18: chat.v1.SubscribeResponse.typing_event:type_name -> chat.v1.TypingEvent
-	6,  // 19: chat.v1.SubscribeResponse.user_event:type_name -> chat.v1.UserEvent
-	9,  // 20: chat.v1.SubscribeResponse.presence_event:type_name -> chat.v1.PresenceEvent
-	16, // 21: chat.v1.SubscribeResponse.heartbeat:type_name -> chat.v1.Heartbeat
-	14, // 22: chat.v1.RealtimeService.Subscribe:input_type -> chat.v1.SubscribeRequest
-	10, // 23: chat.v1.RealtimeService.GetRealtimeToken:input_type -> chat.v1.GetRealtimeTokenRequest
-	18, // 24: chat.v1.RealtimeService.SendTyping:input_type -> chat.v1.SendTypingRequest
-	20, // 25: chat.v1.RealtimeService.GetPresence:input_type -> chat.v1.GetPresenceRequest
-	17, // 26: chat.v1.RealtimeService.Subscribe:output_type -> chat.v1.SubscribeResponse
-	12, // 27: chat.v1.RealtimeService.GetRealtimeToken:output_type -> chat.v1.GetRealtimeTokenResponse
-	19, // 28: chat.v1.RealtimeService.SendTyping:output_type -> chat.v1.SendTypingResponse
-	21, // 29: chat.v1.RealtimeService.GetPresence:output_type -> chat.v1.GetPresenceResponse
-	26, // [26:30] is the sub-list for method output_type
-	22, // [22:26] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	33, // 11: chat.v1.UserEvent.read_state:type_name -> chat.v1.ReadState
+	11, // 12: chat.v1.UserEvent.session_revoked:type_name -> chat.v1.SessionRevoked
+	12, // 13: chat.v1.UserEvent.membership_changed:type_name -> chat.v1.RoomMembershipChanged
+	9,  // 14: chat.v1.UserEvent.notification_summary:type_name -> chat.v1.NotificationSummary
+	10, // 15: chat.v1.UserEvent.project_access_changed:type_name -> chat.v1.ProjectAccessChanged
+	34, // 16: chat.v1.NotificationSummary.latest_notification:type_name -> chat.v1.Notification
+	2,  // 17: chat.v1.ProjectAccessChanged.access:type_name -> chat.v1.ProjectAccessValue
+	3,  // 18: chat.v1.ProjectAccessChanged.reason:type_name -> chat.v1.ProjectAccessReason
+	15, // 19: chat.v1.GetRealtimeTokenResponse.channel_tokens:type_name -> chat.v1.RealtimeChannelToken
+	17, // 20: chat.v1.SubscribeRequest.rooms:type_name -> chat.v1.RoomSubscription
+	19, // 21: chat.v1.SubscribeResponse.ready:type_name -> chat.v1.StreamReady
+	4,  // 22: chat.v1.SubscribeResponse.room_event:type_name -> chat.v1.RoomEvent
+	7,  // 23: chat.v1.SubscribeResponse.typing_event:type_name -> chat.v1.TypingEvent
+	8,  // 24: chat.v1.SubscribeResponse.user_event:type_name -> chat.v1.UserEvent
+	13, // 25: chat.v1.SubscribeResponse.presence_event:type_name -> chat.v1.PresenceEvent
+	20, // 26: chat.v1.SubscribeResponse.heartbeat:type_name -> chat.v1.Heartbeat
+	18, // 27: chat.v1.RealtimeService.Subscribe:input_type -> chat.v1.SubscribeRequest
+	14, // 28: chat.v1.RealtimeService.GetRealtimeToken:input_type -> chat.v1.GetRealtimeTokenRequest
+	22, // 29: chat.v1.RealtimeService.SendTyping:input_type -> chat.v1.SendTypingRequest
+	24, // 30: chat.v1.RealtimeService.GetPresence:input_type -> chat.v1.GetPresenceRequest
+	21, // 31: chat.v1.RealtimeService.Subscribe:output_type -> chat.v1.SubscribeResponse
+	16, // 32: chat.v1.RealtimeService.GetRealtimeToken:output_type -> chat.v1.GetRealtimeTokenResponse
+	23, // 33: chat.v1.RealtimeService.SendTyping:output_type -> chat.v1.SendTypingResponse
+	25, // 34: chat.v1.RealtimeService.GetPresence:output_type -> chat.v1.GetPresenceResponse
+	31, // [31:35] is the sub-list for method output_type
+	27, // [27:31] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_events_proto_init() }
@@ -1832,8 +2154,10 @@ func file_chat_v1_events_proto_init() {
 		(*UserEvent_ReadState)(nil),
 		(*UserEvent_SessionRevoked)(nil),
 		(*UserEvent_MembershipChanged)(nil),
+		(*UserEvent_NotificationSummary)(nil),
+		(*UserEvent_ProjectAccessChanged)(nil),
 	}
-	file_chat_v1_events_proto_msgTypes[15].OneofWrappers = []any{
+	file_chat_v1_events_proto_msgTypes[17].OneofWrappers = []any{
 		(*SubscribeResponse_Ready)(nil),
 		(*SubscribeResponse_RoomEvent)(nil),
 		(*SubscribeResponse_TypingEvent)(nil),
@@ -1846,8 +2170,8 @@ func file_chat_v1_events_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_events_proto_rawDesc), len(file_chat_v1_events_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   20,
+			NumEnums:      4,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

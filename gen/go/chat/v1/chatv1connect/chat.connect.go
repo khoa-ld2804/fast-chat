@@ -47,6 +47,8 @@ const (
 	WorkspaceServiceName = "chat.v1.WorkspaceService"
 	// SearchServiceName is the fully-qualified name of the SearchService service.
 	SearchServiceName = "chat.v1.SearchService"
+	// ProjectServiceName is the fully-qualified name of the ProjectService service.
+	ProjectServiceName = "chat.v1.ProjectService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -245,6 +247,133 @@ const (
 	// SearchServiceSearchMessagesProcedure is the fully-qualified name of the SearchService's
 	// SearchMessages RPC.
 	SearchServiceSearchMessagesProcedure = "/chat.v1.SearchService/SearchMessages"
+	// SearchServiceSearchTasksProcedure is the fully-qualified name of the SearchService's SearchTasks
+	// RPC.
+	SearchServiceSearchTasksProcedure = "/chat.v1.SearchService/SearchTasks"
+	// ProjectServiceCreateProjectProcedure is the fully-qualified name of the ProjectService's
+	// CreateProject RPC.
+	ProjectServiceCreateProjectProcedure = "/chat.v1.ProjectService/CreateProject"
+	// ProjectServiceGetProjectProcedure is the fully-qualified name of the ProjectService's GetProject
+	// RPC.
+	ProjectServiceGetProjectProcedure = "/chat.v1.ProjectService/GetProject"
+	// ProjectServiceListProjectsProcedure is the fully-qualified name of the ProjectService's
+	// ListProjects RPC.
+	ProjectServiceListProjectsProcedure = "/chat.v1.ProjectService/ListProjects"
+	// ProjectServiceUpdateProjectProcedure is the fully-qualified name of the ProjectService's
+	// UpdateProject RPC.
+	ProjectServiceUpdateProjectProcedure = "/chat.v1.ProjectService/UpdateProject"
+	// ProjectServiceArchiveProjectProcedure is the fully-qualified name of the ProjectService's
+	// ArchiveProject RPC.
+	ProjectServiceArchiveProjectProcedure = "/chat.v1.ProjectService/ArchiveProject"
+	// ProjectServiceUnarchiveProjectProcedure is the fully-qualified name of the ProjectService's
+	// UnarchiveProject RPC.
+	ProjectServiceUnarchiveProjectProcedure = "/chat.v1.ProjectService/UnarchiveProject"
+	// ProjectServiceDeleteProjectProcedure is the fully-qualified name of the ProjectService's
+	// DeleteProject RPC.
+	ProjectServiceDeleteProjectProcedure = "/chat.v1.ProjectService/DeleteProject"
+	// ProjectServiceJoinProjectProcedure is the fully-qualified name of the ProjectService's
+	// JoinProject RPC.
+	ProjectServiceJoinProjectProcedure = "/chat.v1.ProjectService/JoinProject"
+	// ProjectServiceListProjectMembersProcedure is the fully-qualified name of the ProjectService's
+	// ListProjectMembers RPC.
+	ProjectServiceListProjectMembersProcedure = "/chat.v1.ProjectService/ListProjectMembers"
+	// ProjectServiceSetProjectMemberProcedure is the fully-qualified name of the ProjectService's
+	// SetProjectMember RPC.
+	ProjectServiceSetProjectMemberProcedure = "/chat.v1.ProjectService/SetProjectMember"
+	// ProjectServiceRemoveProjectMemberProcedure is the fully-qualified name of the ProjectService's
+	// RemoveProjectMember RPC.
+	ProjectServiceRemoveProjectMemberProcedure = "/chat.v1.ProjectService/RemoveProjectMember"
+	// ProjectServiceCreateSectionProcedure is the fully-qualified name of the ProjectService's
+	// CreateSection RPC.
+	ProjectServiceCreateSectionProcedure = "/chat.v1.ProjectService/CreateSection"
+	// ProjectServiceUpdateSectionProcedure is the fully-qualified name of the ProjectService's
+	// UpdateSection RPC.
+	ProjectServiceUpdateSectionProcedure = "/chat.v1.ProjectService/UpdateSection"
+	// ProjectServiceMoveSectionProcedure is the fully-qualified name of the ProjectService's
+	// MoveSection RPC.
+	ProjectServiceMoveSectionProcedure = "/chat.v1.ProjectService/MoveSection"
+	// ProjectServiceDeleteSectionProcedure is the fully-qualified name of the ProjectService's
+	// DeleteSection RPC.
+	ProjectServiceDeleteSectionProcedure = "/chat.v1.ProjectService/DeleteSection"
+	// ProjectServiceCreateLabelProcedure is the fully-qualified name of the ProjectService's
+	// CreateLabel RPC.
+	ProjectServiceCreateLabelProcedure = "/chat.v1.ProjectService/CreateLabel"
+	// ProjectServiceUpdateLabelProcedure is the fully-qualified name of the ProjectService's
+	// UpdateLabel RPC.
+	ProjectServiceUpdateLabelProcedure = "/chat.v1.ProjectService/UpdateLabel"
+	// ProjectServiceDeleteLabelProcedure is the fully-qualified name of the ProjectService's
+	// DeleteLabel RPC.
+	ProjectServiceDeleteLabelProcedure = "/chat.v1.ProjectService/DeleteLabel"
+	// ProjectServiceCreateTaskProcedure is the fully-qualified name of the ProjectService's CreateTask
+	// RPC.
+	ProjectServiceCreateTaskProcedure = "/chat.v1.ProjectService/CreateTask"
+	// ProjectServiceGetTaskProcedure is the fully-qualified name of the ProjectService's GetTask RPC.
+	ProjectServiceGetTaskProcedure = "/chat.v1.ProjectService/GetTask"
+	// ProjectServiceListTasksProcedure is the fully-qualified name of the ProjectService's ListTasks
+	// RPC.
+	ProjectServiceListTasksProcedure = "/chat.v1.ProjectService/ListTasks"
+	// ProjectServiceListMyTasksProcedure is the fully-qualified name of the ProjectService's
+	// ListMyTasks RPC.
+	ProjectServiceListMyTasksProcedure = "/chat.v1.ProjectService/ListMyTasks"
+	// ProjectServiceUpdateTaskProcedure is the fully-qualified name of the ProjectService's UpdateTask
+	// RPC.
+	ProjectServiceUpdateTaskProcedure = "/chat.v1.ProjectService/UpdateTask"
+	// ProjectServiceMoveTaskProcedure is the fully-qualified name of the ProjectService's MoveTask RPC.
+	ProjectServiceMoveTaskProcedure = "/chat.v1.ProjectService/MoveTask"
+	// ProjectServiceDeleteTaskProcedure is the fully-qualified name of the ProjectService's DeleteTask
+	// RPC.
+	ProjectServiceDeleteTaskProcedure = "/chat.v1.ProjectService/DeleteTask"
+	// ProjectServiceToggleTaskWatchProcedure is the fully-qualified name of the ProjectService's
+	// ToggleTaskWatch RPC.
+	ProjectServiceToggleTaskWatchProcedure = "/chat.v1.ProjectService/ToggleTaskWatch"
+	// ProjectServiceAddChecklistItemProcedure is the fully-qualified name of the ProjectService's
+	// AddChecklistItem RPC.
+	ProjectServiceAddChecklistItemProcedure = "/chat.v1.ProjectService/AddChecklistItem"
+	// ProjectServiceUpdateChecklistItemProcedure is the fully-qualified name of the ProjectService's
+	// UpdateChecklistItem RPC.
+	ProjectServiceUpdateChecklistItemProcedure = "/chat.v1.ProjectService/UpdateChecklistItem"
+	// ProjectServiceDeleteChecklistItemProcedure is the fully-qualified name of the ProjectService's
+	// DeleteChecklistItem RPC.
+	ProjectServiceDeleteChecklistItemProcedure = "/chat.v1.ProjectService/DeleteChecklistItem"
+	// ProjectServiceListTaskCommentsProcedure is the fully-qualified name of the ProjectService's
+	// ListTaskComments RPC.
+	ProjectServiceListTaskCommentsProcedure = "/chat.v1.ProjectService/ListTaskComments"
+	// ProjectServiceCreateTaskCommentProcedure is the fully-qualified name of the ProjectService's
+	// CreateTaskComment RPC.
+	ProjectServiceCreateTaskCommentProcedure = "/chat.v1.ProjectService/CreateTaskComment"
+	// ProjectServiceUpdateTaskCommentProcedure is the fully-qualified name of the ProjectService's
+	// UpdateTaskComment RPC.
+	ProjectServiceUpdateTaskCommentProcedure = "/chat.v1.ProjectService/UpdateTaskComment"
+	// ProjectServiceDeleteTaskCommentProcedure is the fully-qualified name of the ProjectService's
+	// DeleteTaskComment RPC.
+	ProjectServiceDeleteTaskCommentProcedure = "/chat.v1.ProjectService/DeleteTaskComment"
+	// ProjectServiceBindTaskAttachmentProcedure is the fully-qualified name of the ProjectService's
+	// BindTaskAttachment RPC.
+	ProjectServiceBindTaskAttachmentProcedure = "/chat.v1.ProjectService/BindTaskAttachment"
+	// ProjectServiceUnbindTaskAttachmentProcedure is the fully-qualified name of the ProjectService's
+	// UnbindTaskAttachment RPC.
+	ProjectServiceUnbindTaskAttachmentProcedure = "/chat.v1.ProjectService/UnbindTaskAttachment"
+	// ProjectServiceAddTaskLinkProcedure is the fully-qualified name of the ProjectService's
+	// AddTaskLink RPC.
+	ProjectServiceAddTaskLinkProcedure = "/chat.v1.ProjectService/AddTaskLink"
+	// ProjectServiceRemoveTaskLinkProcedure is the fully-qualified name of the ProjectService's
+	// RemoveTaskLink RPC.
+	ProjectServiceRemoveTaskLinkProcedure = "/chat.v1.ProjectService/RemoveTaskLink"
+	// ProjectServiceCreateTaskFromMessageProcedure is the fully-qualified name of the ProjectService's
+	// CreateTaskFromMessage RPC.
+	ProjectServiceCreateTaskFromMessageProcedure = "/chat.v1.ProjectService/CreateTaskFromMessage"
+	// ProjectServiceResolveTaskRefsProcedure is the fully-qualified name of the ProjectService's
+	// ResolveTaskRefs RPC.
+	ProjectServiceResolveTaskRefsProcedure = "/chat.v1.ProjectService/ResolveTaskRefs"
+	// ProjectServiceSyncProjectProcedure is the fully-qualified name of the ProjectService's
+	// SyncProject RPC.
+	ProjectServiceSyncProjectProcedure = "/chat.v1.ProjectService/SyncProject"
+	// ProjectServiceListNotificationsProcedure is the fully-qualified name of the ProjectService's
+	// ListNotifications RPC.
+	ProjectServiceListNotificationsProcedure = "/chat.v1.ProjectService/ListNotifications"
+	// ProjectServiceMarkNotificationsReadProcedure is the fully-qualified name of the ProjectService's
+	// MarkNotificationsRead RPC.
+	ProjectServiceMarkNotificationsReadProcedure = "/chat.v1.ProjectService/MarkNotificationsRead"
 )
 
 // AuthServiceClient is a client for the chat.v1.AuthService service.
@@ -2364,6 +2493,7 @@ func (UnimplementedWorkspaceServiceHandler) SelectWorkspace(context.Context, *co
 // SearchServiceClient is a client for the chat.v1.SearchService service.
 type SearchServiceClient interface {
 	SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error)
+	SearchTasks(context.Context, *connect.Request[v1.SearchTasksRequest]) (*connect.Response[v1.SearchTasksResponse], error)
 }
 
 // NewSearchServiceClient constructs a client for the chat.v1.SearchService service. By default, it
@@ -2383,12 +2513,19 @@ func NewSearchServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(searchServiceMethods.ByName("SearchMessages")),
 			connect.WithClientOptions(opts...),
 		),
+		searchTasks: connect.NewClient[v1.SearchTasksRequest, v1.SearchTasksResponse](
+			httpClient,
+			baseURL+SearchServiceSearchTasksProcedure,
+			connect.WithSchema(searchServiceMethods.ByName("SearchTasks")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // searchServiceClient implements SearchServiceClient.
 type searchServiceClient struct {
 	searchMessages *connect.Client[v1.SearchMessagesRequest, v1.SearchMessagesResponse]
+	searchTasks    *connect.Client[v1.SearchTasksRequest, v1.SearchTasksResponse]
 }
 
 // SearchMessages calls chat.v1.SearchService.SearchMessages.
@@ -2396,9 +2533,15 @@ func (c *searchServiceClient) SearchMessages(ctx context.Context, req *connect.R
 	return c.searchMessages.CallUnary(ctx, req)
 }
 
+// SearchTasks calls chat.v1.SearchService.SearchTasks.
+func (c *searchServiceClient) SearchTasks(ctx context.Context, req *connect.Request[v1.SearchTasksRequest]) (*connect.Response[v1.SearchTasksResponse], error) {
+	return c.searchTasks.CallUnary(ctx, req)
+}
+
 // SearchServiceHandler is an implementation of the chat.v1.SearchService service.
 type SearchServiceHandler interface {
 	SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error)
+	SearchTasks(context.Context, *connect.Request[v1.SearchTasksRequest]) (*connect.Response[v1.SearchTasksResponse], error)
 }
 
 // NewSearchServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2414,10 +2557,18 @@ func NewSearchServiceHandler(svc SearchServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(searchServiceMethods.ByName("SearchMessages")),
 		connect.WithHandlerOptions(opts...),
 	)
+	searchServiceSearchTasksHandler := connect.NewUnaryHandler(
+		SearchServiceSearchTasksProcedure,
+		svc.SearchTasks,
+		connect.WithSchema(searchServiceMethods.ByName("SearchTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/chat.v1.SearchService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SearchServiceSearchMessagesProcedure:
 			searchServiceSearchMessagesHandler.ServeHTTP(w, r)
+		case SearchServiceSearchTasksProcedure:
+			searchServiceSearchTasksHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2429,4 +2580,1156 @@ type UnimplementedSearchServiceHandler struct{}
 
 func (UnimplementedSearchServiceHandler) SearchMessages(context.Context, *connect.Request[v1.SearchMessagesRequest]) (*connect.Response[v1.SearchMessagesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.SearchService.SearchMessages is not implemented"))
+}
+
+func (UnimplementedSearchServiceHandler) SearchTasks(context.Context, *connect.Request[v1.SearchTasksRequest]) (*connect.Response[v1.SearchTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.SearchService.SearchTasks is not implemented"))
+}
+
+// ProjectServiceClient is a client for the chat.v1.ProjectService service.
+type ProjectServiceClient interface {
+	// Projects & members
+	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
+	GetProject(context.Context, *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.ProjectView], error)
+	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
+	ArchiveProject(context.Context, *connect.Request[v1.ArchiveProjectRequest]) (*connect.Response[v1.Project], error)
+	UnarchiveProject(context.Context, *connect.Request[v1.UnarchiveProjectRequest]) (*connect.Response[v1.Project], error)
+	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.DeleteProjectResponse], error)
+	JoinProject(context.Context, *connect.Request[v1.JoinProjectRequest]) (*connect.Response[v1.ProjectMember], error)
+	ListProjectMembers(context.Context, *connect.Request[v1.ListProjectMembersRequest]) (*connect.Response[v1.ListProjectMembersResponse], error)
+	SetProjectMember(context.Context, *connect.Request[v1.SetProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
+	RemoveProjectMember(context.Context, *connect.Request[v1.RemoveProjectMemberRequest]) (*connect.Response[v1.RemoveProjectMemberResponse], error)
+	// Sections & labels
+	CreateSection(context.Context, *connect.Request[v1.CreateSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	UpdateSection(context.Context, *connect.Request[v1.UpdateSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	MoveSection(context.Context, *connect.Request[v1.MoveSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	DeleteSection(context.Context, *connect.Request[v1.DeleteSectionRequest]) (*connect.Response[v1.DeleteSectionResponse], error)
+	CreateLabel(context.Context, *connect.Request[v1.CreateLabelRequest]) (*connect.Response[v1.Label], error)
+	UpdateLabel(context.Context, *connect.Request[v1.UpdateLabelRequest]) (*connect.Response[v1.Label], error)
+	DeleteLabel(context.Context, *connect.Request[v1.DeleteLabelRequest]) (*connect.Response[v1.DeleteLabelResponse], error)
+	// Tasks
+	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error)
+	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.TaskDetail], error)
+	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
+	ListMyTasks(context.Context, *connect.Request[v1.ListMyTasksRequest]) (*connect.Response[v1.ListMyTasksResponse], error)
+	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error)
+	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.Task], error)
+	DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.DeleteTaskResponse], error)
+	ToggleTaskWatch(context.Context, *connect.Request[v1.ToggleTaskWatchRequest]) (*connect.Response[v1.TaskWatchState], error)
+	// Checklist, comments, attachments, links
+	AddChecklistItem(context.Context, *connect.Request[v1.AddChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error)
+	UpdateChecklistItem(context.Context, *connect.Request[v1.UpdateChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error)
+	DeleteChecklistItem(context.Context, *connect.Request[v1.DeleteChecklistItemRequest]) (*connect.Response[v1.DeleteChecklistItemResponse], error)
+	ListTaskComments(context.Context, *connect.Request[v1.ListTaskCommentsRequest]) (*connect.Response[v1.ListTaskCommentsResponse], error)
+	CreateTaskComment(context.Context, *connect.Request[v1.CreateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	UpdateTaskComment(context.Context, *connect.Request[v1.UpdateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	DeleteTaskComment(context.Context, *connect.Request[v1.DeleteTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	BindTaskAttachment(context.Context, *connect.Request[v1.BindTaskAttachmentRequest]) (*connect.Response[v1.TaskAttachment], error)
+	UnbindTaskAttachment(context.Context, *connect.Request[v1.UnbindTaskAttachmentRequest]) (*connect.Response[v1.UnbindTaskAttachmentResponse], error)
+	AddTaskLink(context.Context, *connect.Request[v1.AddTaskLinkRequest]) (*connect.Response[v1.TaskLink], error)
+	RemoveTaskLink(context.Context, *connect.Request[v1.RemoveTaskLinkRequest]) (*connect.Response[v1.RemoveTaskLinkResponse], error)
+	// Chat-native & sync
+	CreateTaskFromMessage(context.Context, *connect.Request[v1.CreateTaskFromMessageRequest]) (*connect.Response[v1.Task], error)
+	ResolveTaskRefs(context.Context, *connect.Request[v1.ResolveTaskRefsRequest]) (*connect.Response[v1.ResolveTaskRefsResponse], error)
+	SyncProject(context.Context, *connect.Request[v1.SyncProjectRequest]) (*connect.Response[v1.SyncProjectResponse], error)
+	// Notifications
+	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
+	MarkNotificationsRead(context.Context, *connect.Request[v1.MarkNotificationsReadRequest]) (*connect.Response[v1.NotificationsSummary], error)
+}
+
+// NewProjectServiceClient constructs a client for the chat.v1.ProjectService service. By default,
+// it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses, and
+// sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the connect.WithGRPC()
+// or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewProjectServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) ProjectServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	projectServiceMethods := v1.File_chat_v1_chat_proto.Services().ByName("ProjectService").Methods()
+	return &projectServiceClient{
+		createProject: connect.NewClient[v1.CreateProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceCreateProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
+			connect.WithClientOptions(opts...),
+		),
+		getProject: connect.NewClient[v1.GetProjectRequest, v1.ProjectView](
+			httpClient,
+			baseURL+ProjectServiceGetProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("GetProject")),
+			connect.WithClientOptions(opts...),
+		),
+		listProjects: connect.NewClient[v1.ListProjectsRequest, v1.ListProjectsResponse](
+			httpClient,
+			baseURL+ProjectServiceListProjectsProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
+			connect.WithClientOptions(opts...),
+		),
+		updateProject: connect.NewClient[v1.UpdateProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceUpdateProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
+			connect.WithClientOptions(opts...),
+		),
+		archiveProject: connect.NewClient[v1.ArchiveProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceArchiveProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ArchiveProject")),
+			connect.WithClientOptions(opts...),
+		),
+		unarchiveProject: connect.NewClient[v1.UnarchiveProjectRequest, v1.Project](
+			httpClient,
+			baseURL+ProjectServiceUnarchiveProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UnarchiveProject")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteProject: connect.NewClient[v1.DeleteProjectRequest, v1.DeleteProjectResponse](
+			httpClient,
+			baseURL+ProjectServiceDeleteProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteProject")),
+			connect.WithClientOptions(opts...),
+		),
+		joinProject: connect.NewClient[v1.JoinProjectRequest, v1.ProjectMember](
+			httpClient,
+			baseURL+ProjectServiceJoinProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("JoinProject")),
+			connect.WithClientOptions(opts...),
+		),
+		listProjectMembers: connect.NewClient[v1.ListProjectMembersRequest, v1.ListProjectMembersResponse](
+			httpClient,
+			baseURL+ProjectServiceListProjectMembersProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListProjectMembers")),
+			connect.WithClientOptions(opts...),
+		),
+		setProjectMember: connect.NewClient[v1.SetProjectMemberRequest, v1.ProjectMember](
+			httpClient,
+			baseURL+ProjectServiceSetProjectMemberProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("SetProjectMember")),
+			connect.WithClientOptions(opts...),
+		),
+		removeProjectMember: connect.NewClient[v1.RemoveProjectMemberRequest, v1.RemoveProjectMemberResponse](
+			httpClient,
+			baseURL+ProjectServiceRemoveProjectMemberProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("RemoveProjectMember")),
+			connect.WithClientOptions(opts...),
+		),
+		createSection: connect.NewClient[v1.CreateSectionRequest, v1.ProjectSection](
+			httpClient,
+			baseURL+ProjectServiceCreateSectionProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateSection")),
+			connect.WithClientOptions(opts...),
+		),
+		updateSection: connect.NewClient[v1.UpdateSectionRequest, v1.ProjectSection](
+			httpClient,
+			baseURL+ProjectServiceUpdateSectionProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateSection")),
+			connect.WithClientOptions(opts...),
+		),
+		moveSection: connect.NewClient[v1.MoveSectionRequest, v1.ProjectSection](
+			httpClient,
+			baseURL+ProjectServiceMoveSectionProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("MoveSection")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteSection: connect.NewClient[v1.DeleteSectionRequest, v1.DeleteSectionResponse](
+			httpClient,
+			baseURL+ProjectServiceDeleteSectionProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteSection")),
+			connect.WithClientOptions(opts...),
+		),
+		createLabel: connect.NewClient[v1.CreateLabelRequest, v1.Label](
+			httpClient,
+			baseURL+ProjectServiceCreateLabelProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateLabel")),
+			connect.WithClientOptions(opts...),
+		),
+		updateLabel: connect.NewClient[v1.UpdateLabelRequest, v1.Label](
+			httpClient,
+			baseURL+ProjectServiceUpdateLabelProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateLabel")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteLabel: connect.NewClient[v1.DeleteLabelRequest, v1.DeleteLabelResponse](
+			httpClient,
+			baseURL+ProjectServiceDeleteLabelProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteLabel")),
+			connect.WithClientOptions(opts...),
+		),
+		createTask: connect.NewClient[v1.CreateTaskRequest, v1.Task](
+			httpClient,
+			baseURL+ProjectServiceCreateTaskProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateTask")),
+			connect.WithClientOptions(opts...),
+		),
+		getTask: connect.NewClient[v1.GetTaskRequest, v1.TaskDetail](
+			httpClient,
+			baseURL+ProjectServiceGetTaskProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("GetTask")),
+			connect.WithClientOptions(opts...),
+		),
+		listTasks: connect.NewClient[v1.ListTasksRequest, v1.ListTasksResponse](
+			httpClient,
+			baseURL+ProjectServiceListTasksProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListTasks")),
+			connect.WithClientOptions(opts...),
+		),
+		listMyTasks: connect.NewClient[v1.ListMyTasksRequest, v1.ListMyTasksResponse](
+			httpClient,
+			baseURL+ProjectServiceListMyTasksProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListMyTasks")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTask: connect.NewClient[v1.UpdateTaskRequest, v1.Task](
+			httpClient,
+			baseURL+ProjectServiceUpdateTaskProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateTask")),
+			connect.WithClientOptions(opts...),
+		),
+		moveTask: connect.NewClient[v1.MoveTaskRequest, v1.Task](
+			httpClient,
+			baseURL+ProjectServiceMoveTaskProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("MoveTask")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteTask: connect.NewClient[v1.DeleteTaskRequest, v1.DeleteTaskResponse](
+			httpClient,
+			baseURL+ProjectServiceDeleteTaskProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteTask")),
+			connect.WithClientOptions(opts...),
+		),
+		toggleTaskWatch: connect.NewClient[v1.ToggleTaskWatchRequest, v1.TaskWatchState](
+			httpClient,
+			baseURL+ProjectServiceToggleTaskWatchProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ToggleTaskWatch")),
+			connect.WithClientOptions(opts...),
+		),
+		addChecklistItem: connect.NewClient[v1.AddChecklistItemRequest, v1.ChecklistItem](
+			httpClient,
+			baseURL+ProjectServiceAddChecklistItemProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("AddChecklistItem")),
+			connect.WithClientOptions(opts...),
+		),
+		updateChecklistItem: connect.NewClient[v1.UpdateChecklistItemRequest, v1.ChecklistItem](
+			httpClient,
+			baseURL+ProjectServiceUpdateChecklistItemProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateChecklistItem")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteChecklistItem: connect.NewClient[v1.DeleteChecklistItemRequest, v1.DeleteChecklistItemResponse](
+			httpClient,
+			baseURL+ProjectServiceDeleteChecklistItemProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteChecklistItem")),
+			connect.WithClientOptions(opts...),
+		),
+		listTaskComments: connect.NewClient[v1.ListTaskCommentsRequest, v1.ListTaskCommentsResponse](
+			httpClient,
+			baseURL+ProjectServiceListTaskCommentsProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListTaskComments")),
+			connect.WithClientOptions(opts...),
+		),
+		createTaskComment: connect.NewClient[v1.CreateTaskCommentRequest, v1.TaskComment](
+			httpClient,
+			baseURL+ProjectServiceCreateTaskCommentProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateTaskComment")),
+			connect.WithClientOptions(opts...),
+		),
+		updateTaskComment: connect.NewClient[v1.UpdateTaskCommentRequest, v1.TaskComment](
+			httpClient,
+			baseURL+ProjectServiceUpdateTaskCommentProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UpdateTaskComment")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteTaskComment: connect.NewClient[v1.DeleteTaskCommentRequest, v1.TaskComment](
+			httpClient,
+			baseURL+ProjectServiceDeleteTaskCommentProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("DeleteTaskComment")),
+			connect.WithClientOptions(opts...),
+		),
+		bindTaskAttachment: connect.NewClient[v1.BindTaskAttachmentRequest, v1.TaskAttachment](
+			httpClient,
+			baseURL+ProjectServiceBindTaskAttachmentProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("BindTaskAttachment")),
+			connect.WithClientOptions(opts...),
+		),
+		unbindTaskAttachment: connect.NewClient[v1.UnbindTaskAttachmentRequest, v1.UnbindTaskAttachmentResponse](
+			httpClient,
+			baseURL+ProjectServiceUnbindTaskAttachmentProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("UnbindTaskAttachment")),
+			connect.WithClientOptions(opts...),
+		),
+		addTaskLink: connect.NewClient[v1.AddTaskLinkRequest, v1.TaskLink](
+			httpClient,
+			baseURL+ProjectServiceAddTaskLinkProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("AddTaskLink")),
+			connect.WithClientOptions(opts...),
+		),
+		removeTaskLink: connect.NewClient[v1.RemoveTaskLinkRequest, v1.RemoveTaskLinkResponse](
+			httpClient,
+			baseURL+ProjectServiceRemoveTaskLinkProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("RemoveTaskLink")),
+			connect.WithClientOptions(opts...),
+		),
+		createTaskFromMessage: connect.NewClient[v1.CreateTaskFromMessageRequest, v1.Task](
+			httpClient,
+			baseURL+ProjectServiceCreateTaskFromMessageProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("CreateTaskFromMessage")),
+			connect.WithClientOptions(opts...),
+		),
+		resolveTaskRefs: connect.NewClient[v1.ResolveTaskRefsRequest, v1.ResolveTaskRefsResponse](
+			httpClient,
+			baseURL+ProjectServiceResolveTaskRefsProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ResolveTaskRefs")),
+			connect.WithClientOptions(opts...),
+		),
+		syncProject: connect.NewClient[v1.SyncProjectRequest, v1.SyncProjectResponse](
+			httpClient,
+			baseURL+ProjectServiceSyncProjectProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("SyncProject")),
+			connect.WithClientOptions(opts...),
+		),
+		listNotifications: connect.NewClient[v1.ListNotificationsRequest, v1.ListNotificationsResponse](
+			httpClient,
+			baseURL+ProjectServiceListNotificationsProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("ListNotifications")),
+			connect.WithClientOptions(opts...),
+		),
+		markNotificationsRead: connect.NewClient[v1.MarkNotificationsReadRequest, v1.NotificationsSummary](
+			httpClient,
+			baseURL+ProjectServiceMarkNotificationsReadProcedure,
+			connect.WithSchema(projectServiceMethods.ByName("MarkNotificationsRead")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// projectServiceClient implements ProjectServiceClient.
+type projectServiceClient struct {
+	createProject         *connect.Client[v1.CreateProjectRequest, v1.Project]
+	getProject            *connect.Client[v1.GetProjectRequest, v1.ProjectView]
+	listProjects          *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
+	updateProject         *connect.Client[v1.UpdateProjectRequest, v1.Project]
+	archiveProject        *connect.Client[v1.ArchiveProjectRequest, v1.Project]
+	unarchiveProject      *connect.Client[v1.UnarchiveProjectRequest, v1.Project]
+	deleteProject         *connect.Client[v1.DeleteProjectRequest, v1.DeleteProjectResponse]
+	joinProject           *connect.Client[v1.JoinProjectRequest, v1.ProjectMember]
+	listProjectMembers    *connect.Client[v1.ListProjectMembersRequest, v1.ListProjectMembersResponse]
+	setProjectMember      *connect.Client[v1.SetProjectMemberRequest, v1.ProjectMember]
+	removeProjectMember   *connect.Client[v1.RemoveProjectMemberRequest, v1.RemoveProjectMemberResponse]
+	createSection         *connect.Client[v1.CreateSectionRequest, v1.ProjectSection]
+	updateSection         *connect.Client[v1.UpdateSectionRequest, v1.ProjectSection]
+	moveSection           *connect.Client[v1.MoveSectionRequest, v1.ProjectSection]
+	deleteSection         *connect.Client[v1.DeleteSectionRequest, v1.DeleteSectionResponse]
+	createLabel           *connect.Client[v1.CreateLabelRequest, v1.Label]
+	updateLabel           *connect.Client[v1.UpdateLabelRequest, v1.Label]
+	deleteLabel           *connect.Client[v1.DeleteLabelRequest, v1.DeleteLabelResponse]
+	createTask            *connect.Client[v1.CreateTaskRequest, v1.Task]
+	getTask               *connect.Client[v1.GetTaskRequest, v1.TaskDetail]
+	listTasks             *connect.Client[v1.ListTasksRequest, v1.ListTasksResponse]
+	listMyTasks           *connect.Client[v1.ListMyTasksRequest, v1.ListMyTasksResponse]
+	updateTask            *connect.Client[v1.UpdateTaskRequest, v1.Task]
+	moveTask              *connect.Client[v1.MoveTaskRequest, v1.Task]
+	deleteTask            *connect.Client[v1.DeleteTaskRequest, v1.DeleteTaskResponse]
+	toggleTaskWatch       *connect.Client[v1.ToggleTaskWatchRequest, v1.TaskWatchState]
+	addChecklistItem      *connect.Client[v1.AddChecklistItemRequest, v1.ChecklistItem]
+	updateChecklistItem   *connect.Client[v1.UpdateChecklistItemRequest, v1.ChecklistItem]
+	deleteChecklistItem   *connect.Client[v1.DeleteChecklistItemRequest, v1.DeleteChecklistItemResponse]
+	listTaskComments      *connect.Client[v1.ListTaskCommentsRequest, v1.ListTaskCommentsResponse]
+	createTaskComment     *connect.Client[v1.CreateTaskCommentRequest, v1.TaskComment]
+	updateTaskComment     *connect.Client[v1.UpdateTaskCommentRequest, v1.TaskComment]
+	deleteTaskComment     *connect.Client[v1.DeleteTaskCommentRequest, v1.TaskComment]
+	bindTaskAttachment    *connect.Client[v1.BindTaskAttachmentRequest, v1.TaskAttachment]
+	unbindTaskAttachment  *connect.Client[v1.UnbindTaskAttachmentRequest, v1.UnbindTaskAttachmentResponse]
+	addTaskLink           *connect.Client[v1.AddTaskLinkRequest, v1.TaskLink]
+	removeTaskLink        *connect.Client[v1.RemoveTaskLinkRequest, v1.RemoveTaskLinkResponse]
+	createTaskFromMessage *connect.Client[v1.CreateTaskFromMessageRequest, v1.Task]
+	resolveTaskRefs       *connect.Client[v1.ResolveTaskRefsRequest, v1.ResolveTaskRefsResponse]
+	syncProject           *connect.Client[v1.SyncProjectRequest, v1.SyncProjectResponse]
+	listNotifications     *connect.Client[v1.ListNotificationsRequest, v1.ListNotificationsResponse]
+	markNotificationsRead *connect.Client[v1.MarkNotificationsReadRequest, v1.NotificationsSummary]
+}
+
+// CreateProject calls chat.v1.ProjectService.CreateProject.
+func (c *projectServiceClient) CreateProject(ctx context.Context, req *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.createProject.CallUnary(ctx, req)
+}
+
+// GetProject calls chat.v1.ProjectService.GetProject.
+func (c *projectServiceClient) GetProject(ctx context.Context, req *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.ProjectView], error) {
+	return c.getProject.CallUnary(ctx, req)
+}
+
+// ListProjects calls chat.v1.ProjectService.ListProjects.
+func (c *projectServiceClient) ListProjects(ctx context.Context, req *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
+	return c.listProjects.CallUnary(ctx, req)
+}
+
+// UpdateProject calls chat.v1.ProjectService.UpdateProject.
+func (c *projectServiceClient) UpdateProject(ctx context.Context, req *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.updateProject.CallUnary(ctx, req)
+}
+
+// ArchiveProject calls chat.v1.ProjectService.ArchiveProject.
+func (c *projectServiceClient) ArchiveProject(ctx context.Context, req *connect.Request[v1.ArchiveProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.archiveProject.CallUnary(ctx, req)
+}
+
+// UnarchiveProject calls chat.v1.ProjectService.UnarchiveProject.
+func (c *projectServiceClient) UnarchiveProject(ctx context.Context, req *connect.Request[v1.UnarchiveProjectRequest]) (*connect.Response[v1.Project], error) {
+	return c.unarchiveProject.CallUnary(ctx, req)
+}
+
+// DeleteProject calls chat.v1.ProjectService.DeleteProject.
+func (c *projectServiceClient) DeleteProject(ctx context.Context, req *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.DeleteProjectResponse], error) {
+	return c.deleteProject.CallUnary(ctx, req)
+}
+
+// JoinProject calls chat.v1.ProjectService.JoinProject.
+func (c *projectServiceClient) JoinProject(ctx context.Context, req *connect.Request[v1.JoinProjectRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return c.joinProject.CallUnary(ctx, req)
+}
+
+// ListProjectMembers calls chat.v1.ProjectService.ListProjectMembers.
+func (c *projectServiceClient) ListProjectMembers(ctx context.Context, req *connect.Request[v1.ListProjectMembersRequest]) (*connect.Response[v1.ListProjectMembersResponse], error) {
+	return c.listProjectMembers.CallUnary(ctx, req)
+}
+
+// SetProjectMember calls chat.v1.ProjectService.SetProjectMember.
+func (c *projectServiceClient) SetProjectMember(ctx context.Context, req *connect.Request[v1.SetProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return c.setProjectMember.CallUnary(ctx, req)
+}
+
+// RemoveProjectMember calls chat.v1.ProjectService.RemoveProjectMember.
+func (c *projectServiceClient) RemoveProjectMember(ctx context.Context, req *connect.Request[v1.RemoveProjectMemberRequest]) (*connect.Response[v1.RemoveProjectMemberResponse], error) {
+	return c.removeProjectMember.CallUnary(ctx, req)
+}
+
+// CreateSection calls chat.v1.ProjectService.CreateSection.
+func (c *projectServiceClient) CreateSection(ctx context.Context, req *connect.Request[v1.CreateSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return c.createSection.CallUnary(ctx, req)
+}
+
+// UpdateSection calls chat.v1.ProjectService.UpdateSection.
+func (c *projectServiceClient) UpdateSection(ctx context.Context, req *connect.Request[v1.UpdateSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return c.updateSection.CallUnary(ctx, req)
+}
+
+// MoveSection calls chat.v1.ProjectService.MoveSection.
+func (c *projectServiceClient) MoveSection(ctx context.Context, req *connect.Request[v1.MoveSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return c.moveSection.CallUnary(ctx, req)
+}
+
+// DeleteSection calls chat.v1.ProjectService.DeleteSection.
+func (c *projectServiceClient) DeleteSection(ctx context.Context, req *connect.Request[v1.DeleteSectionRequest]) (*connect.Response[v1.DeleteSectionResponse], error) {
+	return c.deleteSection.CallUnary(ctx, req)
+}
+
+// CreateLabel calls chat.v1.ProjectService.CreateLabel.
+func (c *projectServiceClient) CreateLabel(ctx context.Context, req *connect.Request[v1.CreateLabelRequest]) (*connect.Response[v1.Label], error) {
+	return c.createLabel.CallUnary(ctx, req)
+}
+
+// UpdateLabel calls chat.v1.ProjectService.UpdateLabel.
+func (c *projectServiceClient) UpdateLabel(ctx context.Context, req *connect.Request[v1.UpdateLabelRequest]) (*connect.Response[v1.Label], error) {
+	return c.updateLabel.CallUnary(ctx, req)
+}
+
+// DeleteLabel calls chat.v1.ProjectService.DeleteLabel.
+func (c *projectServiceClient) DeleteLabel(ctx context.Context, req *connect.Request[v1.DeleteLabelRequest]) (*connect.Response[v1.DeleteLabelResponse], error) {
+	return c.deleteLabel.CallUnary(ctx, req)
+}
+
+// CreateTask calls chat.v1.ProjectService.CreateTask.
+func (c *projectServiceClient) CreateTask(ctx context.Context, req *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.createTask.CallUnary(ctx, req)
+}
+
+// GetTask calls chat.v1.ProjectService.GetTask.
+func (c *projectServiceClient) GetTask(ctx context.Context, req *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.TaskDetail], error) {
+	return c.getTask.CallUnary(ctx, req)
+}
+
+// ListTasks calls chat.v1.ProjectService.ListTasks.
+func (c *projectServiceClient) ListTasks(ctx context.Context, req *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error) {
+	return c.listTasks.CallUnary(ctx, req)
+}
+
+// ListMyTasks calls chat.v1.ProjectService.ListMyTasks.
+func (c *projectServiceClient) ListMyTasks(ctx context.Context, req *connect.Request[v1.ListMyTasksRequest]) (*connect.Response[v1.ListMyTasksResponse], error) {
+	return c.listMyTasks.CallUnary(ctx, req)
+}
+
+// UpdateTask calls chat.v1.ProjectService.UpdateTask.
+func (c *projectServiceClient) UpdateTask(ctx context.Context, req *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.updateTask.CallUnary(ctx, req)
+}
+
+// MoveTask calls chat.v1.ProjectService.MoveTask.
+func (c *projectServiceClient) MoveTask(ctx context.Context, req *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.Task], error) {
+	return c.moveTask.CallUnary(ctx, req)
+}
+
+// DeleteTask calls chat.v1.ProjectService.DeleteTask.
+func (c *projectServiceClient) DeleteTask(ctx context.Context, req *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.DeleteTaskResponse], error) {
+	return c.deleteTask.CallUnary(ctx, req)
+}
+
+// ToggleTaskWatch calls chat.v1.ProjectService.ToggleTaskWatch.
+func (c *projectServiceClient) ToggleTaskWatch(ctx context.Context, req *connect.Request[v1.ToggleTaskWatchRequest]) (*connect.Response[v1.TaskWatchState], error) {
+	return c.toggleTaskWatch.CallUnary(ctx, req)
+}
+
+// AddChecklistItem calls chat.v1.ProjectService.AddChecklistItem.
+func (c *projectServiceClient) AddChecklistItem(ctx context.Context, req *connect.Request[v1.AddChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error) {
+	return c.addChecklistItem.CallUnary(ctx, req)
+}
+
+// UpdateChecklistItem calls chat.v1.ProjectService.UpdateChecklistItem.
+func (c *projectServiceClient) UpdateChecklistItem(ctx context.Context, req *connect.Request[v1.UpdateChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error) {
+	return c.updateChecklistItem.CallUnary(ctx, req)
+}
+
+// DeleteChecklistItem calls chat.v1.ProjectService.DeleteChecklistItem.
+func (c *projectServiceClient) DeleteChecklistItem(ctx context.Context, req *connect.Request[v1.DeleteChecklistItemRequest]) (*connect.Response[v1.DeleteChecklistItemResponse], error) {
+	return c.deleteChecklistItem.CallUnary(ctx, req)
+}
+
+// ListTaskComments calls chat.v1.ProjectService.ListTaskComments.
+func (c *projectServiceClient) ListTaskComments(ctx context.Context, req *connect.Request[v1.ListTaskCommentsRequest]) (*connect.Response[v1.ListTaskCommentsResponse], error) {
+	return c.listTaskComments.CallUnary(ctx, req)
+}
+
+// CreateTaskComment calls chat.v1.ProjectService.CreateTaskComment.
+func (c *projectServiceClient) CreateTaskComment(ctx context.Context, req *connect.Request[v1.CreateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return c.createTaskComment.CallUnary(ctx, req)
+}
+
+// UpdateTaskComment calls chat.v1.ProjectService.UpdateTaskComment.
+func (c *projectServiceClient) UpdateTaskComment(ctx context.Context, req *connect.Request[v1.UpdateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return c.updateTaskComment.CallUnary(ctx, req)
+}
+
+// DeleteTaskComment calls chat.v1.ProjectService.DeleteTaskComment.
+func (c *projectServiceClient) DeleteTaskComment(ctx context.Context, req *connect.Request[v1.DeleteTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return c.deleteTaskComment.CallUnary(ctx, req)
+}
+
+// BindTaskAttachment calls chat.v1.ProjectService.BindTaskAttachment.
+func (c *projectServiceClient) BindTaskAttachment(ctx context.Context, req *connect.Request[v1.BindTaskAttachmentRequest]) (*connect.Response[v1.TaskAttachment], error) {
+	return c.bindTaskAttachment.CallUnary(ctx, req)
+}
+
+// UnbindTaskAttachment calls chat.v1.ProjectService.UnbindTaskAttachment.
+func (c *projectServiceClient) UnbindTaskAttachment(ctx context.Context, req *connect.Request[v1.UnbindTaskAttachmentRequest]) (*connect.Response[v1.UnbindTaskAttachmentResponse], error) {
+	return c.unbindTaskAttachment.CallUnary(ctx, req)
+}
+
+// AddTaskLink calls chat.v1.ProjectService.AddTaskLink.
+func (c *projectServiceClient) AddTaskLink(ctx context.Context, req *connect.Request[v1.AddTaskLinkRequest]) (*connect.Response[v1.TaskLink], error) {
+	return c.addTaskLink.CallUnary(ctx, req)
+}
+
+// RemoveTaskLink calls chat.v1.ProjectService.RemoveTaskLink.
+func (c *projectServiceClient) RemoveTaskLink(ctx context.Context, req *connect.Request[v1.RemoveTaskLinkRequest]) (*connect.Response[v1.RemoveTaskLinkResponse], error) {
+	return c.removeTaskLink.CallUnary(ctx, req)
+}
+
+// CreateTaskFromMessage calls chat.v1.ProjectService.CreateTaskFromMessage.
+func (c *projectServiceClient) CreateTaskFromMessage(ctx context.Context, req *connect.Request[v1.CreateTaskFromMessageRequest]) (*connect.Response[v1.Task], error) {
+	return c.createTaskFromMessage.CallUnary(ctx, req)
+}
+
+// ResolveTaskRefs calls chat.v1.ProjectService.ResolveTaskRefs.
+func (c *projectServiceClient) ResolveTaskRefs(ctx context.Context, req *connect.Request[v1.ResolveTaskRefsRequest]) (*connect.Response[v1.ResolveTaskRefsResponse], error) {
+	return c.resolveTaskRefs.CallUnary(ctx, req)
+}
+
+// SyncProject calls chat.v1.ProjectService.SyncProject.
+func (c *projectServiceClient) SyncProject(ctx context.Context, req *connect.Request[v1.SyncProjectRequest]) (*connect.Response[v1.SyncProjectResponse], error) {
+	return c.syncProject.CallUnary(ctx, req)
+}
+
+// ListNotifications calls chat.v1.ProjectService.ListNotifications.
+func (c *projectServiceClient) ListNotifications(ctx context.Context, req *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error) {
+	return c.listNotifications.CallUnary(ctx, req)
+}
+
+// MarkNotificationsRead calls chat.v1.ProjectService.MarkNotificationsRead.
+func (c *projectServiceClient) MarkNotificationsRead(ctx context.Context, req *connect.Request[v1.MarkNotificationsReadRequest]) (*connect.Response[v1.NotificationsSummary], error) {
+	return c.markNotificationsRead.CallUnary(ctx, req)
+}
+
+// ProjectServiceHandler is an implementation of the chat.v1.ProjectService service.
+type ProjectServiceHandler interface {
+	// Projects & members
+	CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error)
+	GetProject(context.Context, *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.ProjectView], error)
+	ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error)
+	UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error)
+	ArchiveProject(context.Context, *connect.Request[v1.ArchiveProjectRequest]) (*connect.Response[v1.Project], error)
+	UnarchiveProject(context.Context, *connect.Request[v1.UnarchiveProjectRequest]) (*connect.Response[v1.Project], error)
+	DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.DeleteProjectResponse], error)
+	JoinProject(context.Context, *connect.Request[v1.JoinProjectRequest]) (*connect.Response[v1.ProjectMember], error)
+	ListProjectMembers(context.Context, *connect.Request[v1.ListProjectMembersRequest]) (*connect.Response[v1.ListProjectMembersResponse], error)
+	SetProjectMember(context.Context, *connect.Request[v1.SetProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error)
+	RemoveProjectMember(context.Context, *connect.Request[v1.RemoveProjectMemberRequest]) (*connect.Response[v1.RemoveProjectMemberResponse], error)
+	// Sections & labels
+	CreateSection(context.Context, *connect.Request[v1.CreateSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	UpdateSection(context.Context, *connect.Request[v1.UpdateSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	MoveSection(context.Context, *connect.Request[v1.MoveSectionRequest]) (*connect.Response[v1.ProjectSection], error)
+	DeleteSection(context.Context, *connect.Request[v1.DeleteSectionRequest]) (*connect.Response[v1.DeleteSectionResponse], error)
+	CreateLabel(context.Context, *connect.Request[v1.CreateLabelRequest]) (*connect.Response[v1.Label], error)
+	UpdateLabel(context.Context, *connect.Request[v1.UpdateLabelRequest]) (*connect.Response[v1.Label], error)
+	DeleteLabel(context.Context, *connect.Request[v1.DeleteLabelRequest]) (*connect.Response[v1.DeleteLabelResponse], error)
+	// Tasks
+	CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error)
+	GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.TaskDetail], error)
+	ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error)
+	ListMyTasks(context.Context, *connect.Request[v1.ListMyTasksRequest]) (*connect.Response[v1.ListMyTasksResponse], error)
+	UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error)
+	MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.Task], error)
+	DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.DeleteTaskResponse], error)
+	ToggleTaskWatch(context.Context, *connect.Request[v1.ToggleTaskWatchRequest]) (*connect.Response[v1.TaskWatchState], error)
+	// Checklist, comments, attachments, links
+	AddChecklistItem(context.Context, *connect.Request[v1.AddChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error)
+	UpdateChecklistItem(context.Context, *connect.Request[v1.UpdateChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error)
+	DeleteChecklistItem(context.Context, *connect.Request[v1.DeleteChecklistItemRequest]) (*connect.Response[v1.DeleteChecklistItemResponse], error)
+	ListTaskComments(context.Context, *connect.Request[v1.ListTaskCommentsRequest]) (*connect.Response[v1.ListTaskCommentsResponse], error)
+	CreateTaskComment(context.Context, *connect.Request[v1.CreateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	UpdateTaskComment(context.Context, *connect.Request[v1.UpdateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	DeleteTaskComment(context.Context, *connect.Request[v1.DeleteTaskCommentRequest]) (*connect.Response[v1.TaskComment], error)
+	BindTaskAttachment(context.Context, *connect.Request[v1.BindTaskAttachmentRequest]) (*connect.Response[v1.TaskAttachment], error)
+	UnbindTaskAttachment(context.Context, *connect.Request[v1.UnbindTaskAttachmentRequest]) (*connect.Response[v1.UnbindTaskAttachmentResponse], error)
+	AddTaskLink(context.Context, *connect.Request[v1.AddTaskLinkRequest]) (*connect.Response[v1.TaskLink], error)
+	RemoveTaskLink(context.Context, *connect.Request[v1.RemoveTaskLinkRequest]) (*connect.Response[v1.RemoveTaskLinkResponse], error)
+	// Chat-native & sync
+	CreateTaskFromMessage(context.Context, *connect.Request[v1.CreateTaskFromMessageRequest]) (*connect.Response[v1.Task], error)
+	ResolveTaskRefs(context.Context, *connect.Request[v1.ResolveTaskRefsRequest]) (*connect.Response[v1.ResolveTaskRefsResponse], error)
+	SyncProject(context.Context, *connect.Request[v1.SyncProjectRequest]) (*connect.Response[v1.SyncProjectResponse], error)
+	// Notifications
+	ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error)
+	MarkNotificationsRead(context.Context, *connect.Request[v1.MarkNotificationsReadRequest]) (*connect.Response[v1.NotificationsSummary], error)
+}
+
+// NewProjectServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewProjectServiceHandler(svc ProjectServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	projectServiceMethods := v1.File_chat_v1_chat_proto.Services().ByName("ProjectService").Methods()
+	projectServiceCreateProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateProjectProcedure,
+		svc.CreateProject,
+		connect.WithSchema(projectServiceMethods.ByName("CreateProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceGetProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceGetProjectProcedure,
+		svc.GetProject,
+		connect.WithSchema(projectServiceMethods.ByName("GetProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListProjectsHandler := connect.NewUnaryHandler(
+		ProjectServiceListProjectsProcedure,
+		svc.ListProjects,
+		connect.WithSchema(projectServiceMethods.ByName("ListProjects")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateProjectProcedure,
+		svc.UpdateProject,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceArchiveProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceArchiveProjectProcedure,
+		svc.ArchiveProject,
+		connect.WithSchema(projectServiceMethods.ByName("ArchiveProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUnarchiveProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceUnarchiveProjectProcedure,
+		svc.UnarchiveProject,
+		connect.WithSchema(projectServiceMethods.ByName("UnarchiveProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteProjectProcedure,
+		svc.DeleteProject,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceJoinProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceJoinProjectProcedure,
+		svc.JoinProject,
+		connect.WithSchema(projectServiceMethods.ByName("JoinProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListProjectMembersHandler := connect.NewUnaryHandler(
+		ProjectServiceListProjectMembersProcedure,
+		svc.ListProjectMembers,
+		connect.WithSchema(projectServiceMethods.ByName("ListProjectMembers")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceSetProjectMemberHandler := connect.NewUnaryHandler(
+		ProjectServiceSetProjectMemberProcedure,
+		svc.SetProjectMember,
+		connect.WithSchema(projectServiceMethods.ByName("SetProjectMember")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceRemoveProjectMemberHandler := connect.NewUnaryHandler(
+		ProjectServiceRemoveProjectMemberProcedure,
+		svc.RemoveProjectMember,
+		connect.WithSchema(projectServiceMethods.ByName("RemoveProjectMember")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceCreateSectionHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateSectionProcedure,
+		svc.CreateSection,
+		connect.WithSchema(projectServiceMethods.ByName("CreateSection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateSectionHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateSectionProcedure,
+		svc.UpdateSection,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateSection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceMoveSectionHandler := connect.NewUnaryHandler(
+		ProjectServiceMoveSectionProcedure,
+		svc.MoveSection,
+		connect.WithSchema(projectServiceMethods.ByName("MoveSection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteSectionHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteSectionProcedure,
+		svc.DeleteSection,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteSection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceCreateLabelHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateLabelProcedure,
+		svc.CreateLabel,
+		connect.WithSchema(projectServiceMethods.ByName("CreateLabel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateLabelHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateLabelProcedure,
+		svc.UpdateLabel,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateLabel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteLabelHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteLabelProcedure,
+		svc.DeleteLabel,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteLabel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceCreateTaskHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateTaskProcedure,
+		svc.CreateTask,
+		connect.WithSchema(projectServiceMethods.ByName("CreateTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceGetTaskHandler := connect.NewUnaryHandler(
+		ProjectServiceGetTaskProcedure,
+		svc.GetTask,
+		connect.WithSchema(projectServiceMethods.ByName("GetTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListTasksHandler := connect.NewUnaryHandler(
+		ProjectServiceListTasksProcedure,
+		svc.ListTasks,
+		connect.WithSchema(projectServiceMethods.ByName("ListTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListMyTasksHandler := connect.NewUnaryHandler(
+		ProjectServiceListMyTasksProcedure,
+		svc.ListMyTasks,
+		connect.WithSchema(projectServiceMethods.ByName("ListMyTasks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateTaskHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateTaskProcedure,
+		svc.UpdateTask,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceMoveTaskHandler := connect.NewUnaryHandler(
+		ProjectServiceMoveTaskProcedure,
+		svc.MoveTask,
+		connect.WithSchema(projectServiceMethods.ByName("MoveTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteTaskHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteTaskProcedure,
+		svc.DeleteTask,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceToggleTaskWatchHandler := connect.NewUnaryHandler(
+		ProjectServiceToggleTaskWatchProcedure,
+		svc.ToggleTaskWatch,
+		connect.WithSchema(projectServiceMethods.ByName("ToggleTaskWatch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceAddChecklistItemHandler := connect.NewUnaryHandler(
+		ProjectServiceAddChecklistItemProcedure,
+		svc.AddChecklistItem,
+		connect.WithSchema(projectServiceMethods.ByName("AddChecklistItem")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateChecklistItemHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateChecklistItemProcedure,
+		svc.UpdateChecklistItem,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateChecklistItem")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteChecklistItemHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteChecklistItemProcedure,
+		svc.DeleteChecklistItem,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteChecklistItem")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListTaskCommentsHandler := connect.NewUnaryHandler(
+		ProjectServiceListTaskCommentsProcedure,
+		svc.ListTaskComments,
+		connect.WithSchema(projectServiceMethods.ByName("ListTaskComments")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceCreateTaskCommentHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateTaskCommentProcedure,
+		svc.CreateTaskComment,
+		connect.WithSchema(projectServiceMethods.ByName("CreateTaskComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUpdateTaskCommentHandler := connect.NewUnaryHandler(
+		ProjectServiceUpdateTaskCommentProcedure,
+		svc.UpdateTaskComment,
+		connect.WithSchema(projectServiceMethods.ByName("UpdateTaskComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceDeleteTaskCommentHandler := connect.NewUnaryHandler(
+		ProjectServiceDeleteTaskCommentProcedure,
+		svc.DeleteTaskComment,
+		connect.WithSchema(projectServiceMethods.ByName("DeleteTaskComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceBindTaskAttachmentHandler := connect.NewUnaryHandler(
+		ProjectServiceBindTaskAttachmentProcedure,
+		svc.BindTaskAttachment,
+		connect.WithSchema(projectServiceMethods.ByName("BindTaskAttachment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceUnbindTaskAttachmentHandler := connect.NewUnaryHandler(
+		ProjectServiceUnbindTaskAttachmentProcedure,
+		svc.UnbindTaskAttachment,
+		connect.WithSchema(projectServiceMethods.ByName("UnbindTaskAttachment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceAddTaskLinkHandler := connect.NewUnaryHandler(
+		ProjectServiceAddTaskLinkProcedure,
+		svc.AddTaskLink,
+		connect.WithSchema(projectServiceMethods.ByName("AddTaskLink")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceRemoveTaskLinkHandler := connect.NewUnaryHandler(
+		ProjectServiceRemoveTaskLinkProcedure,
+		svc.RemoveTaskLink,
+		connect.WithSchema(projectServiceMethods.ByName("RemoveTaskLink")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceCreateTaskFromMessageHandler := connect.NewUnaryHandler(
+		ProjectServiceCreateTaskFromMessageProcedure,
+		svc.CreateTaskFromMessage,
+		connect.WithSchema(projectServiceMethods.ByName("CreateTaskFromMessage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceResolveTaskRefsHandler := connect.NewUnaryHandler(
+		ProjectServiceResolveTaskRefsProcedure,
+		svc.ResolveTaskRefs,
+		connect.WithSchema(projectServiceMethods.ByName("ResolveTaskRefs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceSyncProjectHandler := connect.NewUnaryHandler(
+		ProjectServiceSyncProjectProcedure,
+		svc.SyncProject,
+		connect.WithSchema(projectServiceMethods.ByName("SyncProject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceListNotificationsHandler := connect.NewUnaryHandler(
+		ProjectServiceListNotificationsProcedure,
+		svc.ListNotifications,
+		connect.WithSchema(projectServiceMethods.ByName("ListNotifications")),
+		connect.WithHandlerOptions(opts...),
+	)
+	projectServiceMarkNotificationsReadHandler := connect.NewUnaryHandler(
+		ProjectServiceMarkNotificationsReadProcedure,
+		svc.MarkNotificationsRead,
+		connect.WithSchema(projectServiceMethods.ByName("MarkNotificationsRead")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/chat.v1.ProjectService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case ProjectServiceCreateProjectProcedure:
+			projectServiceCreateProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceGetProjectProcedure:
+			projectServiceGetProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceListProjectsProcedure:
+			projectServiceListProjectsHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateProjectProcedure:
+			projectServiceUpdateProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceArchiveProjectProcedure:
+			projectServiceArchiveProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceUnarchiveProjectProcedure:
+			projectServiceUnarchiveProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteProjectProcedure:
+			projectServiceDeleteProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceJoinProjectProcedure:
+			projectServiceJoinProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceListProjectMembersProcedure:
+			projectServiceListProjectMembersHandler.ServeHTTP(w, r)
+		case ProjectServiceSetProjectMemberProcedure:
+			projectServiceSetProjectMemberHandler.ServeHTTP(w, r)
+		case ProjectServiceRemoveProjectMemberProcedure:
+			projectServiceRemoveProjectMemberHandler.ServeHTTP(w, r)
+		case ProjectServiceCreateSectionProcedure:
+			projectServiceCreateSectionHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateSectionProcedure:
+			projectServiceUpdateSectionHandler.ServeHTTP(w, r)
+		case ProjectServiceMoveSectionProcedure:
+			projectServiceMoveSectionHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteSectionProcedure:
+			projectServiceDeleteSectionHandler.ServeHTTP(w, r)
+		case ProjectServiceCreateLabelProcedure:
+			projectServiceCreateLabelHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateLabelProcedure:
+			projectServiceUpdateLabelHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteLabelProcedure:
+			projectServiceDeleteLabelHandler.ServeHTTP(w, r)
+		case ProjectServiceCreateTaskProcedure:
+			projectServiceCreateTaskHandler.ServeHTTP(w, r)
+		case ProjectServiceGetTaskProcedure:
+			projectServiceGetTaskHandler.ServeHTTP(w, r)
+		case ProjectServiceListTasksProcedure:
+			projectServiceListTasksHandler.ServeHTTP(w, r)
+		case ProjectServiceListMyTasksProcedure:
+			projectServiceListMyTasksHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateTaskProcedure:
+			projectServiceUpdateTaskHandler.ServeHTTP(w, r)
+		case ProjectServiceMoveTaskProcedure:
+			projectServiceMoveTaskHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteTaskProcedure:
+			projectServiceDeleteTaskHandler.ServeHTTP(w, r)
+		case ProjectServiceToggleTaskWatchProcedure:
+			projectServiceToggleTaskWatchHandler.ServeHTTP(w, r)
+		case ProjectServiceAddChecklistItemProcedure:
+			projectServiceAddChecklistItemHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateChecklistItemProcedure:
+			projectServiceUpdateChecklistItemHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteChecklistItemProcedure:
+			projectServiceDeleteChecklistItemHandler.ServeHTTP(w, r)
+		case ProjectServiceListTaskCommentsProcedure:
+			projectServiceListTaskCommentsHandler.ServeHTTP(w, r)
+		case ProjectServiceCreateTaskCommentProcedure:
+			projectServiceCreateTaskCommentHandler.ServeHTTP(w, r)
+		case ProjectServiceUpdateTaskCommentProcedure:
+			projectServiceUpdateTaskCommentHandler.ServeHTTP(w, r)
+		case ProjectServiceDeleteTaskCommentProcedure:
+			projectServiceDeleteTaskCommentHandler.ServeHTTP(w, r)
+		case ProjectServiceBindTaskAttachmentProcedure:
+			projectServiceBindTaskAttachmentHandler.ServeHTTP(w, r)
+		case ProjectServiceUnbindTaskAttachmentProcedure:
+			projectServiceUnbindTaskAttachmentHandler.ServeHTTP(w, r)
+		case ProjectServiceAddTaskLinkProcedure:
+			projectServiceAddTaskLinkHandler.ServeHTTP(w, r)
+		case ProjectServiceRemoveTaskLinkProcedure:
+			projectServiceRemoveTaskLinkHandler.ServeHTTP(w, r)
+		case ProjectServiceCreateTaskFromMessageProcedure:
+			projectServiceCreateTaskFromMessageHandler.ServeHTTP(w, r)
+		case ProjectServiceResolveTaskRefsProcedure:
+			projectServiceResolveTaskRefsHandler.ServeHTTP(w, r)
+		case ProjectServiceSyncProjectProcedure:
+			projectServiceSyncProjectHandler.ServeHTTP(w, r)
+		case ProjectServiceListNotificationsProcedure:
+			projectServiceListNotificationsHandler.ServeHTTP(w, r)
+		case ProjectServiceMarkNotificationsReadProcedure:
+			projectServiceMarkNotificationsReadHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedProjectServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedProjectServiceHandler struct{}
+
+func (UnimplementedProjectServiceHandler) CreateProject(context.Context, *connect.Request[v1.CreateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) GetProject(context.Context, *connect.Request[v1.GetProjectRequest]) (*connect.Response[v1.ProjectView], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.GetProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListProjects(context.Context, *connect.Request[v1.ListProjectsRequest]) (*connect.Response[v1.ListProjectsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListProjects is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateProject(context.Context, *connect.Request[v1.UpdateProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ArchiveProject(context.Context, *connect.Request[v1.ArchiveProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ArchiveProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UnarchiveProject(context.Context, *connect.Request[v1.UnarchiveProjectRequest]) (*connect.Response[v1.Project], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UnarchiveProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteProject(context.Context, *connect.Request[v1.DeleteProjectRequest]) (*connect.Response[v1.DeleteProjectResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) JoinProject(context.Context, *connect.Request[v1.JoinProjectRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.JoinProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListProjectMembers(context.Context, *connect.Request[v1.ListProjectMembersRequest]) (*connect.Response[v1.ListProjectMembersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListProjectMembers is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) SetProjectMember(context.Context, *connect.Request[v1.SetProjectMemberRequest]) (*connect.Response[v1.ProjectMember], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.SetProjectMember is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) RemoveProjectMember(context.Context, *connect.Request[v1.RemoveProjectMemberRequest]) (*connect.Response[v1.RemoveProjectMemberResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.RemoveProjectMember is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CreateSection(context.Context, *connect.Request[v1.CreateSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateSection is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateSection(context.Context, *connect.Request[v1.UpdateSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateSection is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) MoveSection(context.Context, *connect.Request[v1.MoveSectionRequest]) (*connect.Response[v1.ProjectSection], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.MoveSection is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteSection(context.Context, *connect.Request[v1.DeleteSectionRequest]) (*connect.Response[v1.DeleteSectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteSection is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CreateLabel(context.Context, *connect.Request[v1.CreateLabelRequest]) (*connect.Response[v1.Label], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateLabel is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateLabel(context.Context, *connect.Request[v1.UpdateLabelRequest]) (*connect.Response[v1.Label], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateLabel is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteLabel(context.Context, *connect.Request[v1.DeleteLabelRequest]) (*connect.Response[v1.DeleteLabelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteLabel is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CreateTask(context.Context, *connect.Request[v1.CreateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateTask is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) GetTask(context.Context, *connect.Request[v1.GetTaskRequest]) (*connect.Response[v1.TaskDetail], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.GetTask is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListTasks(context.Context, *connect.Request[v1.ListTasksRequest]) (*connect.Response[v1.ListTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListTasks is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListMyTasks(context.Context, *connect.Request[v1.ListMyTasksRequest]) (*connect.Response[v1.ListMyTasksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListMyTasks is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateTask(context.Context, *connect.Request[v1.UpdateTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateTask is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) MoveTask(context.Context, *connect.Request[v1.MoveTaskRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.MoveTask is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteTask(context.Context, *connect.Request[v1.DeleteTaskRequest]) (*connect.Response[v1.DeleteTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteTask is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ToggleTaskWatch(context.Context, *connect.Request[v1.ToggleTaskWatchRequest]) (*connect.Response[v1.TaskWatchState], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ToggleTaskWatch is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) AddChecklistItem(context.Context, *connect.Request[v1.AddChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.AddChecklistItem is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateChecklistItem(context.Context, *connect.Request[v1.UpdateChecklistItemRequest]) (*connect.Response[v1.ChecklistItem], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateChecklistItem is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteChecklistItem(context.Context, *connect.Request[v1.DeleteChecklistItemRequest]) (*connect.Response[v1.DeleteChecklistItemResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteChecklistItem is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListTaskComments(context.Context, *connect.Request[v1.ListTaskCommentsRequest]) (*connect.Response[v1.ListTaskCommentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListTaskComments is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CreateTaskComment(context.Context, *connect.Request[v1.CreateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateTaskComment is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UpdateTaskComment(context.Context, *connect.Request[v1.UpdateTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UpdateTaskComment is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) DeleteTaskComment(context.Context, *connect.Request[v1.DeleteTaskCommentRequest]) (*connect.Response[v1.TaskComment], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.DeleteTaskComment is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) BindTaskAttachment(context.Context, *connect.Request[v1.BindTaskAttachmentRequest]) (*connect.Response[v1.TaskAttachment], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.BindTaskAttachment is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) UnbindTaskAttachment(context.Context, *connect.Request[v1.UnbindTaskAttachmentRequest]) (*connect.Response[v1.UnbindTaskAttachmentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.UnbindTaskAttachment is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) AddTaskLink(context.Context, *connect.Request[v1.AddTaskLinkRequest]) (*connect.Response[v1.TaskLink], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.AddTaskLink is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) RemoveTaskLink(context.Context, *connect.Request[v1.RemoveTaskLinkRequest]) (*connect.Response[v1.RemoveTaskLinkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.RemoveTaskLink is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) CreateTaskFromMessage(context.Context, *connect.Request[v1.CreateTaskFromMessageRequest]) (*connect.Response[v1.Task], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.CreateTaskFromMessage is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ResolveTaskRefs(context.Context, *connect.Request[v1.ResolveTaskRefsRequest]) (*connect.Response[v1.ResolveTaskRefsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ResolveTaskRefs is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) SyncProject(context.Context, *connect.Request[v1.SyncProjectRequest]) (*connect.Response[v1.SyncProjectResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.SyncProject is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) ListNotifications(context.Context, *connect.Request[v1.ListNotificationsRequest]) (*connect.Response[v1.ListNotificationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.ListNotifications is not implemented"))
+}
+
+func (UnimplementedProjectServiceHandler) MarkNotificationsRead(context.Context, *connect.Request[v1.MarkNotificationsReadRequest]) (*connect.Response[v1.NotificationsSummary], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("chat.v1.ProjectService.MarkNotificationsRead is not implemented"))
 }

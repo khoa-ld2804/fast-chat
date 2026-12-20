@@ -12,11 +12,13 @@ import {
   type TypingEvent as ProtoTypingEvent,
   type UserEvent as ProtoUserEvent,
 } from "~/gen/chat/v1/events_pb";
+import { ProjectEventSchema } from "~/gen/chat/v1/chat_pb";
 import {
   mapDocument,
   mapForumComment,
   mapForumPost,
   mapMessage,
+  mapProjectEvent,
   mapReadState,
   mapRoom,
 } from "../api/remote.ts";
@@ -40,6 +42,7 @@ export interface RemoteRealtimeCallbacks {
 
 export interface RemoteRealtimeHandle {
   setRooms(roomIds: readonly string[]): void;
+  setProjects(projectIds: readonly string[]): void;
   refreshTokens(): Promise<void>;
   disconnect(): void;
 }
@@ -221,6 +224,37 @@ export function userEventToRealtime(
         atMs: Number(ev.sentAtMs),
       };
     }
+    case UserEventType.NOTIFICATION_SUMMARY: {
+      if (ev.payload.case !== "notificationSummary") return null;
+      const summary = ev.payload.value;
+      return {
+        kind: "notification.summary",
+        userId: channelUserId,
+        atMs: Number(ev.sentAtMs),
+        unreadCount: summary.unreadCount,
+        ...(summary.latestNotification
+          ? { latestNotification: summary.latestNotification }
+          : {}),
+      };
+    }
+    case UserEventType.PROJECT_ACCESS_CHANGED: {
+      if (ev.payload.case !== "projectAccessChanged") return null;
+      const change = ev.payload.value;
+      return {
+        kind: "project.access",
+        userId: channelUserId,
+        atMs: Number(ev.sentAtMs),
+        projectId: change.projectId,
+        workspaceId: change.workspaceId,
+        access: change.access === 1 ? "granted" : "revoked",
+        reason:
+          change.reason === 1
+            ? "visibility"
+            : change.reason === 2
+              ? "membership"
+              : "project_deleted",
+      };
+    }
     default:
       return null;
   }
@@ -244,13 +278,30 @@ export function decodePublication(
     const ev = fromBinary(UserEventSchema, bytes);
     return userEventToRealtime(ev, parsed.id);
   }
+  if (parsed.scope === "project") {
+    try {
+      const ev = fromBinary(ProjectEventSchema, bytes);
+      const projectId = ev.projectId || parsed.id;
+      return {
+        kind: "project.event",
+        projectId,
+        seq: Number(ev.seq),
+        atMs: Number(ev.sentAtMs),
+        event: mapProjectEvent(ev),
+      };
+    } catch {
+      return null;
+    }
+  }
   return decodeRoomOrTyping(channel, bytes);
 }
 
 export interface CreateRemoteRealtimeOptions {
-  userId: string;
+  /** When omitted, only room/project channels are subscribed (no user channel). */
+  userId?: string;
   rooms: readonly string[];
-  fetchGrant(roomIds: string[]): Promise<RealtimeGrant>;
+  projects?: readonly string[];
+  fetchGrant(roomIds: string[], projectIds: string[]): Promise<RealtimeGrant>;
   callbacks: RemoteRealtimeCallbacks;
 }
 
@@ -265,17 +316,27 @@ export function createRemoteRealtime(
   const { userId, callbacks, fetchGrant } = options;
   let closed = false;
   let rooms = normalizeRooms(options.rooms);
+  let projects = normalizeProjects(options.projects ?? []);
   let grant: RealtimeGrant | null = null;
   let grantPromise: Promise<RealtimeGrant> | null = null;
   let client: import("centrifuge/build/protobuf").Centrifuge | null = null;
   let everConnected = false;
   const subs = new Map<string, import("centrifuge/build/protobuf").Subscription>();
 
-  const userChannel = `user:${userId}`;
+  const userChannel = userId ? `user:${userId}` : null;
   const roomChannel = (roomId: string) => `room:${roomId}`;
+  const projectChannel = (projectId: string) => `project:${projectId}`;
 
-  const ensureGrant = async (neededRooms: string[], force = false): Promise<RealtimeGrant> => {
-    const needs = [userChannel, ...neededRooms.map(roomChannel)];
+  const ensureGrant = async (
+    neededRooms: string[],
+    neededProjects: string[] = projects,
+    force = false,
+  ): Promise<RealtimeGrant> => {
+    const needs = [
+      ...(userChannel ? [userChannel] : []),
+      ...neededRooms.map(roomChannel),
+      ...neededProjects.map(projectChannel),
+    ];
     const fresh =
       grant &&
       !force &&
@@ -283,7 +344,7 @@ export function createRemoteRealtime(
       needs.every((ch) => ch in grant!.channelTokens);
     if (fresh && grant) return grant;
     if (grantPromise && !force) return grantPromise;
-    const run = fetchGrant(neededRooms).then((next) => {
+    const run = fetchGrant(neededRooms, neededProjects).then((next) => {
       if (!closed) grant = next;
       return next;
     });
@@ -306,9 +367,11 @@ export function createRemoteRealtime(
     const scope = parsed.scope;
     const channelRoomId = parsed.id;
     const neededRooms = scope === "room" ? [channelRoomId] : rooms;
+    const neededProjects =
+      scope === "project" ? [channelRoomId] : projects;
     let g: RealtimeGrant;
     try {
-      g = await ensureGrant(neededRooms);
+      g = await ensureGrant(neededRooms, neededProjects);
     } catch {
       emitStatus("offline", everConnected);
       return;
@@ -323,6 +386,7 @@ export function createRemoteRealtime(
       getToken: async () => {
         const next = await ensureGrant(
           scope === "room" ? [channelRoomId] : rooms,
+          neededProjects,
           true,
         );
         return next.channelTokens[channel] ?? "";
@@ -362,7 +426,11 @@ export function createRemoteRealtime(
   };
 
   const syncSubscriptions = () => {
-    const desired = new Set<string>([userChannel, ...rooms.map(roomChannel)]);
+    const desired = new Set<string>([
+      ...(userChannel ? [userChannel] : []),
+      ...rooms.map(roomChannel),
+      ...projects.map(projectChannel),
+    ]);
     for (const [channel, sub] of [...subs.entries()]) {
       if (desired.has(channel)) continue;
       subs.delete(channel);
@@ -380,7 +448,7 @@ export function createRemoteRealtime(
     if (closed) return;
     let g: RealtimeGrant;
     try {
-      g = await ensureGrant(rooms);
+      g = await ensureGrant(rooms, projects);
     } catch {
       emitStatus("offline", false);
       return;
@@ -390,7 +458,7 @@ export function createRemoteRealtime(
     client = new Centrifuge(g.wsUrl, {
       token: g.token,
       getToken: async () => {
-        const next = await ensureGrant(rooms, true);
+        const next = await ensureGrant(rooms, projects, true);
         return next.token;
       },
     });
@@ -426,14 +494,29 @@ export function createRemoteRealtime(
       }
       rooms = normalized;
       if (client) {
-        void ensureGrant(rooms).then(() => {
+        void ensureGrant(rooms, projects).then(() => {
+          if (!closed) syncSubscriptions();
+        });
+      }
+    },
+    setProjects(next) {
+      const normalized = normalizeProjects(next);
+      if (
+        normalized.length === projects.length &&
+        normalized.every((id, i) => id === projects[i])
+      ) {
+        return;
+      }
+      projects = normalized;
+      if (client) {
+        void ensureGrant(rooms, projects).then(() => {
           if (!closed) syncSubscriptions();
         });
       }
     },
     async refreshTokens() {
       if (closed) return;
-      await ensureGrant(rooms, true);
+      await ensureGrant(rooms, projects, true);
     },
     disconnect() {
       if (closed) return;
@@ -459,6 +542,19 @@ function normalizeRooms(roomIds: readonly string[]): string[] {
     seen.add(id);
     out.push(id);
     if (out.length >= MAX_ROOMS) break;
+  }
+  return out;
+}
+
+function normalizeProjects(projectIds: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of projectIds) {
+    const id = raw.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= 50) break;
   }
   return out;
 }

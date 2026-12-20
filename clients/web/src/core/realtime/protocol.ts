@@ -8,12 +8,17 @@ import {
 
 export {
   MAX_CHANNEL_ID_LENGTH,
+  MAX_SUBSCRIBED_PROJECTS,
   MAX_SUBSCRIBED_ROOMS,
+  PROJECT_CHANNEL_PREFIX,
   ROOM_CHANNEL_PREFIX,
   USER_CHANNEL_PREFIX,
   isValidChannelId,
+  normalizeProjectIds,
   normalizeRoomIds,
   parseChannel,
+  projectChannel,
+  projectChannels,
   roomChannel,
   roomChannels,
   userChannel,

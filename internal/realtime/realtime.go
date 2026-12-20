@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -20,11 +21,16 @@ import (
 
 	chatv1 "example.com/chat/gen/go/chat/v1"
 	"example.com/chat/gen/go/chat/v1/chatv1connect"
+	"example.com/chat/internal/auth"
 	"example.com/chat/internal/httpx"
+	"example.com/chat/internal/ratelimit"
 	"example.com/chat/internal/store"
 )
 
-const maxTokenRooms = 200
+const (
+	maxTokenRooms    = 200
+	maxTokenProjects = 50
+)
 
 // Publisher publishes raw proto event bytes to a Centrifugo channel.
 type Publisher interface {
@@ -161,6 +167,10 @@ type TokenConfig struct {
 	WSURL       string
 	TokenSecret string
 	TokenTTL    time.Duration
+	// PMEnabled gates project:<id> channel authorization (PM_ENABLED).
+	PMEnabled bool
+	// ProjectAccess returns the subset of projectIDs viewable by userID.
+	ProjectAccess func(ctx context.Context, userID string, projectIDs []string) (map[string]struct{}, error)
 }
 
 // Service implements the unary RealtimeService helpers (GetRealtimeToken,
@@ -176,6 +186,11 @@ type Service struct {
 	wsURL      string
 	tokenTTL   time.Duration
 	now        func() time.Time
+	limits     ratelimit.Guard
+	pmEnabled  bool
+	projAccess func(ctx context.Context, userID string, projectIDs []string) (map[string]struct{}, error)
+	typingMu   sync.Mutex
+	typingLast map[string]time.Time
 }
 
 // NewService builds the realtime RPC helpers. userID resolves the
@@ -188,13 +203,17 @@ func NewService(pub Publisher, userID func(context.Context) (string, bool), st *
 		userID = func(context.Context) (string, bool) { return "", false }
 	}
 	s := &Service{
-		pub:      pub,
-		userID:   userID,
-		tokens:   NewTokenIssuer(cfg.TokenSecret),
-		wsURL:    cfg.WSURL,
-		tokenTTL: cfg.TokenTTL,
-		now:      time.Now,
+		pub:        pub,
+		userID:     userID,
+		tokens:     NewTokenIssuer(cfg.TokenSecret),
+		wsURL:      cfg.WSURL,
+		tokenTTL:   cfg.TokenTTL,
+		pmEnabled:  cfg.PMEnabled,
+		projAccess: cfg.ProjectAccess,
+		now:        time.Now,
+		typingLast: make(map[string]time.Time),
 	}
+	s.limits = ratelimit.New(ratelimit.WithClock(func() time.Time { return s.now() }))
 	if pr, ok := pub.(PresenceReader); ok {
 		s.presence = pr
 	}
@@ -232,6 +251,16 @@ func (s *Service) requireUser(ctx context.Context) (string, error) {
 		return "", httpx.Error(connect.CodeUnauthenticated, "invalid_token", "authentication required")
 	}
 	return uid, nil
+}
+
+func (s *Service) allowTyping(key string, now time.Time) bool {
+	s.typingMu.Lock()
+	defer s.typingMu.Unlock()
+	if last, ok := s.typingLast[key]; ok && now.Sub(last) < 2*time.Second {
+		return false
+	}
+	s.typingLast[key] = now
+	return true
 }
 
 func (s *Service) requireMember(ctx context.Context, uid, roomID string) error {
@@ -276,10 +305,45 @@ func (s *Service) GetRealtimeToken(ctx context.Context, req *connect.Request[cha
 			}
 		}
 	}
-	channels := make([]string, 0, len(rooms)+1)
+	if len(req.Msg.ProjectIds) > 0 && !s.pmEnabled {
+		return nil, httpx.Error(connect.CodeUnimplemented, "feature_disabled", "project management is disabled")
+	}
+	projects := make([]string, 0, len(req.Msg.ProjectIds))
+	pseen := make(map[string]struct{}, len(req.Msg.ProjectIds))
+	for _, id := range req.Msg.ProjectIds {
+		if id == "" {
+			return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_id", "project_id is required")
+		}
+		if _, dup := pseen[id]; dup {
+			continue
+		}
+		pseen[id] = struct{}{}
+		projects = append(projects, id)
+	}
+	if len(projects) > maxTokenProjects {
+		return nil, httpx.Error(connect.CodeResourceExhausted, "too_many_streams", "at most 50 project channels may be requested")
+	}
+	if len(projects) > 0 {
+		if s.projAccess == nil {
+			return nil, httpx.Error(connect.CodeNotFound, "project_not_found", "project not found")
+		}
+		allowed, err := s.projAccess(ctx, uid, projects)
+		if err != nil {
+			return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		}
+		for _, id := range projects {
+			if _, ok := allowed[id]; !ok {
+				return nil, httpx.Error(connect.CodeNotFound, "project_not_found", "project not found")
+			}
+		}
+	}
+	channels := make([]string, 0, len(rooms)+len(projects)+1)
 	channels = append(channels, "user:"+uid)
 	for _, id := range rooms {
 		channels = append(channels, "room:"+id)
+	}
+	for _, id := range projects {
+		channels = append(channels, "project:"+id)
 	}
 	connToken, channelTokens, expiresAt, err := s.tokens.MintTokenSet(uid, channels, s.tokenTTL)
 	if err != nil {
@@ -307,14 +371,26 @@ func (s *Service) SendTyping(ctx context.Context, req *connect.Request[chatv1.Se
 	if err != nil {
 		return nil, err
 	}
+	sessionKey := uid
+	if p, ok := auth.PrincipalFromContext(ctx); ok && p.SessionID != "" {
+		sessionKey = p.SessionID
+	}
+	if wait, allowed := s.limits.Allow("typing|"+sessionKey, ratelimit.TypingSessionPolicy); !allowed {
+		return nil, ratelimit.RateLimited(wait)
+	}
 	if err := s.requireMember(ctx, uid, req.Msg.RoomId); err != nil {
 		return nil, err
+	}
+	now := s.now()
+	debounceKey := sessionKey + "|" + req.Msg.RoomId
+	if !s.allowTyping(debounceKey, now) {
+		return connect.NewResponse(&chatv1.SendTypingResponse{}), nil
 	}
 	event := &chatv1.TypingEvent{
 		RoomId:   req.Msg.RoomId,
 		UserId:   uid,
 		Typing:   req.Msg.Typing,
-		SentAtMs: s.now().UnixMilli(),
+		SentAtMs: now.UnixMilli(),
 	}
 	raw, err := proto.Marshal(event)
 	if err != nil {

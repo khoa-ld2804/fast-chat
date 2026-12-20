@@ -25,7 +25,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Document, ForumComment, ForumPost, ForumTargetType, ForumVoteValue, Message as Message$1, ReadState, Room } from "./chat_pb";
+import type { Document, ForumComment, ForumPost, ForumTargetType, ForumVoteValue, Message as Message$1, Notification, ReadState, Room } from "./chat_pb";
 import { file_chat_v1_chat } from "./chat_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -33,7 +33,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file chat/v1/events.proto.
  */
 export const file_chat_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChRjaGF0L3YxL2V2ZW50cy5wcm90bxIHY2hhdC52MSKvAwoJUm9vbUV2ZW50Eg8KB3ZlcnNpb24YASABKA0SDwoHcm9vbV9pZBgCIAEoCRIQCghyb29tX3NlcRgDIAEoAxIgCgR0eXBlGAQgASgOMhIuY2hhdC52MS5FdmVudFR5cGUSFwoPY29tbWl0dGVkX2F0X21zGAUgASgDEiMKB21lc3NhZ2UYCiABKAsyEC5jaGF0LnYxLk1lc3NhZ2VIABIqCgdkZWxldGVkGAsgASgLMhcuY2hhdC52MS5EZWxldGVkTWVzc2FnZUgAEh0KBHJvb20YDCABKAsyDS5jaGF0LnYxLlJvb21IABIoCgpmb3J1bV9wb3N0GA0gASgLMhIuY2hhdC52MS5Gb3J1bVBvc3RIABIuCg1mb3J1bV9jb21tZW50GA4gASgLMhUuY2hhdC52MS5Gb3J1bUNvbW1lbnRIABI3ChJmb3J1bV92b3RlX3VwZGF0ZWQYDyABKAsyGS5jaGF0LnYxLkZvcnVtVm90ZVVwZGF0ZWRIABIlCghkb2N1bWVudBgQIAEoCzIRLmNoYXQudjEuRG9jdW1lbnRIAEIJCgdwYXlsb2FkIk8KDkRlbGV0ZWRNZXNzYWdlEhIKCm1lc3NhZ2VfaWQYASABKAkSEgoKZGVsZXRlZF9ieRgCIAEoCRIVCg1kZWxldGVkX2F0X21zGAMgASgDItIBChBGb3J1bVZvdGVVcGRhdGVkEi0KC3RhcmdldF90eXBlGAEgASgOMhguY2hhdC52MS5Gb3J1bVRhcmdldFR5cGUSEQoJdGFyZ2V0X2lkGAIgASgJEg8KB3Bvc3RfaWQYAyABKAkSEAoIYWN0b3JfaWQYBCABKAkSJgoFdmFsdWUYBSABKA4yFy5jaGF0LnYxLkZvcnVtVm90ZVZhbHVlEg0KBXNjb3JlGAYgASgDEg8KB3Vwdm90ZXMYByABKA0SEQoJZG93bnZvdGVzGAggASgNIlMKC1R5cGluZ0V2ZW50Eg8KB3Jvb21faWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIOCgZ0eXBpbmcYAyABKAgSEgoKc2VudF9hdF9tcxgEIAEoAyL9AQoJVXNlckV2ZW50Eg8KB3ZlcnNpb24YASABKA0SJAoEdHlwZRgCIAEoDjIWLmNoYXQudjEuVXNlckV2ZW50VHlwZRISCgpzZW50X2F0X21zGAMgASgDEigKCnJlYWRfc3RhdGUYCiABKAsyEi5jaGF0LnYxLlJlYWRTdGF0ZUgAEjIKD3Nlc3Npb25fcmV2b2tlZBgLIAEoCzIXLmNoYXQudjEuU2Vzc2lvblJldm9rZWRIABI8ChJtZW1iZXJzaGlwX2NoYW5nZWQYDCABKAsyHi5jaGF0LnYxLlJvb21NZW1iZXJzaGlwQ2hhbmdlZEgAQgkKB3BheWxvYWQiNAoOU2Vzc2lvblJldm9rZWQSEgoKc2Vzc2lvbl9pZBgBIAEoCRIOCgZyZWFzb24YAiABKAkiUwoVUm9vbU1lbWJlcnNoaXBDaGFuZ2VkEg8KB3Jvb21faWQYASABKAkSEgoKcm9vbV9ldmVudBgCIAEoCRIVCg1yb29tX3NlcV9oaW50GAMgASgJIkkKDVByZXNlbmNlRXZlbnQSDwoHcm9vbV9pZBgBIAEoCRIQCgh1c2VyX2lkcxgCIAMoCRIVCg11cGRhdGVkX2F0X21zGAMgASgDIisKF0dldFJlYWx0aW1lVG9rZW5SZXF1ZXN0EhAKCHJvb21faWRzGAEgAygJIjYKFFJlYWx0aW1lQ2hhbm5lbFRva2VuEg8KB2NoYW5uZWwYASABKAkSDQoFdG9rZW4YAiABKAkihwEKGEdldFJlYWx0aW1lVG9rZW5SZXNwb25zZRIOCgZ3c191cmwYASABKAkSDQoFdG9rZW4YAiABKAkSNQoOY2hhbm5lbF90b2tlbnMYAyADKAsyHS5jaGF0LnYxLlJlYWx0aW1lQ2hhbm5lbFRva2VuEhUKDWV4cGlyZXNfYXRfbXMYBCABKAMiIwoQUm9vbVN1YnNjcmlwdGlvbhIPCgdyb29tX2lkGAEgASgJIjwKEFN1YnNjcmliZVJlcXVlc3QSKAoFcm9vbXMYASADKAsyGS5jaGF0LnYxLlJvb21TdWJzY3JpcHRpb24iTwoLU3RyZWFtUmVhZHkSEQoJc3RyZWFtX2lkGAEgASgJEhAKCHJvb21faWRzGAIgAygJEhsKE3NlcnZlcl90aW1lc3RhbXBfbXMYAyABKAMiKAoJSGVhcnRiZWF0EhsKE3NlcnZlcl90aW1lc3RhbXBfbXMYASABKAMioAIKEVN1YnNjcmliZVJlc3BvbnNlEiUKBXJlYWR5GAEgASgLMhQuY2hhdC52MS5TdHJlYW1SZWFkeUgAEigKCnJvb21fZXZlbnQYAiABKAsyEi5jaGF0LnYxLlJvb21FdmVudEgAEiwKDHR5cGluZ19ldmVudBgDIAEoCzIULmNoYXQudjEuVHlwaW5nRXZlbnRIABIoCgp1c2VyX2V2ZW50GAQgASgLMhIuY2hhdC52MS5Vc2VyRXZlbnRIABIwCg5wcmVzZW5jZV9ldmVudBgFIAEoCzIWLmNoYXQudjEuUHJlc2VuY2VFdmVudEgAEicKCWhlYXJ0YmVhdBgGIAEoCzISLmNoYXQudjEuSGVhcnRiZWF0SABCBwoFZXZlbnQiNAoRU2VuZFR5cGluZ1JlcXVlc3QSDwoHcm9vbV9pZBgBIAEoCRIOCgZ0eXBpbmcYAiABKAgiFAoSU2VuZFR5cGluZ1Jlc3BvbnNlIiUKEkdldFByZXNlbmNlUmVxdWVzdBIPCgdyb29tX2lkGAEgASgJIk8KE0dldFByZXNlbmNlUmVzcG9uc2USDwoHcm9vbV9pZBgBIAEoCRIQCgh1c2VyX2lkcxgCIAMoCRIVCg11cGRhdGVkX2F0X21zGAMgASgDKsMDCglFdmVudFR5cGUSGgoWRVZFTlRfVFlQRV9VTlNQRUNJRklFRBAAEh4KGkVWRU5UX1RZUEVfTUVTU0FHRV9DUkVBVEVEEAESHgoaRVZFTlRfVFlQRV9NRVNTQUdFX1VQREFURUQQAhIeChpFVkVOVF9UWVBFX01FU1NBR0VfREVMRVRFRBADEhsKF0VWRU5UX1RZUEVfUk9PTV9VUERBVEVEEAQSIQodRVZFTlRfVFlQRV9GT1JVTV9QT1NUX0NSRUFURUQQBRIhCh1FVkVOVF9UWVBFX0ZPUlVNX1BPU1RfVVBEQVRFRBAGEiEKHUVWRU5UX1RZUEVfRk9SVU1fUE9TVF9ERUxFVEVEEAcSJAogRVZFTlRfVFlQRV9GT1JVTV9DT01NRU5UX0NSRUFURUQQCBIkCiBFVkVOVF9UWVBFX0ZPUlVNX0NPTU1FTlRfVVBEQVRFRBAJEiQKIEVWRU5UX1RZUEVfRk9SVU1fQ09NTUVOVF9ERUxFVEVEEAoSIQodRVZFTlRfVFlQRV9GT1JVTV9WT1RFX1VQREFURUQQCxIfChtFVkVOVF9UWVBFX0RPQ1VNRU5UX1VQREFURUQQDCqqAQoNVXNlckV2ZW50VHlwZRIfChtVU0VSX0VWRU5UX1RZUEVfVU5TUEVDSUZJRUQQABImCiJVU0VSX0VWRU5UX1RZUEVfUkVBRF9TVEFURV9VUERBVEVEEAESIwofVVNFUl9FVkVOVF9UWVBFX1NFU1NJT05fUkVWT0tFRBACEisKJ1VTRVJfRVZFTlRfVFlQRV9ST09NX01FTUJFUlNISVBfQ0hBTkdFRBADMsECCg9SZWFsdGltZVNlcnZpY2USRAoJU3Vic2NyaWJlEhkuY2hhdC52MS5TdWJzY3JpYmVSZXF1ZXN0GhouY2hhdC52MS5TdWJzY3JpYmVSZXNwb25zZTABElcKEEdldFJlYWx0aW1lVG9rZW4SIC5jaGF0LnYxLkdldFJlYWx0aW1lVG9rZW5SZXF1ZXN0GiEuY2hhdC52MS5HZXRSZWFsdGltZVRva2VuUmVzcG9uc2USRQoKU2VuZFR5cGluZxIaLmNoYXQudjEuU2VuZFR5cGluZ1JlcXVlc3QaGy5jaGF0LnYxLlNlbmRUeXBpbmdSZXNwb25zZRJICgtHZXRQcmVzZW5jZRIbLmNoYXQudjEuR2V0UHJlc2VuY2VSZXF1ZXN0GhwuY2hhdC52MS5HZXRQcmVzZW5jZVJlc3BvbnNlQihaJmV4YW1wbGUuY29tL2NoYXQvZ2VuL2dvL2NoYXQvdjE7Y2hhdHYxYgZwcm90bzM", [file_chat_v1_chat]);
+  fileDesc("ChRjaGF0L3YxL2V2ZW50cy5wcm90bxIHY2hhdC52MSKvAwoJUm9vbUV2ZW50Eg8KB3ZlcnNpb24YASABKA0SDwoHcm9vbV9pZBgCIAEoCRIQCghyb29tX3NlcRgDIAEoAxIgCgR0eXBlGAQgASgOMhIuY2hhdC52MS5FdmVudFR5cGUSFwoPY29tbWl0dGVkX2F0X21zGAUgASgDEiMKB21lc3NhZ2UYCiABKAsyEC5jaGF0LnYxLk1lc3NhZ2VIABIqCgdkZWxldGVkGAsgASgLMhcuY2hhdC52MS5EZWxldGVkTWVzc2FnZUgAEh0KBHJvb20YDCABKAsyDS5jaGF0LnYxLlJvb21IABIoCgpmb3J1bV9wb3N0GA0gASgLMhIuY2hhdC52MS5Gb3J1bVBvc3RIABIuCg1mb3J1bV9jb21tZW50GA4gASgLMhUuY2hhdC52MS5Gb3J1bUNvbW1lbnRIABI3ChJmb3J1bV92b3RlX3VwZGF0ZWQYDyABKAsyGS5jaGF0LnYxLkZvcnVtVm90ZVVwZGF0ZWRIABIlCghkb2N1bWVudBgQIAEoCzIRLmNoYXQudjEuRG9jdW1lbnRIAEIJCgdwYXlsb2FkIk8KDkRlbGV0ZWRNZXNzYWdlEhIKCm1lc3NhZ2VfaWQYASABKAkSEgoKZGVsZXRlZF9ieRgCIAEoCRIVCg1kZWxldGVkX2F0X21zGAMgASgDItIBChBGb3J1bVZvdGVVcGRhdGVkEi0KC3RhcmdldF90eXBlGAEgASgOMhguY2hhdC52MS5Gb3J1bVRhcmdldFR5cGUSEQoJdGFyZ2V0X2lkGAIgASgJEg8KB3Bvc3RfaWQYAyABKAkSEAoIYWN0b3JfaWQYBCABKAkSJgoFdmFsdWUYBSABKA4yFy5jaGF0LnYxLkZvcnVtVm90ZVZhbHVlEg0KBXNjb3JlGAYgASgDEg8KB3Vwdm90ZXMYByABKA0SEQoJZG93bnZvdGVzGAggASgNIlMKC1R5cGluZ0V2ZW50Eg8KB3Jvb21faWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIOCgZ0eXBpbmcYAyABKAgSEgoKc2VudF9hdF9tcxgEIAEoAyL8AgoJVXNlckV2ZW50Eg8KB3ZlcnNpb24YASABKA0SJAoEdHlwZRgCIAEoDjIWLmNoYXQudjEuVXNlckV2ZW50VHlwZRISCgpzZW50X2F0X21zGAMgASgDEigKCnJlYWRfc3RhdGUYCiABKAsyEi5jaGF0LnYxLlJlYWRTdGF0ZUgAEjIKD3Nlc3Npb25fcmV2b2tlZBgLIAEoCzIXLmNoYXQudjEuU2Vzc2lvblJldm9rZWRIABI8ChJtZW1iZXJzaGlwX2NoYW5nZWQYDCABKAsyHi5jaGF0LnYxLlJvb21NZW1iZXJzaGlwQ2hhbmdlZEgAEjwKFG5vdGlmaWNhdGlvbl9zdW1tYXJ5GA0gASgLMhwuY2hhdC52MS5Ob3RpZmljYXRpb25TdW1tYXJ5SAASPwoWcHJvamVjdF9hY2Nlc3NfY2hhbmdlZBgOIAEoCzIdLmNoYXQudjEuUHJvamVjdEFjY2Vzc0NoYW5nZWRIAEIJCgdwYXlsb2FkIl8KE05vdGlmaWNhdGlvblN1bW1hcnkSFAoMdW5yZWFkX2NvdW50GAEgASgNEjIKE2xhdGVzdF9ub3RpZmljYXRpb24YAiABKAsyFS5jaGF0LnYxLk5vdGlmaWNhdGlvbiKbAQoUUHJvamVjdEFjY2Vzc0NoYW5nZWQSEgoKcHJvamVjdF9pZBgBIAEoCRIUCgx3b3Jrc3BhY2VfaWQYAiABKAkSKwoGYWNjZXNzGAMgASgOMhsuY2hhdC52MS5Qcm9qZWN0QWNjZXNzVmFsdWUSLAoGcmVhc29uGAQgASgOMhwuY2hhdC52MS5Qcm9qZWN0QWNjZXNzUmVhc29uIjQKDlNlc3Npb25SZXZva2VkEhIKCnNlc3Npb25faWQYASABKAkSDgoGcmVhc29uGAIgASgJIlMKFVJvb21NZW1iZXJzaGlwQ2hhbmdlZBIPCgdyb29tX2lkGAEgASgJEhIKCnJvb21fZXZlbnQYAiABKAkSFQoNcm9vbV9zZXFfaGludBgDIAEoCSJJCg1QcmVzZW5jZUV2ZW50Eg8KB3Jvb21faWQYASABKAkSEAoIdXNlcl9pZHMYAiADKAkSFQoNdXBkYXRlZF9hdF9tcxgDIAEoAyJAChdHZXRSZWFsdGltZVRva2VuUmVxdWVzdBIQCghyb29tX2lkcxgBIAMoCRITCgtwcm9qZWN0X2lkcxgCIAMoCSI2ChRSZWFsdGltZUNoYW5uZWxUb2tlbhIPCgdjaGFubmVsGAEgASgJEg0KBXRva2VuGAIgASgJIocBChhHZXRSZWFsdGltZVRva2VuUmVzcG9uc2USDgoGd3NfdXJsGAEgASgJEg0KBXRva2VuGAIgASgJEjUKDmNoYW5uZWxfdG9rZW5zGAMgAygLMh0uY2hhdC52MS5SZWFsdGltZUNoYW5uZWxUb2tlbhIVCg1leHBpcmVzX2F0X21zGAQgASgDIiMKEFJvb21TdWJzY3JpcHRpb24SDwoHcm9vbV9pZBgBIAEoCSJRChBTdWJzY3JpYmVSZXF1ZXN0EigKBXJvb21zGAEgAygLMhkuY2hhdC52MS5Sb29tU3Vic2NyaXB0aW9uEhMKC3Byb2plY3RfaWRzGAIgAygJImQKC1N0cmVhbVJlYWR5EhEKCXN0cmVhbV9pZBgBIAEoCRIQCghyb29tX2lkcxgCIAMoCRIbChNzZXJ2ZXJfdGltZXN0YW1wX21zGAMgASgDEhMKC3Byb2plY3RfaWRzGAQgAygJIigKCUhlYXJ0YmVhdBIbChNzZXJ2ZXJfdGltZXN0YW1wX21zGAEgASgDIqACChFTdWJzY3JpYmVSZXNwb25zZRIlCgVyZWFkeRgBIAEoCzIULmNoYXQudjEuU3RyZWFtUmVhZHlIABIoCgpyb29tX2V2ZW50GAIgASgLMhIuY2hhdC52MS5Sb29tRXZlbnRIABIsCgx0eXBpbmdfZXZlbnQYAyABKAsyFC5jaGF0LnYxLlR5cGluZ0V2ZW50SAASKAoKdXNlcl9ldmVudBgEIAEoCzISLmNoYXQudjEuVXNlckV2ZW50SAASMAoOcHJlc2VuY2VfZXZlbnQYBSABKAsyFi5jaGF0LnYxLlByZXNlbmNlRXZlbnRIABInCgloZWFydGJlYXQYBiABKAsyEi5jaGF0LnYxLkhlYXJ0YmVhdEgAQgcKBWV2ZW50IjQKEVNlbmRUeXBpbmdSZXF1ZXN0Eg8KB3Jvb21faWQYASABKAkSDgoGdHlwaW5nGAIgASgIIhQKElNlbmRUeXBpbmdSZXNwb25zZSIlChJHZXRQcmVzZW5jZVJlcXVlc3QSDwoHcm9vbV9pZBgBIAEoCSJPChNHZXRQcmVzZW5jZVJlc3BvbnNlEg8KB3Jvb21faWQYASABKAkSEAoIdXNlcl9pZHMYAiADKAkSFQoNdXBkYXRlZF9hdF9tcxgDIAEoAyrDAwoJRXZlbnRUeXBlEhoKFkVWRU5UX1RZUEVfVU5TUEVDSUZJRUQQABIeChpFVkVOVF9UWVBFX01FU1NBR0VfQ1JFQVRFRBABEh4KGkVWRU5UX1RZUEVfTUVTU0FHRV9VUERBVEVEEAISHgoaRVZFTlRfVFlQRV9NRVNTQUdFX0RFTEVURUQQAxIbChdFVkVOVF9UWVBFX1JPT01fVVBEQVRFRBAEEiEKHUVWRU5UX1RZUEVfRk9SVU1fUE9TVF9DUkVBVEVEEAUSIQodRVZFTlRfVFlQRV9GT1JVTV9QT1NUX1VQREFURUQQBhIhCh1FVkVOVF9UWVBFX0ZPUlVNX1BPU1RfREVMRVRFRBAHEiQKIEVWRU5UX1RZUEVfRk9SVU1fQ09NTUVOVF9DUkVBVEVEEAgSJAogRVZFTlRfVFlQRV9GT1JVTV9DT01NRU5UX1VQREFURUQQCRIkCiBFVkVOVF9UWVBFX0ZPUlVNX0NPTU1FTlRfREVMRVRFRBAKEiEKHUVWRU5UX1RZUEVfRk9SVU1fVk9URV9VUERBVEVEEAsSHwobRVZFTlRfVFlQRV9ET0NVTUVOVF9VUERBVEVEEAwqgAIKDVVzZXJFdmVudFR5cGUSHwobVVNFUl9FVkVOVF9UWVBFX1VOU1BFQ0lGSUVEEAASJgoiVVNFUl9FVkVOVF9UWVBFX1JFQURfU1RBVEVfVVBEQVRFRBABEiMKH1VTRVJfRVZFTlRfVFlQRV9TRVNTSU9OX1JFVk9LRUQQAhIrCidVU0VSX0VWRU5UX1RZUEVfUk9PTV9NRU1CRVJTSElQX0NIQU5HRUQQAxIoCiRVU0VSX0VWRU5UX1RZUEVfTk9USUZJQ0FUSU9OX1NVTU1BUlkQBBIqCiZVU0VSX0VWRU5UX1RZUEVfUFJPSkVDVF9BQ0NFU1NfQ0hBTkdFRBAFKn4KElByb2plY3RBY2Nlc3NWYWx1ZRIkCiBQUk9KRUNUX0FDQ0VTU19WQUxVRV9VTlNQRUNJRklFRBAAEiAKHFBST0pFQ1RfQUNDRVNTX1ZBTFVFX0dSQU5URUQQARIgChxQUk9KRUNUX0FDQ0VTU19WQUxVRV9SRVZPS0VEEAIqswEKE1Byb2plY3RBY2Nlc3NSZWFzb24SJQohUFJPSkVDVF9BQ0NFU1NfUkVBU09OX1VOU1BFQ0lGSUVEEAASJAogUFJPSkVDVF9BQ0NFU1NfUkVBU09OX1ZJU0lCSUxJVFkQARIkCiBQUk9KRUNUX0FDQ0VTU19SRUFTT05fTUVNQkVSU0hJUBACEikKJVBST0pFQ1RfQUNDRVNTX1JFQVNPTl9QUk9KRUNUX0RFTEVURUQQAzLBAgoPUmVhbHRpbWVTZXJ2aWNlEkQKCVN1YnNjcmliZRIZLmNoYXQudjEuU3Vic2NyaWJlUmVxdWVzdBoaLmNoYXQudjEuU3Vic2NyaWJlUmVzcG9uc2UwARJXChBHZXRSZWFsdGltZVRva2VuEiAuY2hhdC52MS5HZXRSZWFsdGltZVRva2VuUmVxdWVzdBohLmNoYXQudjEuR2V0UmVhbHRpbWVUb2tlblJlc3BvbnNlEkUKClNlbmRUeXBpbmcSGi5jaGF0LnYxLlNlbmRUeXBpbmdSZXF1ZXN0GhsuY2hhdC52MS5TZW5kVHlwaW5nUmVzcG9uc2USSAoLR2V0UHJlc2VuY2USGy5jaGF0LnYxLkdldFByZXNlbmNlUmVxdWVzdBocLmNoYXQudjEuR2V0UHJlc2VuY2VSZXNwb25zZUIoWiZleGFtcGxlLmNvbS9jaGF0L2dlbi9nby9jaGF0L3YxO2NoYXR2MWIGcHJvdG8z", [file_chat_v1_chat]);
 
 /**
  * @generated from message chat.v1.RoomEvent
@@ -297,6 +297,18 @@ export type UserEvent = Message<"chat.v1.UserEvent"> & {
      */
     value: RoomMembershipChanged;
     case: "membershipChanged";
+  } | {
+    /**
+     * @generated from field: chat.v1.NotificationSummary notification_summary = 13;
+     */
+    value: NotificationSummary;
+    case: "notificationSummary";
+  } | {
+    /**
+     * @generated from field: chat.v1.ProjectAccessChanged project_access_changed = 14;
+     */
+    value: ProjectAccessChanged;
+    case: "projectAccessChanged";
   } | { case: undefined; value?: undefined };
 };
 
@@ -306,6 +318,64 @@ export type UserEvent = Message<"chat.v1.UserEvent"> & {
  */
 export const UserEventSchema: GenMessage<UserEvent> = /*@__PURE__*/
   messageDesc(file_chat_v1_events, 4);
+
+/**
+ * Coalesced unread notification summary for user:<user_id>.
+ *
+ * @generated from message chat.v1.NotificationSummary
+ */
+export type NotificationSummary = Message<"chat.v1.NotificationSummary"> & {
+  /**
+   * @generated from field: uint32 unread_count = 1;
+   */
+  unreadCount: number;
+
+  /**
+   * optional; latest unread notification
+   *
+   * @generated from field: chat.v1.Notification latest_notification = 2;
+   */
+  latestNotification?: Notification | undefined;
+};
+
+/**
+ * Describes the message chat.v1.NotificationSummary.
+ * Use `create(NotificationSummarySchema)` to create a new message.
+ */
+export const NotificationSummarySchema: GenMessage<NotificationSummary> = /*@__PURE__*/
+  messageDesc(file_chat_v1_events, 5);
+
+/**
+ * @generated from message chat.v1.ProjectAccessChanged
+ */
+export type ProjectAccessChanged = Message<"chat.v1.ProjectAccessChanged"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * @generated from field: string workspace_id = 2;
+   */
+  workspaceId: string;
+
+  /**
+   * @generated from field: chat.v1.ProjectAccessValue access = 3;
+   */
+  access: ProjectAccessValue;
+
+  /**
+   * @generated from field: chat.v1.ProjectAccessReason reason = 4;
+   */
+  reason: ProjectAccessReason;
+};
+
+/**
+ * Describes the message chat.v1.ProjectAccessChanged.
+ * Use `create(ProjectAccessChangedSchema)` to create a new message.
+ */
+export const ProjectAccessChangedSchema: GenMessage<ProjectAccessChanged> = /*@__PURE__*/
+  messageDesc(file_chat_v1_events, 6);
 
 /**
  * @generated from message chat.v1.SessionRevoked
@@ -327,7 +397,7 @@ export type SessionRevoked = Message<"chat.v1.SessionRevoked"> & {
  * Use `create(SessionRevokedSchema)` to create a new message.
  */
 export const SessionRevokedSchema: GenMessage<SessionRevoked> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 5);
+  messageDesc(file_chat_v1_events, 7);
 
 /**
  * @generated from message chat.v1.RoomMembershipChanged
@@ -358,7 +428,7 @@ export type RoomMembershipChanged = Message<"chat.v1.RoomMembershipChanged"> & {
  * Use `create(RoomMembershipChangedSchema)` to create a new message.
  */
 export const RoomMembershipChangedSchema: GenMessage<RoomMembershipChanged> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 6);
+  messageDesc(file_chat_v1_events, 8);
 
 /**
  * Coalesced online-user snapshot for a room (derived from Centrifugo ephemeral
@@ -390,7 +460,7 @@ export type PresenceEvent = Message<"chat.v1.PresenceEvent"> & {
  * Use `create(PresenceEventSchema)` to create a new message.
  */
 export const PresenceEventSchema: GenMessage<PresenceEvent> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 7);
+  messageDesc(file_chat_v1_events, 9);
 
 /**
  * @generated from message chat.v1.GetRealtimeTokenRequest
@@ -402,6 +472,13 @@ export type GetRealtimeTokenRequest = Message<"chat.v1.GetRealtimeTokenRequest">
    * @generated from field: repeated string room_ids = 1;
    */
   roomIds: string[];
+
+  /**
+   * 0..50 distinct project ids; every project must be viewable by caller
+   *
+   * @generated from field: repeated string project_ids = 2;
+   */
+  projectIds: string[];
 };
 
 /**
@@ -409,7 +486,7 @@ export type GetRealtimeTokenRequest = Message<"chat.v1.GetRealtimeTokenRequest">
  * Use `create(GetRealtimeTokenRequestSchema)` to create a new message.
  */
 export const GetRealtimeTokenRequestSchema: GenMessage<GetRealtimeTokenRequest> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 8);
+  messageDesc(file_chat_v1_events, 10);
 
 /**
  * @generated from message chat.v1.RealtimeChannelToken
@@ -435,7 +512,7 @@ export type RealtimeChannelToken = Message<"chat.v1.RealtimeChannelToken"> & {
  * Use `create(RealtimeChannelTokenSchema)` to create a new message.
  */
 export const RealtimeChannelTokenSchema: GenMessage<RealtimeChannelToken> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 9);
+  messageDesc(file_chat_v1_events, 11);
 
 /**
  * @generated from message chat.v1.GetRealtimeTokenResponse
@@ -473,7 +550,7 @@ export type GetRealtimeTokenResponse = Message<"chat.v1.GetRealtimeTokenResponse
  * Use `create(GetRealtimeTokenResponseSchema)` to create a new message.
  */
 export const GetRealtimeTokenResponseSchema: GenMessage<GetRealtimeTokenResponse> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 10);
+  messageDesc(file_chat_v1_events, 12);
 
 /**
  * @generated from message chat.v1.RoomSubscription
@@ -490,18 +567,25 @@ export type RoomSubscription = Message<"chat.v1.RoomSubscription"> & {
  * Use `create(RoomSubscriptionSchema)` to create a new message.
  */
 export const RoomSubscriptionSchema: GenMessage<RoomSubscription> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 11);
+  messageDesc(file_chat_v1_events, 13);
 
 /**
  * @generated from message chat.v1.SubscribeRequest
  */
 export type SubscribeRequest = Message<"chat.v1.SubscribeRequest"> & {
   /**
-   * 1..200 distinct; logical channel subscription intent; unauthorized rooms rejected
+   * 0..200 distinct; logical channel subscription intent; unauthorized rooms rejected
    *
    * @generated from field: repeated chat.v1.RoomSubscription rooms = 1;
    */
   rooms: RoomSubscription[];
+
+  /**
+   * 0..50 distinct project ids; unauthorized projects rejected
+   *
+   * @generated from field: repeated string project_ids = 2;
+   */
+  projectIds: string[];
 };
 
 /**
@@ -509,7 +593,7 @@ export type SubscribeRequest = Message<"chat.v1.SubscribeRequest"> & {
  * Use `create(SubscribeRequestSchema)` to create a new message.
  */
 export const SubscribeRequestSchema: GenMessage<SubscribeRequest> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 12);
+  messageDesc(file_chat_v1_events, 14);
 
 /**
  * @generated from message chat.v1.StreamReady
@@ -533,6 +617,13 @@ export type StreamReady = Message<"chat.v1.StreamReady"> & {
    * @generated from field: int64 server_timestamp_ms = 3;
    */
   serverTimestampMs: bigint;
+
+  /**
+   * accepted projects, same order as request
+   *
+   * @generated from field: repeated string project_ids = 4;
+   */
+  projectIds: string[];
 };
 
 /**
@@ -540,7 +631,7 @@ export type StreamReady = Message<"chat.v1.StreamReady"> & {
  * Use `create(StreamReadySchema)` to create a new message.
  */
 export const StreamReadySchema: GenMessage<StreamReady> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 13);
+  messageDesc(file_chat_v1_events, 15);
 
 /**
  * @generated from message chat.v1.Heartbeat
@@ -559,7 +650,7 @@ export type Heartbeat = Message<"chat.v1.Heartbeat"> & {
  * Use `create(HeartbeatSchema)` to create a new message.
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 14);
+  messageDesc(file_chat_v1_events, 16);
 
 /**
  * @generated from message chat.v1.SubscribeResponse
@@ -614,7 +705,7 @@ export type SubscribeResponse = Message<"chat.v1.SubscribeResponse"> & {
  * Use `create(SubscribeResponseSchema)` to create a new message.
  */
 export const SubscribeResponseSchema: GenMessage<SubscribeResponse> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 15);
+  messageDesc(file_chat_v1_events, 17);
 
 /**
  * @generated from message chat.v1.SendTypingRequest
@@ -636,7 +727,7 @@ export type SendTypingRequest = Message<"chat.v1.SendTypingRequest"> & {
  * Use `create(SendTypingRequestSchema)` to create a new message.
  */
 export const SendTypingRequestSchema: GenMessage<SendTypingRequest> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 16);
+  messageDesc(file_chat_v1_events, 18);
 
 /**
  * @generated from message chat.v1.SendTypingResponse
@@ -649,7 +740,7 @@ export type SendTypingResponse = Message<"chat.v1.SendTypingResponse"> & {
  * Use `create(SendTypingResponseSchema)` to create a new message.
  */
 export const SendTypingResponseSchema: GenMessage<SendTypingResponse> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 17);
+  messageDesc(file_chat_v1_events, 19);
 
 /**
  * @generated from message chat.v1.GetPresenceRequest
@@ -666,7 +757,7 @@ export type GetPresenceRequest = Message<"chat.v1.GetPresenceRequest"> & {
  * Use `create(GetPresenceRequestSchema)` to create a new message.
  */
 export const GetPresenceRequestSchema: GenMessage<GetPresenceRequest> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 18);
+  messageDesc(file_chat_v1_events, 20);
 
 /**
  * @generated from message chat.v1.GetPresenceResponse
@@ -695,7 +786,7 @@ export type GetPresenceResponse = Message<"chat.v1.GetPresenceResponse"> & {
  * Use `create(GetPresenceResponseSchema)` to create a new message.
  */
 export const GetPresenceResponseSchema: GenMessage<GetPresenceResponse> = /*@__PURE__*/
-  messageDesc(file_chat_v1_events, 19);
+  messageDesc(file_chat_v1_events, 21);
 
 /**
  * @generated from enum chat.v1.EventType
@@ -796,6 +887,16 @@ export enum UserEventType {
    * @generated from enum value: USER_EVENT_TYPE_ROOM_MEMBERSHIP_CHANGED = 3;
    */
   ROOM_MEMBERSHIP_CHANGED = 3,
+
+  /**
+   * @generated from enum value: USER_EVENT_TYPE_NOTIFICATION_SUMMARY = 4;
+   */
+  NOTIFICATION_SUMMARY = 4,
+
+  /**
+   * @generated from enum value: USER_EVENT_TYPE_PROJECT_ACCESS_CHANGED = 5;
+   */
+  PROJECT_ACCESS_CHANGED = 5,
 }
 
 /**
@@ -803,6 +904,63 @@ export enum UserEventType {
  */
 export const UserEventTypeSchema: GenEnum<UserEventType> = /*@__PURE__*/
   enumDesc(file_chat_v1_events, 1);
+
+/**
+ * @generated from enum chat.v1.ProjectAccessValue
+ */
+export enum ProjectAccessValue {
+  /**
+   * @generated from enum value: PROJECT_ACCESS_VALUE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PROJECT_ACCESS_VALUE_GRANTED = 1;
+   */
+  GRANTED = 1,
+
+  /**
+   * @generated from enum value: PROJECT_ACCESS_VALUE_REVOKED = 2;
+   */
+  REVOKED = 2,
+}
+
+/**
+ * Describes the enum chat.v1.ProjectAccessValue.
+ */
+export const ProjectAccessValueSchema: GenEnum<ProjectAccessValue> = /*@__PURE__*/
+  enumDesc(file_chat_v1_events, 2);
+
+/**
+ * @generated from enum chat.v1.ProjectAccessReason
+ */
+export enum ProjectAccessReason {
+  /**
+   * @generated from enum value: PROJECT_ACCESS_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PROJECT_ACCESS_REASON_VISIBILITY = 1;
+   */
+  VISIBILITY = 1,
+
+  /**
+   * @generated from enum value: PROJECT_ACCESS_REASON_MEMBERSHIP = 2;
+   */
+  MEMBERSHIP = 2,
+
+  /**
+   * @generated from enum value: PROJECT_ACCESS_REASON_PROJECT_DELETED = 3;
+   */
+  PROJECT_DELETED = 3,
+}
+
+/**
+ * Describes the enum chat.v1.ProjectAccessReason.
+ */
+export const ProjectAccessReasonSchema: GenEnum<ProjectAccessReason> = /*@__PURE__*/
+  enumDesc(file_chat_v1_events, 3);
 
 /**
  * ---------- RealtimeService ----------

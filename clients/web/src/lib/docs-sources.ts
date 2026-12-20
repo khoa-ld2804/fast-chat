@@ -115,6 +115,18 @@ export const DOC_SOURCES: readonly DocSourceDefinition[] = [
     group: "specs",
     navTitle: "12 Auth & security",
   },
+  {
+    slug: "13-project-management",
+    source: "docs/13-project-management.md",
+    group: "specs",
+    navTitle: "13 Project management",
+  },
+  {
+    slug: "14-capabilities-matrix",
+    source: "docs/14-capabilities-matrix.md",
+    group: "specs",
+    navTitle: "14 Capabilities matrix",
+  },
 
   // Implementing docs
   {

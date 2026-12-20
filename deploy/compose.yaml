@@ -81,6 +81,7 @@ services:
       DATABASE_URL: postgres://chat:chat@postgres:5432/chat?sslmode=disable
       AUTO_MIGRATE: "true"
       AUTO_SEED: "true"
+      PM_ENABLED: "true"
       CENTRIFUGO_API_URL: http://centrifugo:8000/api
       CENTRIFUGO_API_KEY: fastchat-dev-centrifugo-key
       CENTRIFUGO_WS_URL: ws://100.117.199.126:58000/connection/websocket

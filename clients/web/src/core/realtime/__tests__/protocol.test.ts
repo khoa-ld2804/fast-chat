@@ -261,6 +261,28 @@ const sampleEvents: RealtimeEvent[] = [
     memberId: "u2",
     atMs: 18,
   },
+  {
+    kind: "project.event",
+    projectId: "prj_1",
+    seq: 19,
+    atMs: 19,
+    event: { projectId: "prj_1", seq: 19, type: "task_updated" },
+  },
+  {
+    kind: "notification.summary",
+    userId: "u1",
+    atMs: 20,
+    unreadCount: 2,
+  },
+  {
+    kind: "project.access",
+    userId: "u1",
+    atMs: 21,
+    projectId: "prj_1",
+    workspaceId: "chat",
+    access: "revoked",
+    reason: "membership",
+  },
 ];
 
 test("channel naming, parsing, validation and limits", () => {
@@ -286,9 +308,9 @@ test("channel naming, parsing, validation and limits", () => {
   assert.throws(() => normalizeRoomIds([...maxRooms, "overflow"]), RangeError);
 });
 
-test("all 18 event kinds validate, derive channels/seq/revision, and build envelopes", () => {
-  assert.equal(REALTIME_EVENT_KINDS.length, 18);
-  assert.equal(sampleEvents.length, 18);
+test("all 21 event kinds validate, derive channels/seq/revision, and build envelopes", () => {
+  assert.equal(REALTIME_EVENT_KINDS.length, 21);
+  assert.equal(sampleEvents.length, 21);
   const durableRoomSeqKinds = new Set([
     "message.created",
     "message.edited",
@@ -308,6 +330,8 @@ test("all 18 event kinds validate, derive channels/seq/revision, and build envel
     "read_state.updated",
     "session.revoked",
     "membership.changed",
+    "notification.summary",
+    "project.access",
   ]);
 
   for (const event of sampleEvents) {
@@ -319,12 +343,18 @@ test("all 18 event kinds validate, derive channels/seq/revision, and build envel
     if (userScopedKinds.has(event.kind)) {
       assert.equal(publication.channel, "user:u1");
       assert.equal(publication.seq, undefined);
+    } else if (event.kind === "project.event") {
+      assert.equal(publication.channel, "project:prj_1");
+      assert.equal(typeof publication.seq, "number", event.kind);
+      assert.equal(eventSeq(event), publication.seq);
     } else {
       assert.ok(publication.channel.startsWith("room:"));
     }
     if (durableRoomSeqKinds.has(event.kind)) {
       assert.equal(typeof publication.seq, "number", event.kind);
       assert.equal(eventSeq(event), publication.seq);
+    } else if (event.kind === "project.event") {
+      assert.equal(typeof publication.seq, "number", event.kind);
     } else {
       assert.equal(publication.seq, undefined, event.kind);
       assert.equal(eventSeq(event), undefined, event.kind);

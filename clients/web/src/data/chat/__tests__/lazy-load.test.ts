@@ -309,6 +309,19 @@ test("hydrateWorkspaceRooms: picks usable general/design by metadata and preserv
   const histories = spy.inputs("messages.getHistory") as Array<{ roomId: string }>;
   assert.deepEqual(histories.map((item) => item.roomId), ["design", "engineering"]);
   store.dispose();
+
+  // Forum/document rooms use their own loaders; never call GetHistory on them.
+  const forumSpy = createSpyApi({
+    roomsByWorkspace: { chat: [{ ...room("load-forum-01", "load-forum-01", 9), kind: "forum" }] },
+  });
+  const forumStore = createTestStore();
+  const forum = await hydrateWorkspaceRooms(forumStore, forumSpy.api as never, {
+    workspaceId: "chat",
+    resetSession: true,
+  });
+  assert.equal(forum?.activeRoomId, "load-forum-01");
+  assert.equal(forumSpy.count("messages.getHistory"), 0);
+  forumStore.dispose();
 });
 
 test("hydrateChatFromRemote initial load fetches one room history", async () => {

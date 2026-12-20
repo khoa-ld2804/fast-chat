@@ -866,3 +866,67 @@ html[data-timestamps="off"] .msg-group-time {
   contain-intrinsic-size: auto 64px;
 }
 
+/* ------------------------------------------------------------------ */
+/* Project management (PM v1) — token-only view utilities              */
+/* ------------------------------------------------------------------ */
+
+.pm-label-neutral {
+  background-color: var(--surface-2);
+  color: var(--text-secondary);
+}
+.pm-label-accent {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+}
+.pm-label-success {
+  background-color: var(--success-soft);
+  color: var(--text-primary);
+}
+.pm-label-warning {
+  background-color: var(--warning-soft);
+  color: var(--text-primary);
+}
+.pm-label-danger {
+  background-color: var(--danger-soft);
+  color: var(--text-primary);
+}
+
+@keyframes pm-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.pm-skeleton {
+  animation: pm-skeleton-pulse 1.2s ease-in-out infinite;
+  background-color: var(--surface-2);
+}
+
+.pm-column {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
+.pm-drag-overlay {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0.97;
+  will-change: transform;
+}
+
+.pm-sheet {
+  animation: ui-drawer-in 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-skeleton,
+  .pm-sheet {
+    animation: none;
+  }
+}
+

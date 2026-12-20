@@ -60,12 +60,13 @@ Single deployable exposing:
 7. **Hot room cache** — recent messages ring per active room, last_seq, recent client_message_id → message_id map; optional Kvrocks warm cache.
 8. **Message log** — WAL segments + snapshots per shard; group commit fsync; cold segments offloaded to object storage (adapter). Message truth (Postgres holds only projections/search index).
 9. **Search projection** — derived Postgres `search_messages` with ParadeDB `pg_search` BM25 + Lindera/IPADIC Japanese index (`docs/03`, `docs/07`); single-node v1 syncs via `messages` trigger, async WAL-tail indexer is the scale-out path; queried by `SearchService` (Bun + `pgdialect` over the shared pgx pool).
-10. **Adapters** — interfaces listed in §6.
+10. **Project management module (IMPLEMENTED v1, PM0–PM1 scope as built; docs/13)** — additive `ProjectService` + `SearchService.SearchTasks`: projects/sections/tasks/labels/comments/checklist/links/attachments/notifications stored in Postgres (metadata truth, no WAL/`room_seq`); shared workspace+project visibility/permission resolver; per-project `activity_seq` + `project_activity` outbox; notification creation in the mutation transaction; `ProjectEvent`/`UserEvent` publisher to `project:<project_id>` / `user:<user_id>`; trigger-synced `search_tasks` BM25 projection and 30-day purge sweeper.
+11. **Adapters** — interfaces listed in §6.
 
 Zig extreme implements the same core contract. See risk R1 for protocol stack strategy.
 
 ### 3.3 Metadata + search store (Postgres + ParadeDB)
-Postgres 18 with ParadeDB extensions (`pg_search`, `pgvector`) as the single database image. Truth for users, credentials, sessions, identities, rooms, memberships, read states, documents, forum projections, attachments, push tokens, auth audit. `pg_search` BM25 index over the derived `search_messages` projection (Lindera/IPADIC Japanese tokenization; trigger-synced in single-node v1) for `SearchService`. No SQLite dev adapter: tests and dev use the same Postgres/ParadeDB image (docs/09).
+Postgres 18 with ParadeDB extensions (`pg_search`, `pgvector`) as the single database image. Truth for users, credentials, sessions, identities, rooms, memberships, read states, documents, forum projections, attachments, push tokens, auth audit, and (implemented v1; docs/13) PM projects/sections/tasks/comments/links/notifications/activity/audit. `pg_search` BM25 indexes over the derived `search_messages` projection and (docs/13 §5.3) `search_tasks` projection (Lindera/IPADIC Japanese tokenization; trigger-synced in single-node v1) for `SearchService.SearchMessages`/`SearchTasks`. No SQLite dev adapter: tests and dev use the same Postgres/ParadeDB image (docs/09).
 
 ### 3.4 Kvrocks (cache/ephemeral)
 Redis-protocol KV store for: session/token cache, rate limits, hot room state, short-lived ceremonies (WebAuthn, OIDC state/nonce, TOTP enrollment, MFA challenge, one-time auth codes). Ephemeral presence is owned by Centrifugo (memory engine), not Kvrocks. TTL-bound keys, `maxmemory` + volatile-lru; AOF everysec + snapshots for warm restart. Never truth: Postgres/WAL remain authoritative; loss degrades gracefully (docs/12 §2.3).
@@ -117,6 +118,14 @@ See `docs/04-clients-and-design.md`. Two first-party clients: Qwik web (`clients
 ### 4.6 Realtime recovery on mobile/background
 - OS suspends app → Centrifugo connection drops. On `foreground`/resume: reconnect Centrifugo (same credential flow/token) and resubscribe rooms, then run catch-up `GetHistory(after_seq=last_seq)` for each cached active room (FORUM: refresh pages; DOCUMENT: `GetDocument`). Push notification wakes app for offline messages (later milestone; Centrifugo presence informs push suppression).
 
+### 4.7 Project/task write + sync (docs/13 §5–7; implemented v1, PM0–PM1 scope as built)
+
+1. Client sends `ProjectService` mutation (`CreateTask`/`MoveTask`/`UpdateTask`/comment/…) with `base_version` + `client_request_id` over the same ConnectRPC channel; UI applies optimistically.
+2. Auth interceptor (opaque session) → workspace membership + project visibility/role check; validation/limits (docs/10 §3.13); idempotency replay check (`pm_idempotency`).
+3. Single Postgres transaction: per-project advisory lock, optimistic version check, entity write, trigger-synced `search_tasks` row, `activity_seq` increment + `project_activity` row, notification rows, optional `pm_audit`; commit (`synchronous_commit=on`) → ack. No room WAL append / `room_seq` consumed.
+4. After commit (async, never blocks ack): publish `ProjectEvent` bytes to `project:<project_id>` and coalesced `UserEvent{NotificationSummary}` to affected users; updates on `user:<user_id>` for access changes.
+5. Subscribers apply events in `activity_seq` order; gap or reconnect/foreground → `SyncProject(after_seq=last_seq)` (full snapshot + refetch when history compacted). Task links (`task_refs`) are resolved live per caller permission.
+
 ## 5. Deployment (v1 single node) — Podman Compose topology
 
 Normative local/dev stack is Podman Compose (`deploy/compose.yaml`); prod is the same images with external secrets/TLS. All containers share one network; only `proxy`, RustFS (dev presigned URLs), Mailpit (dev), and loopback-bound services are published to the host.
@@ -144,13 +153,13 @@ Normative local/dev stack is Podman Compose (`deploy/compose.yaml`); prod is the
 |---|---|---|
 | `OIDCProvider` | discovery, PKCE authorize URL, code exchange, ID token verification | `coreos/go-oidc/v3` + `x/oauth2`; fake OIDC IdP in tests |
 | `WebAuthn` | passkey registration/assertion ceremonies | `go-webauthn/webauthn` |
-| `MetadataStore` | users, credentials, sessions, identities, rooms, memberships, reads, attachments, push subs, audit, search index | Postgres + ParadeDB |
+| `MetadataStore` | users, credentials, sessions, identities, rooms, memberships, reads, attachments, push subs, audit, search index; PM projects/tasks/comments/notifications/activity + `search_tasks` (docs/13) | Postgres + ParadeDB |
 | `MessageLog` | append/read/replay per shard, segments, snapshots, cold offload | local WAL + object-store snapshot/segments |
 | `SessionStore` | token hash → session record; revocation tombstones; TTL | Kvrocks cache + MetadataStore write-through |
 | `StateCache` | rate limits, ceremonies, hot room state | Kvrocks |
 | `BlobStore` | presign PUT/GET, HEAD, multipart | S3-compatible (RustFS dev) |
 | `Mailer` | verification/reset/security emails | SMTP (Mailpit dev) |
-| `Realtime` | publish event bytes, connection/subscription authz, presence/disconnect helpers | Centrifugo server API (gRPC) + client protocol; memory engine v1, Redis-protocol engine for multi-node later |
+| `Realtime` | publish event bytes (`room:<id>`, `project:<id>`, `user:<id>` per docs/13), connection/subscription authz, presence/disconnect helpers | Centrifugo server API (gRPC) + client protocol; memory engine v1, Redis-protocol engine for multi-node later |
 | `PushProvider` | deliver offline notification | APNs/FCM later |
 | `EventHook` | notify external adapters/webhooks on committed events | out-of-scope v1; async best-effort later |
 

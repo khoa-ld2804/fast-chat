@@ -2,7 +2,8 @@
 
 Status: design (pre-implementation). Normative for auth, sessions, MFA, SSO, passkeys, and
 security/privacy behavior. API surface: `proto/chat/v1/chat.proto` (`AuthService`,
-`SessionService`); transport/limits: docs/02, docs/10; tests: docs/09; infra: docs/01, docs/03, docs/07.
+`SessionService`); transport/limits: docs/02, docs/10; tests: docs/09; infra: docs/01, docs/03, docs/07;
+project-management permissions/audit (implemented v1, PM0–PM1 scope as built): docs/13 §4, §8, §11.
 
 Locked decisions: **no JWT**, **opaque hashed session tokens** (`ct1_...`), ConnectRPC + protobuf
 over HTTP/2 for RPCs, **Centrifugo** binary Protobuf protocol with raw proto-encoded `events.proto`
@@ -36,6 +37,8 @@ without TLS; curious operator/log reader; abusive authenticated user.
 | Logs / PII leakage | Redacted structured logs (`authorization`, cookies, tokens, emails, codes, IdP payloads never logged); audit table minimal; IP stored only on session row + truncated in audit, retention-bound |
 | DDoS / abuse | Edge IP limits, per-session/core buckets in Kvrocks, body/channel caps, Centrifugo configured connection/queue/history limits, Argon2 concurrency semaphore (max `GOMAXPROCS` hashes; excess → `resource_exhausted/overloaded`) |
 | OAuth/OIDC secret leak | Client secrets only in core env/config; never shipped to clients; state/OIDC payloads in Kvrocks with short TTL |
+| PM private-project/cross-workspace data leak (implemented v1, docs/13) | Single server-side visibility+role resolver used by every PM read/write/search/sync/link resolve/channel auth; private projects return `not_found` to non-members (never `permission_denied`); task links store ids only and resolve live; `UserEvent{ProjectAccessChanged}` + channel revalidation revoke access ≤60 s; RBAC leak matrix tests |
+| PM malicious content/abuse (implemented v1, docs/13) | Task/comment Markdown sanitized via docs/04 §1.7 pipeline; external task links `https` only, core never fetches (no SSRF/unfurl), `rel=noopener noreferrer`; task/comment text never logged; PM rate limits + member/project/attachment/link caps (docs/10 §3.7, §3.13); in-app notification dedupe/actor exclusion prevents notification spam |
 
 Out of scope v1: SMS/email OTP MFA, enterprise SAML/SCIM, domain-based SSO enforcement, WebAuthn
 attestation policy, admin break-glass, E2E encryption, account email change (see open questions).
@@ -376,7 +379,9 @@ needed for API (bearer). Security headers on auth pages: HSTS, `Referrer-Policy:
   public keys, encrypted TOTP secret, hashed tokens. No plaintext passwords/tokens/secrets. TOTP
   secret encrypted; recovery codes hashed. PII retention: sessions pruned after expiry; audit rows
   90 days; verification/reset tokens 24 h/30 min; unused tokens purged; account deletion (post-v1
-  RPC) removes credentials/identities/sessions/tokens and anonymizes messages per docs/03 §6.
+  RPC) removes credentials/identities/sessions/tokens and anonymizes messages per docs/03 §6; PM rows
+  anonymize author/actor/assignee references, unassign tasks, and delete personal notifications/watchers
+  (docs/13 §8.4).
 - Audit (`auth_audit` table, minimal): register, email_verified, login_success/failure (no
   email/password), mfa_challenge, mfa_success/failure, step_up, passkey_added/removed,
   totp_enabled/disabled, recovery_codes_regenerated/used, oidc_linked/unlinked, password_changed/
@@ -389,6 +394,12 @@ needed for API (bearer). Security headers on auth pages: HSTS, `Referrer-Policy:
   send failures logged (no token), resend rate-limited; no HTML tracking pixels.
 - Secrets: `MFA_ENC_KEY` (32 bytes hex/base64), OIDC client secrets, KVROCKS_PASSWORD, S3 creds,
   `MAIL_*` from env/secret manager; dev defaults only in local compose with explicit `DEV` marker.
+- PM audit (`pm_audit`, implemented v1; docs/13 §4, §8.3; retention sweep job deferred): workspace-scoped, 90-day
+  retention, readable by workspace owner/admin only. Events: `project_created`, `project_deleted`,
+  `project_visibility_changed`, `project_archived`/`unarchived`, `member_added`/`member_role_changed`/
+  `member_removed`, `task_deleted`, `comment_deleted_by_moderator`; fields: id, workspace_id,
+  project_id, actor_id, event, target_type/id, ip_prefix, created_at; never task text/comment bodies;
+  workspace admin actions on private projects are implicit-LEAD and always audited.
 
 ## 10. Auth UX states (theme-ready, accessible)
 
@@ -417,3 +428,30 @@ Notebook expansion; keyboard/focus/ARIA; reduced motion:
 - Sessions: active session list (device, method, last used, current badge), revoke, logout all.
 - Offline/slow/error: retry affordances, never fake success; errors use calm copy from reason
   mapping (docs/10 §4). Toasts are non-blocking; destructive actions confirm.
+
+## 11. Project management permissions and audit (implemented v1, PM0–PM1 scope as built; docs/13 §4, §8)
+
+PM reuses the existing authn/session model unchanged: every `ProjectService`, `SearchTasks`, and
+`project:<project_id>` channel operation requires a valid opaque session and workspace membership.
+Authorization is RBAC on two axes — workspace role (`owner`/`admin`/`member`) and project role
+(`LEAD`/`EDITOR`/`VIEWER`) + project visibility (`WORKSPACE`/`PRIVATE`):
+
+- `PRIVATE` projects are visible only to explicit project members and workspace owner/admin; all
+  other callers get `not_found/project_not_found` on every path (Get/List/Search/Sync/link resolve/
+  channel auth/notifications), never `permission_denied`, so existence is not leaked.
+- `WORKSPACE` projects are readable by any workspace member (implicit read-only viewer); self-join as
+  `EDITOR` is allowed (`JoinProject`); implicit viewers can watch tasks and receive notifications
+  without gaining mutation rights.
+- Workspace owner/admin act as implicit `LEAD` on all projects in their workspace (audited); the last
+  `LEAD` of a project cannot be removed/demoted except by workspace admin (`failed_precondition/
+  last_lead_required`).
+- Task links and `Message.task_refs` never grant access: links store ids only and are resolved live
+  against the caller's permissions (inaccessible → `{accessible:false}` / "Task unavailable", no
+  title/snippet); external URLs are display-only, `https`-only, never fetched by core.
+- Mentions (`@handle`) in task descriptions/comments notify only users who can view the project;
+  unknown/inaccessible handles remain literal text (no enumeration).
+- Attachments bound to tasks reuse the existing presigned upload pipeline (`purpose=5
+  TASK_ATTACHMENT`), uploader ownership + READY checks, 15-minute presigned GETs, 25 MiB cap, and
+  the task/project permission scope; unbinding returns the attachment to the unused-attachment sweep.
+- PM mutations/reads emit structured logs with ids + request id only (no task/comment text); audit
+  events are in `pm_audit` (§9) with no content. Full role matrix and edge cases: docs/13 §4, §8.3–8.4.

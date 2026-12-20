@@ -42,6 +42,13 @@
         "history_size": 20,
         "history_ttl": "5m",
         "allow_subscribe_for_client": false
+      },
+      {
+        "name": "project",
+        "presence": false,
+        "history_size": 100,
+        "history_ttl": "5m",
+        "allow_subscribe_for_client": false
       }
     ]
   },

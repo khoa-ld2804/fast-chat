@@ -46,6 +46,12 @@ import {
 import type {
   ApiTransport,
 } from "../../core/api/client.ts";
+import {
+  MockProjectsBackend,
+  createSeedProjectsState,
+  type MockProjectsHost,
+  type MockProjectsState,
+} from "../projects/mock-backend.ts";
 import type {
   AppearancePreferences,
   Attachment,
@@ -129,6 +135,7 @@ import type {
   GetWorkspaceAccessRequest,
   UpdateWorkspaceAccessRequest,
   WorkspaceAccessResponse,
+  RealtimeSubscriptionHooks,
 } from "../../core/api/types.ts";
 
 export interface ApiStorage {
@@ -223,6 +230,7 @@ interface MockState {
   passwordResets: Record<string, { userId: string; expiresAtMs: number }>;
   uploads: Record<string, StoredUpload>;
   roomRequests: Record<string, string>;
+  projects: MockProjectsState;
 }
 
 const encoder = new TextEncoder();
@@ -622,6 +630,14 @@ function createSeedState(nowMs: number): MockState {
     passwordResets: {},
     uploads: {},
     roomRequests: {},
+    projects: createSeedProjectsState(
+      {
+        nowMs: () => nowMs,
+        currentUserId: () => meId,
+        getUser: (userId) => users[userId],
+      },
+      { workspaceId: workspaceDirectory.activeWorkspaceId },
+    ),
   };
 }
 
@@ -674,8 +690,10 @@ export class MockChatBackend implements ChatApi {
   private readonly storageKey: string;
   private readonly nowFn: () => number;
   private latencyMs: number;
+  private readonly projectsBackend: MockProjectsBackend;
   private readonly listeners = new Set<{
     rooms: Set<string>;
+    projects: Set<string>;
     userId: string;
     onEvent: (event: RealtimeEvent) => void;
     active: boolean;
@@ -691,6 +709,7 @@ export class MockChatBackend implements ChatApi {
   readonly realtime: ChatApi["realtime"];
   readonly search: ChatApi["search"];
   readonly workspaces: ChatApi["workspaces"];
+  readonly projects: ChatApi["projects"];
 
   constructor(options: MockBackendOptions = {}) {
     this.nowFn = options.now ?? defaultNow;
@@ -698,6 +717,70 @@ export class MockChatBackend implements ChatApi {
     this.storage = safeStorage(options);
     this.storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
     this.state = this.loadOrSeed();
+    if (!this.state.projects) {
+      const userId = Object.keys(this.state.users)[0] ?? "alex";
+      this.state.projects = createSeedProjectsState(
+        {
+          nowMs: () => this.nowFn(),
+          currentUserId: () => userId,
+          getUser: (id) => this.state.users[id],
+        },
+        { workspaceId: this.state.activeWorkspaceId },
+      );
+    }
+    this.projectsBackend = new MockProjectsBackend(this.createProjectsHost(), this.state.projects);
+    const projectCall = <T>(fn: () => T): Promise<T> =>
+      this.arrive().then(() => fn());
+    this.projects = {
+      createProject: (req) => projectCall(() => this.projectsBackend.createProject(req)),
+      getProject: (req) => projectCall(() => this.projectsBackend.getProject(req)),
+      listProjects: (req) => projectCall(() => this.projectsBackend.listProjects(req)),
+      updateProject: (req) => projectCall(() => this.projectsBackend.updateProject(req)),
+      archiveProject: (req) => projectCall(() => this.projectsBackend.archiveProject(req)),
+      unarchiveProject: (req) => projectCall(() => this.projectsBackend.unarchiveProject(req)),
+      deleteProject: (req) => projectCall(() => this.projectsBackend.deleteProject(req)),
+      joinProject: (req) => projectCall(() => this.projectsBackend.joinProject(req)),
+      listProjectMembers: (req) => projectCall(() => this.projectsBackend.listProjectMembers(req)),
+      setProjectMember: (req) => projectCall(() => this.projectsBackend.setProjectMember(req)),
+      removeProjectMember: (req) => projectCall(() => this.projectsBackend.removeProjectMember(req)),
+      createSection: (req) => projectCall(() => this.projectsBackend.createSection(req)),
+      updateSection: (req) => projectCall(() => this.projectsBackend.updateSection(req)),
+      moveSection: (req) => projectCall(() => this.projectsBackend.moveSection(req)),
+      deleteSection: (req) => projectCall(() => this.projectsBackend.deleteSection(req)),
+      createLabel: (req) => projectCall(() => this.projectsBackend.createLabel(req)),
+      updateLabel: (req) => projectCall(() => this.projectsBackend.updateLabel(req)),
+      deleteLabel: (req) => projectCall(() => this.projectsBackend.deleteLabel(req)),
+      createTask: (req) => projectCall(() => this.projectsBackend.createTask(req)),
+      getTask: (req) => projectCall(() => this.projectsBackend.getTask(req)),
+      listTasks: (req) => projectCall(() => this.projectsBackend.listTasks(req)),
+      listMyTasks: (req) => projectCall(() => this.projectsBackend.listMyTasks(req)),
+      updateTask: (req) => projectCall(() => this.projectsBackend.updateTask(req)),
+      moveTask: (req) => projectCall(() => this.projectsBackend.moveTask(req)),
+      deleteTask: (req) => projectCall(() => this.projectsBackend.deleteTask(req)),
+      toggleTaskWatch: (req) => projectCall(() => this.projectsBackend.toggleTaskWatch(req)),
+      addChecklistItem: (req) => projectCall(() => this.projectsBackend.addChecklistItem(req)),
+      updateChecklistItem: (req) =>
+        projectCall(() => this.projectsBackend.updateChecklistItem(req)),
+      deleteChecklistItem: (req) =>
+        projectCall(() => this.projectsBackend.deleteChecklistItem(req)),
+      listTaskComments: (req) => projectCall(() => this.projectsBackend.listTaskComments(req)),
+      createTaskComment: (req) => projectCall(() => this.projectsBackend.createTaskComment(req)),
+      updateTaskComment: (req) => projectCall(() => this.projectsBackend.updateTaskComment(req)),
+      deleteTaskComment: (req) => projectCall(() => this.projectsBackend.deleteTaskComment(req)),
+      bindTaskAttachment: (req) =>
+        projectCall(() => this.projectsBackend.bindTaskAttachment(req)),
+      unbindTaskAttachment: (req) =>
+        projectCall(() => this.projectsBackend.unbindTaskAttachment(req)),
+      addTaskLink: (req) => projectCall(() => this.projectsBackend.addTaskLink(req)),
+      removeTaskLink: (req) => projectCall(() => this.projectsBackend.removeTaskLink(req)),
+      createTaskFromMessage: (req) =>
+        projectCall(() => this.projectsBackend.createTaskFromMessage(req)),
+      resolveTaskRefs: (req) => projectCall(() => this.projectsBackend.resolveTaskRefs(req)),
+      syncProject: (req) => projectCall(() => this.projectsBackend.syncProject(req)),
+      listNotifications: (req) => projectCall(() => this.projectsBackend.listNotifications(req)),
+      markNotificationsRead: (req) =>
+        projectCall(() => this.projectsBackend.markNotificationsRead(req)),
+    };
 
     this.auth = {
       registerEmail: (req) => this.registerEmail(req),
@@ -773,7 +856,8 @@ export class MockChatBackend implements ChatApi {
       completeUpload: (req) => this.completeUpload(req),
     };
     this.realtime = {
-      subscribe: (rooms, onEvent) => this.subscribe(rooms, onEvent),
+      subscribe: (rooms, onEvent, projectIds, hooks) =>
+        this.subscribe(rooms, onEvent, projectIds, hooks),
       sendTyping: (req) => this.sendTyping(req),
       getPresence: (req) => this.getPresence(req),
     };
@@ -792,6 +876,7 @@ export class MockChatBackend implements ChatApi {
     };
     this.search = {
       searchMessages: (req) => this.searchMessages(req),
+      searchTasks: (req) => this.searchTasks(req),
     };
   }
 
@@ -1323,6 +1408,122 @@ export class MockChatBackend implements ChatApi {
       if (!listener.active || listener.userId !== userId) continue;
       listener.onEvent({ kind: "user", event: clone(full) });
     }
+  }
+
+  private publishProject(event: {
+    projectId: string;
+    seq: number;
+    [key: string]: unknown;
+  }): void {
+    for (const listener of [...this.listeners]) {
+      if (!listener.active || !listener.projects.has(event.projectId)) continue;
+      listener.onEvent({ kind: "project", event: clone(event) as never });
+    }
+  }
+
+  private createProjectsHost(): MockProjectsHost {
+    const roomAccessible = (roomId: string, userId: string): boolean =>
+      this.state.members.some((m) => m.roomId === roomId && m.userId === userId);
+    return {
+      nowMs: () => this.nowMs(),
+      nextId: (prefix) => this.nextId(prefix),
+      currentUserId: () => this.requireUserId(),
+      getUser: (userId) => {
+        const u = this.state.users[userId];
+        return u
+          ? { id: u.id, handle: u.handle, displayName: u.displayName, ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}) }
+          : undefined;
+      },
+      userByHandle: (handle) => {
+        const u = Object.values(this.state.users).find(
+          (candidate) => candidate.handle.toLowerCase() === handle.toLowerCase(),
+        );
+        return u
+          ? { id: u.id, handle: u.handle, displayName: u.displayName, ...(u.avatarUrl ? { avatarUrl: u.avatarUrl } : {}) }
+          : undefined;
+      },
+      workspaceExists: (workspaceId) =>
+        this.state.workspaces.some((w) => w.id === workspaceId),
+      isWorkspaceMember: (workspaceId, userId) => {
+        const workspace = this.state.workspaces.find((w) => w.id === workspaceId);
+        return !!workspace && !!this.state.users[userId];
+      },
+      isWorkspaceAdmin: (workspaceId, userId) => {
+        const workspace = this.state.workspaces.find((w) => w.id === workspaceId);
+        if (!workspace) return false;
+        if (workspace.ownerId === userId) return true;
+        const access = this.state.workspaceAccess[workspaceId] as
+          | { members?: Array<{ id?: string; userId?: string; role?: string }> }
+          | undefined;
+        const member = access?.members?.find((m) => (m.id ?? m.userId) === userId);
+        return member?.role === "owner" || member?.role === "admin";
+      },
+      getAttachment: (attachmentId) => {
+        const stored = this.state.uploads[attachmentId];
+        if (!stored) return undefined;
+        const att = stored.attachment;
+        return {
+          id: att.id,
+          filename: att.filename,
+          contentType: att.contentType,
+          size: att.size,
+          downloadUrl: att.downloadUrl,
+          ownerId: stored.userId,
+          status: att.status,
+        };
+      },
+      resolveLinkTarget: (kind, refId, userId) => {
+        if (kind === "external_url") {
+          try {
+            const parsed = new URL(refId);
+            return { accessible: true, title: `${parsed.hostname}${parsed.pathname}` };
+          } catch {
+            return { accessible: false };
+          }
+        }
+        if (kind === "message") {
+          for (const room of this.state.rooms) {
+            if (!roomAccessible(room.id, userId)) continue;
+            const msg = (this.state.messages[room.id] ?? []).find((m) => m.id === refId);
+            if (!msg || msg.deletedAt) continue;
+            return {
+              accessible: true,
+              title: `#${room.name}`,
+              snippet: msg.text.slice(0, 140),
+            };
+          }
+          return { accessible: false };
+        }
+        if (kind === "room" || kind === "document_room") {
+          const room = this.state.rooms.find((r) => r.id === refId);
+          if (!room || !roomAccessible(room.id, userId)) return { accessible: false };
+          return { accessible: true, title: room.name };
+        }
+        if (kind === "forum_post") {
+          const post = this.state.forumPosts[refId];
+          if (!post || post.deletedAt || !roomAccessible(post.roomId, userId)) {
+            return { accessible: false };
+          }
+          return { accessible: true, title: post.title };
+        }
+        return { accessible: false };
+      },
+      resolveMessageSource: (messageId, userId) => {
+        for (const room of this.state.rooms) {
+          if (!roomAccessible(room.id, userId)) continue;
+          const msg = (this.state.messages[room.id] ?? []).find((m) => m.id === messageId);
+          if (!msg || msg.deletedAt) continue;
+          const filename = msg.attachments?.[0]?.filename;
+          return { text: msg.text ?? "", ...(filename ? { filename } : {}) };
+        }
+        return null;
+      },
+      publishProject: (event) =>
+        this.publishProject(event as unknown as { projectId: string; seq: number; [key: string]: unknown }),
+      publishUser: (userId, event) =>
+        this.publishUser(userId, event as unknown as Omit<UserEvent, "version" | "sentAtMs">),
+      persist: () => this.persist(),
+    };
   }
 
   private publishTyping(roomId: string, userId: string, typing: boolean): void {
@@ -2937,16 +3138,49 @@ export class MockChatBackend implements ChatApi {
     return clone(upload.attachment);
   }
 
+  async searchTasks(req: import("../../core/api/types.ts").SearchTasksRequest) {
+    await this.arrive();
+    this.requireUserId();
+    return this.projectsBackend.searchTasks(req);
+  }
+
   /* ---------------- RealtimeService ---------------- */
 
-  subscribe(rooms: string[], onEvent: (event: RealtimeEvent) => void): () => void {
+  subscribe(
+    rooms: string[],
+    onEvent: (event: RealtimeEvent) => void,
+    projectIds: string[] = [],
+    hooks?: RealtimeSubscriptionHooks,
+  ): () => void {
     const userId = this.sessionUserId();
-    if (!Array.isArray(rooms) || rooms.length === 0 || rooms.length > 200) {
-      throw apiErrors.invalidArgument("Subscribe to between 1 and 200 rooms", "rooms");
+    const roomList = Array.isArray(rooms) ? rooms : [];
+    const projectList = Array.isArray(projectIds) ? projectIds : [];
+    if (roomList.length > 200) {
+      throw apiErrors.invalidArgument("Subscribe to between 0 and 200 rooms", "rooms");
     }
-    const distinct = [...new Set(rooms)];
+    if (roomList.length === 0 && projectList.length === 0) {
+      throw apiErrors.invalidArgument("Subscribe to at least one room or project", "rooms");
+    }
+    if (projectList.length > 50) {
+      throw apiErrors.invalidArgument("Subscribe to at most 50 projects", "projectIds");
+    }
+    const distinct = [...new Set(roomList)];
     for (const roomId of distinct) this.roomForMember(roomId, userId);
-    const listener = { rooms: new Set(distinct), userId, onEvent, active: true };
+    const distinctProjects = [...new Set(projectList)];
+    for (const projectId of distinctProjects) {
+      try {
+        this.projectsBackend.getProject({ projectId });
+      } catch {
+        throw apiErrors.notFound("Project not found");
+      }
+    }
+    const listener = {
+      rooms: new Set(distinct),
+      projects: new Set(distinctProjects),
+      userId,
+      onEvent,
+      active: true,
+    };
     this.listeners.add(listener);
     const now = this.nowMs();
     queueMicrotask(() => {
@@ -2955,6 +3189,10 @@ export class MockChatBackend implements ChatApi {
         kind: "ready",
         ready: { rooms: [...distinct], readyAtMs: now },
       });
+      for (const roomId of distinct) hooks?.onSubscribed?.(`room:${roomId}`);
+      for (const projectId of distinctProjects) {
+        hooks?.onSubscribed?.(`project:${projectId}`);
+      }
       for (const roomId of distinct) {
         const room = this.state.rooms.find((r) => r.id === roomId);
         if (!room) continue;
@@ -3125,6 +3363,56 @@ export function createMockTransport(backend: MockChatBackend): ApiTransport {
     "realtime.sendTyping": (input) => backend.sendTyping(input as SendTypingRequest),
     "realtime.getPresence": (input) => backend.getPresence(input as GetPresenceRequest),
     "search.searchMessages": (input) => backend.searchMessages(input as SearchMessagesRequest),
+    "search.searchTasks": (input) => backend.searchTasks(input as any),
+    "projects.createProject": (input) => backend.projects.createProject(input as any),
+    "projects.getProject": (input) => backend.projects.getProject(input as any),
+    "projects.listProjects": (input) => backend.projects.listProjects(input as any),
+    "projects.updateProject": (input) => backend.projects.updateProject(input as any),
+    "projects.archiveProject": (input) => backend.projects.archiveProject(input as any),
+    "projects.unarchiveProject": (input) => backend.projects.unarchiveProject(input as any),
+    "projects.deleteProject": (input) => backend.projects.deleteProject(input as any),
+    "projects.joinProject": (input) => backend.projects.joinProject(input as any),
+    "projects.listProjectMembers": (input) =>
+      backend.projects.listProjectMembers(input as any),
+    "projects.setProjectMember": (input) => backend.projects.setProjectMember(input as any),
+    "projects.removeProjectMember": (input) =>
+      backend.projects.removeProjectMember(input as any),
+    "projects.createSection": (input) => backend.projects.createSection(input as any),
+    "projects.updateSection": (input) => backend.projects.updateSection(input as any),
+    "projects.moveSection": (input) => backend.projects.moveSection(input as any),
+    "projects.deleteSection": (input) => backend.projects.deleteSection(input as any),
+    "projects.createLabel": (input) => backend.projects.createLabel(input as any),
+    "projects.updateLabel": (input) => backend.projects.updateLabel(input as any),
+    "projects.deleteLabel": (input) => backend.projects.deleteLabel(input as any),
+    "projects.createTask": (input) => backend.projects.createTask(input as any),
+    "projects.getTask": (input) => backend.projects.getTask(input as any),
+    "projects.listTasks": (input) => backend.projects.listTasks(input as any),
+    "projects.listMyTasks": (input) => backend.projects.listMyTasks(input as any),
+    "projects.updateTask": (input) => backend.projects.updateTask(input as any),
+    "projects.moveTask": (input) => backend.projects.moveTask(input as any),
+    "projects.deleteTask": (input) => backend.projects.deleteTask(input as any),
+    "projects.toggleTaskWatch": (input) => backend.projects.toggleTaskWatch(input as any),
+    "projects.addChecklistItem": (input) => backend.projects.addChecklistItem(input as any),
+    "projects.updateChecklistItem": (input) =>
+      backend.projects.updateChecklistItem(input as any),
+    "projects.deleteChecklistItem": (input) =>
+      backend.projects.deleteChecklistItem(input as any),
+    "projects.listTaskComments": (input) => backend.projects.listTaskComments(input as any),
+    "projects.createTaskComment": (input) => backend.projects.createTaskComment(input as any),
+    "projects.updateTaskComment": (input) => backend.projects.updateTaskComment(input as any),
+    "projects.deleteTaskComment": (input) => backend.projects.deleteTaskComment(input as any),
+    "projects.bindTaskAttachment": (input) => backend.projects.bindTaskAttachment(input as any),
+    "projects.unbindTaskAttachment": (input) =>
+      backend.projects.unbindTaskAttachment(input as any),
+    "projects.addTaskLink": (input) => backend.projects.addTaskLink(input as any),
+    "projects.removeTaskLink": (input) => backend.projects.removeTaskLink(input as any),
+    "projects.createTaskFromMessage": (input) =>
+      backend.projects.createTaskFromMessage(input as any),
+    "projects.resolveTaskRefs": (input) => backend.projects.resolveTaskRefs(input as any),
+    "projects.syncProject": (input) => backend.projects.syncProject(input as any),
+    "projects.listNotifications": (input) => backend.projects.listNotifications(input as any),
+    "projects.markNotificationsRead": (input) =>
+      backend.projects.markNotificationsRead(input as any),
   };
   return {
     call(method, input) {
@@ -3134,8 +3422,8 @@ export function createMockTransport(backend: MockChatBackend): ApiTransport {
       }
       return handler(input);
     },
-    subscribe(rooms, onEvent) {
-      return backend.subscribe(rooms, onEvent);
+    subscribe(rooms, onEvent, projectIds, hooks) {
+      return backend.subscribe(rooms, onEvent, projectIds, hooks);
     },
   };
 }

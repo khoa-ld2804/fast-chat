@@ -166,6 +166,16 @@ export const SidebarHeader = component$<SidebarMastheadProps>((props) => {
             </span>
           )}
         </button>
+        <a
+          href="/projects/"
+          class={cx(
+            "flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-[12.5px] text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
+            props.drawer ? "h-10" : "h-7",
+          )}
+        >
+          <Icon name="folder" size={14} class="text-[var(--text-tertiary)]" />
+          <span class="flex-1 text-left">Projects</span>
+        </a>
       </nav>
     </>
   );

@@ -27,9 +27,18 @@ type Store struct {
 
 // Open connects to Postgres and verifies connectivity.
 func Open(ctx context.Context, databaseURL string) (*Store, error) {
+	return OpenWithMaxConns(ctx, databaseURL, 0)
+}
+
+// OpenWithMaxConns opens the pool with an explicit connection limit (0 keeps
+// the pgxpool default).
+func OpenWithMaxConns(ctx context.Context, databaseURL string, maxConns int32) (*Store, error) {
 	cfg, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
+	}
+	if maxConns > 0 {
+		cfg.MaxConns = maxConns
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

@@ -60,15 +60,17 @@ type messageRow struct {
 	EditedAt        *time.Time
 	DeletedAt       *time.Time
 	Pinned          bool
+	TaskRefIDs      []string
 }
 
 const messageColumns = `id, room_id, room_seq, sender_id, client_message_id, kind, text,
-	attachments, COALESCE(reply_to_message_id, ''), created_at, edited_at, deleted_at, pinned`
+	attachments, COALESCE(reply_to_message_id, ''), created_at, edited_at, deleted_at, pinned,
+	COALESCE((SELECT array_agg(task_id ORDER BY task_id) FROM message_task_refs WHERE message_id = messages.id), '{}')`
 
 func scanMessageRow(row pgx.Row) (messageRow, error) {
 	var m messageRow
 	err := row.Scan(&m.ID, &m.RoomID, &m.RoomSeq, &m.SenderID, &m.ClientMessageID,
-		&m.Kind, &m.Text, &m.Attachments, &m.ReplyTo, &m.CreatedAt, &m.EditedAt, &m.DeletedAt, &m.Pinned)
+		&m.Kind, &m.Text, &m.Attachments, &m.ReplyTo, &m.CreatedAt, &m.EditedAt, &m.DeletedAt, &m.Pinned, &m.TaskRefIDs)
 	return m, err
 }
 
@@ -84,6 +86,7 @@ func (m messageRow) proto() (*chatv1.Message, error) {
 		ReplyToMessageId: m.ReplyTo,
 		CreatedAt:        timestamppb.New(m.CreatedAt),
 		Pinned:           m.Pinned,
+		TaskRefIds:       m.TaskRefIDs,
 	}
 	if m.EditedAt != nil {
 		out.EditedAt = timestamppb.New(*m.EditedAt)
@@ -181,6 +184,41 @@ func (s *MessageService) loadMessage(ctx context.Context, id, viewerID string) (
 // search service to attach reactions/attachments to search hits).
 func (s *MessageService) LoadMessage(ctx context.Context, id, viewerID string) (*chatv1.Message, error) {
 	return s.loadMessage(ctx, id, viewerID)
+}
+
+// LoadMessages hydrates a batch of messages with one message query plus one
+// reaction query (search result pages), keyed by message id. Missing rows are
+// omitted.
+func (s *MessageService) LoadMessages(ctx context.Context, ids []string, viewerID string) (map[string]*chatv1.Message, error) {
+	out := make(map[string]*chatv1.Message, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.st.DB().Query(ctx, `SELECT `+messageColumns+` FROM messages WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	msgs := make([]*chatv1.Message, 0, len(ids))
+	for rows.Next() {
+		row, err := scanMessageRow(rows)
+		if err != nil {
+			return nil, err
+		}
+		pm, err := row.proto()
+		if err != nil {
+			return nil, err
+		}
+		msgs = append(msgs, pm)
+		out[pm.Id] = pm
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := attachReactions(ctx, s.st.DB(), msgs, viewerID); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func viewerNeutralMessage(msg *chatv1.Message) *chatv1.Message {
@@ -353,15 +391,8 @@ func (s *MessageService) SendMessage(ctx context.Context, req *connect.Request[c
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	access, err := roomAccessTx(ctx, tx, msg.RoomId, p.UserID)
-	if errors.Is(err, ErrRoomHidden) {
-		return nil, httpx.Error(connect.CodeNotFound, "room_not_found", "room not found")
-	}
-	if err != nil {
-		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
-	}
-	if access.Kind != chatv1.RoomKind_ROOM_KIND_GROUP && access.Kind != chatv1.RoomKind_ROOM_KIND_DIRECT {
-		return nil, httpx.Error(connect.CodeFailedPrecondition, "room_kind_mismatch", "messages are not allowed in this room kind")
+	if _, err := requireMessageRoom(ctx, tx, msg.RoomId, p.UserID, "room_not_found"); err != nil {
+		return nil, err
 	}
 
 	// Serialize all writes in the room before the idempotency lookup so a
@@ -372,12 +403,17 @@ func (s *MessageService) SendMessage(ctx context.Context, req *connect.Request[c
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
 
+	taskRefs, terr := validateMessageTaskRefs(ctx, tx, p.UserID, msg.TaskRefs)
+	if terr != nil {
+		return nil, terr
+	}
+
 	// Idempotent replay: same sender+room+client_message_id returns the stored row.
 	existing, err := scanMessageRow(tx.QueryRow(ctx, `
 		SELECT `+messageColumns+` FROM messages
 		WHERE room_id = $1 AND sender_id = $2 AND client_message_id = $3`, msg.RoomId, p.UserID, clientID))
 	if err == nil {
-		if existing.Kind != int16(kind) || existing.Text != msg.Text || existing.ReplyTo != msg.ReplyToMessageId {
+		if existing.Kind != int16(kind) || existing.Text != msg.Text || existing.ReplyTo != msg.ReplyToMessageId || !sameStringSet(existing.TaskRefIDs, taskRefs) {
 			return nil, httpx.Error(connect.CodeAlreadyExists, "idempotency_key_reused", "client_message_id reused with a different payload")
 		}
 		pm, perr := s.messageFromRow(ctx, tx, existing, p.UserID)
@@ -431,6 +467,12 @@ func (s *MessageService) SendMessage(ctx context.Context, req *connect.Request[c
 		id, msg.RoomId, newSeq, p.UserID, clientID, int16(kind), msg.Text, attachJSON, replyParam, now); err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
+	for _, tid := range taskRefs {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO message_task_refs (message_id, task_id) VALUES ($1, $2)`, id, tid); err != nil {
+			return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		}
+	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE rooms SET last_seq = $2, last_activity_at = $3 WHERE id = $1`, msg.RoomId, newSeq, now); err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
@@ -466,25 +508,6 @@ func marshalAttachments(attachments []*chatv1.Attachment) ([]byte, error) {
 	return json.Marshal(raws)
 }
 
-func roomAccessTx(ctx context.Context, tx pgx.Tx, roomID, userID string) (RoomAccess, error) {
-	var (
-		kind int16
-		role int16
-		last int64
-	)
-	err := tx.QueryRow(ctx, `
-		SELECT r.kind, m.role, r.last_seq
-		FROM rooms r JOIN room_members m ON m.room_id = r.id
-		WHERE r.id = $1 AND m.user_id = $2`, roomID, userID).Scan(&kind, &role, &last)
-	if err != nil {
-		if store.IsNoRows(err) {
-			return RoomAccess{}, ErrRoomHidden
-		}
-		return RoomAccess{}, err
-	}
-	return RoomAccess{Kind: chatv1.RoomKind(kind), LastSeq: last, Role: chatv1.MemberRole(role)}, nil
-}
-
 func (s *MessageService) EditMessage(ctx context.Context, req *connect.Request[chatv1.EditMessageRequest]) (*connect.Response[chatv1.Message], error) {
 	p, ok := auth.PrincipalFromContext(ctx)
 	if !ok {
@@ -512,6 +535,9 @@ func (s *MessageService) EditMessage(ctx context.Context, req *connect.Request[c
 	}
 	if err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+	}
+	if _, err := requireMessageRoom(ctx, tx, row.RoomID, p.UserID, "message_not_found"); err != nil {
+		return nil, err
 	}
 	if row.SenderID != p.UserID {
 		return nil, httpx.Error(connect.CodePermissionDenied, "not_message_sender", "only the sender can edit")
@@ -570,10 +596,8 @@ func (s *MessageService) ToggleMessageReaction(ctx context.Context, req *connect
 	if err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
-	if _, err := roomAccessTx(ctx, tx, row.RoomID, p.UserID); errors.Is(err, ErrRoomHidden) {
-		return nil, httpx.Error(connect.CodeNotFound, "message_not_found", "message not found")
-	} else if err != nil {
-		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+	if _, err := requireMessageRoom(ctx, tx, row.RoomID, p.UserID, "message_not_found"); err != nil {
+		return nil, err
 	}
 	if row.DeletedAt != nil {
 		return nil, httpx.Error(connect.CodeFailedPrecondition, "message_deleted", "message is deleted")
@@ -635,12 +659,9 @@ func (s *MessageService) PinMessage(ctx context.Context, req *connect.Request[ch
 	if err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
-	access, err := roomAccessTx(ctx, tx, row.RoomID, p.UserID)
-	if errors.Is(err, ErrRoomHidden) {
-		return nil, httpx.Error(connect.CodeNotFound, "message_not_found", "message not found")
-	}
+	access, err := requireMessageRoom(ctx, tx, row.RoomID, p.UserID, "message_not_found")
 	if err != nil {
-		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		return nil, err
 	}
 	if row.SenderID != p.UserID && access.Role != chatv1.MemberRole_MEMBER_ROLE_ADMIN && access.Role != chatv1.MemberRole_MEMBER_ROLE_OWNER {
 		return nil, httpx.Error(connect.CodePermissionDenied, "not_allowed", "not allowed to pin message")
@@ -703,12 +724,9 @@ func (s *MessageService) DeleteMessage(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
 	}
-	access, err := roomAccessTx(ctx, tx, row.RoomID, p.UserID)
-	if errors.Is(err, ErrRoomHidden) {
-		return nil, httpx.Error(connect.CodeNotFound, "message_not_found", "message not found")
-	}
+	access, err := requireMessageRoom(ctx, tx, row.RoomID, p.UserID, "message_not_found")
 	if err != nil {
-		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		return nil, err
 	}
 	if row.SenderID != p.UserID && access.Role != chatv1.MemberRole_MEMBER_ROLE_ADMIN && access.Role != chatv1.MemberRole_MEMBER_ROLE_OWNER {
 		return nil, httpx.Error(connect.CodePermissionDenied, "not_allowed", "not allowed to delete message")
@@ -761,10 +779,8 @@ func (s *MessageService) GetHistory(ctx context.Context, req *connect.Request[ch
 	if req.Msg.AfterSeq < 0 || req.Msg.BeforeSeq < 0 || (req.Msg.AfterSeq > 0 && req.Msg.BeforeSeq > 0 && req.Msg.AfterSeq >= req.Msg.BeforeSeq) {
 		return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_range", "invalid history range")
 	}
-	if _, err := RequireRoomMember(ctx, s.st.DB(), req.Msg.RoomId, p.UserID); errors.Is(err, ErrRoomHidden) {
-		return nil, httpx.Error(connect.CodeNotFound, "room_not_found", "room not found")
-	} else if err != nil {
-		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+	if _, err := requireMessageRoom(ctx, s.st.DB(), req.Msg.RoomId, p.UserID, "room_not_found"); err != nil {
+		return nil, err
 	}
 
 	var (
@@ -828,4 +844,83 @@ func newUUIDv7() string {
 		return id.String()
 	}
 	return uuid.NewString()
+}
+
+func validateMessageTaskRefs(ctx context.Context, tx pgx.Tx, userID string, raw []string) ([]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	if len(raw) > 5 {
+		err := connect.NewError(connect.CodeInvalidArgument, errors.New("at most 5 task refs are allowed"))
+		if d, derr := connect.NewErrorDetail(&chatv1.ErrorInfo{Reason: "invalid_task_refs", Limit: 5}); derr == nil {
+			err.AddDetail(d)
+		}
+		return nil, err
+	}
+	seen := map[string]struct{}{}
+	out := make([]string, 0, len(raw))
+	for _, id := range raw {
+		if id == "" {
+			err := connect.NewError(connect.CodeInvalidArgument, errors.New("task_refs contains an empty id"))
+			if d, derr := connect.NewErrorDetail(&chatv1.ErrorInfo{Reason: "invalid_task_refs", Limit: 5}); derr == nil {
+				err.AddDetail(d)
+			}
+			return nil, err
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	for _, id := range out {
+		var (
+			taskDeleted *time.Time
+			projDeleted *time.Time
+			visibility  int16
+			wsRole      *string
+			pmRole      *int16
+		)
+		err := tx.QueryRow(ctx, `
+			SELECT t.deleted_at, p.deleted_at, p.visibility, wm.role, pm.role
+			FROM project_tasks t
+			JOIN projects p ON p.id = t.project_id
+			LEFT JOIN workspace_members wm ON wm.workspace_id = p.workspace_id AND wm.user_id = $2
+			LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = $2
+			WHERE t.id = $1`, id, userID).Scan(&taskDeleted, &projDeleted, &visibility, &wsRole, &pmRole)
+		if store.IsNoRows(err) {
+			return nil, httpx.Error(connect.CodeNotFound, "task_not_found", "task not found")
+		}
+		if err != nil {
+			return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		}
+		if taskDeleted != nil {
+			return nil, httpx.Error(connect.CodeFailedPrecondition, "task_deleted", "task is deleted")
+		}
+		if projDeleted != nil || wsRole == nil {
+			return nil, httpx.Error(connect.CodeNotFound, "task_not_found", "task not found")
+		}
+		admin := *wsRole == "owner" || *wsRole == "admin"
+		if visibility == 2 && pmRole == nil && !admin {
+			return nil, httpx.Error(connect.CodeNotFound, "task_not_found", "task not found")
+		}
+	}
+	return out, nil
+}
+
+func sameStringSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	m := make(map[string]int, len(a))
+	for _, s := range a {
+		m[s]++
+	}
+	for _, s := range b {
+		if m[s] == 0 {
+			return false
+		}
+		m[s]--
+	}
+	return true
 }

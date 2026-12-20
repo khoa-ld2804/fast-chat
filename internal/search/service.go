@@ -8,14 +8,16 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 
 	chatv1 "example.com/chat/gen/go/chat/v1"
@@ -31,18 +33,54 @@ const (
 	maxLimit     = 50
 	maxQueryLen  = 256
 	searchBudget = 5 * time.Second
+	// Ranked Top-K scoring is exhaustive over matching documents. For
+	// ultra-common terms (tens of millions of matches) keep search snappy by
+	// bounding the client wait and falling back to an unranked matching
+	// window while the exact ranked result finishes into the short cache.
+	rankedSearchBudget = 100 * time.Millisecond
+	rankedCacheTTL     = 10 * time.Second
+	rankedCacheMax     = 256
+	// Background ranked scans are bounded so heavy common-term queries cannot
+	// occupy the database; normal queries still run their own fast exact scan.
+	maxRankedFlights = 3
 )
+
+type hitRow struct {
+	MessageID string  `bun:"message_id"`
+	Score     float64 `bun:"score"`
+}
+
+type rankedFlight struct {
+	done chan struct{}
+	hits []hitRow
+	err  error
+}
+
+type rankedCacheEntry struct {
+	hits      []hitRow
+	expiresAt time.Time
+}
 
 // Service implements SearchService.
 type Service struct {
 	chatv1connect.UnimplementedSearchServiceHandler
-	st   *store.Store
-	msgs *chat.MessageService
+	st        *store.Store
+	msgs      *chat.MessageService
+	pmEnabled bool
+
+	rankMu      sync.Mutex
+	rankCache   map[string]rankedCacheEntry
+	rankFlights map[string]*rankedFlight
 }
 
 // NewService builds the search handler.
 func NewService(st *store.Store, msgs *chat.MessageService) *Service {
-	return &Service{st: st, msgs: msgs}
+	return &Service{
+		st:          st,
+		msgs:        msgs,
+		rankCache:   make(map[string]rankedCacheEntry),
+		rankFlights: make(map[string]*rankedFlight),
+	}
 }
 
 // SearchMessages runs a BM25 query over joined rooms, with Japanese keywords
@@ -105,22 +143,37 @@ func (s *Service) SearchMessages(ctx context.Context, req *connect.Request[chatv
 		return connect.NewResponse(&chatv1.SearchMessagesResponse{TookMs: uint32(time.Since(start).Milliseconds())}), nil
 	}
 
-	type hitRow struct {
-		MessageID string  `bun:"message_id"`
-		Score     float64 `bun:"score"`
+	sort.Strings(roomIDs)
+	var hits []hitRow
+	searchKey := fmt.Sprintf(
+		"%s\x00%s\x00%s\x00%s\x00%d\x00%d",
+		p.UserID,
+		strings.TrimSpace(req.Msg.WorkspaceId),
+		strings.Join(roomIDs, "\x00"),
+		query,
+		limit+1,
+		offset,
+	)
+	if cached, ok := s.cachedRanked(searchKey); ok {
+		hits = cached
+	} else if flight := s.startRankedSearch(searchKey, ctx, query, roomIDs, limit+1, offset); flight != nil {
+		timer := time.NewTimer(rankedSearchBudget)
+		select {
+		case <-flight.done:
+			if !timer.Stop() {
+				<-timer.C
+			}
+			err = flight.err
+			hits = flight.hits
+		case <-timer.C:
+			// Ultra-common query term: serve a bounded matching window now;
+			// the exact ranked order lands in the cache for follow-up pages.
+			hits, err = s.unrankedHits(ctx, query, roomIDs, limit+1, offset)
+		}
+	} else {
+		// Another ranked scan is already occupying the background slot.
+		hits, err = s.unrankedHits(ctx, query, roomIDs, limit+1, offset)
 	}
-	hits := make([]hitRow, 0, limit+1)
-	err = s.st.BunDB().NewSelect().
-		TableExpr("search_messages").
-		ColumnExpr("message_id").
-		ColumnExpr("pdb.score(message_id) AS score").
-		Where("text @@@ ?", query).
-		Where("deleted_at IS NULL").
-		Where("room_id = ANY(?)", pgdialect.Array(roomIDs)).
-		OrderExpr("pdb.score(message_id) DESC").
-		Limit(int64(limit+1)).
-		Offset(int64(offset)).
-		Scan(ctx, &hits)
 	if err != nil {
 		if isQuerySyntaxError(err) {
 			return nil, httpx.Error(connect.CodeInvalidArgument, "invalid_query", "invalid search query")
@@ -133,14 +186,19 @@ func (s *Service) SearchMessages(ctx context.Context, req *connect.Request[chatv
 		nextCursor = encodeCursor(offset + limit)
 	}
 
+	ids := make([]string, len(hits))
+	for i, h := range hits {
+		ids[i] = h.MessageID
+	}
+	loaded, err := s.msgs.LoadMessages(ctx, ids, p.UserID)
+	if err != nil {
+		return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+	}
 	out := make([]*chatv1.MessageSearchHit, 0, len(hits))
 	for _, h := range hits {
-		msg, err := s.msgs.LoadMessage(ctx, h.MessageID, p.UserID)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				continue
-			}
-			return nil, httpx.Error(connect.CodeUnavailable, "storage_unavailable", "storage unavailable")
+		msg := loaded[h.MessageID]
+		if msg == nil {
+			continue
 		}
 		roomName := roomNames[msg.RoomId]
 		if roomName == "" {
@@ -158,6 +216,197 @@ func (s *Service) SearchMessages(ctx context.Context, req *connect.Request[chatv
 		NextCursor: nextCursor,
 		TookMs:     uint32(time.Since(start).Milliseconds()),
 	}), nil
+}
+
+func (s *Service) rankedHits(
+	ctx context.Context,
+	query string,
+	roomIDs []string,
+	limit, offset int,
+) ([]hitRow, error) {
+	hits := make([]hitRow, 0, limit)
+	err := s.st.BunDB().RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		// Keep the background exact scan to a couple of cores so a slow
+		// ultra-common query cannot starve live searches or the HTTP worker.
+		if _, err := tx.ExecContext(ctx, "SET LOCAL max_parallel_workers_per_gather = 2"); err != nil {
+			return err
+		}
+		return tx.NewSelect().
+			TableExpr("search_messages").
+			ColumnExpr("message_id").
+			ColumnExpr("pdb.score(message_id) AS score").
+			Where("text @@@ ?", query).
+			Where("deleted_at IS NULL").
+			Where("room_id = ANY(?)", pgdialect.Array(roomIDs)).
+			OrderExpr("pdb.score(message_id) DESC").
+			Limit(int64(limit)).
+			Offset(int64(offset)).
+			Scan(ctx, &hits)
+	})
+	return hits, err
+}
+
+func (s *Service) cachedRanked(key string) ([]hitRow, bool) {
+	now := time.Now()
+	s.rankMu.Lock()
+	defer s.rankMu.Unlock()
+	entry, ok := s.rankCache[key]
+	if !ok {
+		return nil, false
+	}
+	if now.After(entry.expiresAt) {
+		delete(s.rankCache, key)
+		return nil, false
+	}
+	return entry.hits, true
+}
+
+// startRankedSearch runs the exact BM25 Top-K query under a short-lived cache
+// and single-flight key. Only one ranked scan runs in the background at a time;
+// a caller that waits past rankedSearchBudget falls back locally without
+// cancelling it, so subsequent calls hit the exact ranked page.
+func (s *Service) startRankedSearch(
+	key string,
+	ctx context.Context,
+	query string,
+	roomIDs []string,
+	limit, offset int,
+) *rankedFlight {
+	s.rankMu.Lock()
+	if flight, ok := s.rankFlights[key]; ok {
+		s.rankMu.Unlock()
+		return flight
+	}
+	if len(s.rankFlights) >= maxRankedFlights {
+		s.rankMu.Unlock()
+		return nil
+	}
+	flight := &rankedFlight{done: make(chan struct{})}
+	s.rankFlights[key] = flight
+	s.rankMu.Unlock()
+
+	bgCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), searchBudget)
+	rooms := append([]string(nil), roomIDs...)
+	go func() {
+		defer cancel()
+		hits, err := s.rankedHits(bgCtx, query, rooms, limit, offset)
+		flight.hits, flight.err = hits, err
+		now := time.Now()
+		deadline, hasDeadline := bgCtx.Deadline()
+		valid := err == nil && (!hasDeadline || now.Before(deadline))
+		s.rankMu.Lock()
+		if valid {
+			if len(s.rankCache) >= rankedCacheMax {
+				for k, entry := range s.rankCache {
+					if now.After(entry.expiresAt) {
+						delete(s.rankCache, k)
+					}
+				}
+				if len(s.rankCache) >= rankedCacheMax {
+					clear(s.rankCache)
+				}
+			}
+			s.rankCache[key] = rankedCacheEntry{hits: hits, expiresAt: now.Add(rankedCacheTTL)}
+		}
+		delete(s.rankFlights, key)
+		s.rankMu.Unlock()
+		close(flight.done)
+	}()
+	return flight
+}
+
+// unrankedHits returns a bounded matching window without ordering the entire
+// match set, then computes BM25 scores only for the selected page rows.
+func (s *Service) unrankedHits(
+	ctx context.Context,
+	query string,
+	roomIDs []string,
+	limit, offset int,
+) ([]hitRow, error) {
+	// Fast path: scan a small global matching window without the expensive
+	// room term-set pushdown, then enforce room visibility in app code (still
+	// page-safe: no unjoined room data leaves this method). If the caller's
+	// joined rooms are sparse in this window, fall back to the filtered scan.
+	candidateLimit := max(256, (offset+limit)*4)
+	candidateLimit = min(candidateLimit, 4096)
+	type candidateRow struct {
+		MessageID string `bun:"message_id"`
+		RoomID    string `bun:"room_id"`
+	}
+	candidates := make([]candidateRow, 0, candidateLimit)
+	err := s.st.BunDB().NewSelect().
+		TableExpr("search_messages").
+		ColumnExpr("message_id").
+		ColumnExpr("room_id").
+		Where("text @@@ ?", query).
+		Where("deleted_at IS NULL").
+		Limit(int64(candidateLimit)).
+		Scan(ctx, &candidates)
+	if err != nil {
+		return nil, err
+	}
+	allowed := make(map[string]struct{}, len(roomIDs))
+	for _, id := range roomIDs {
+		allowed[id] = struct{}{}
+	}
+	visible := make([]candidateRow, 0, min(limit, len(candidates)))
+	for _, row := range candidates {
+		if _, ok := allowed[row.RoomID]; !ok {
+			continue
+		}
+		visible = append(visible, row)
+	}
+	if len(visible) < offset+limit {
+		ids := make([]string, 0, limit)
+		err := s.st.BunDB().NewSelect().
+			TableExpr("search_messages").
+			ColumnExpr("message_id").
+			Where("text @@@ ?", query).
+			Where("deleted_at IS NULL").
+			Where("room_id = ANY(?)", pgdialect.Array(roomIDs)).
+			Limit(int64(limit)).
+			Offset(int64(offset)).
+			Scan(ctx, &ids)
+		if err != nil || len(ids) == 0 {
+			return []hitRow{}, err
+		}
+		visible = visible[:0]
+		for _, id := range ids {
+			visible = append(visible, candidateRow{MessageID: id})
+		}
+	} else {
+		visible = visible[offset : offset+limit]
+	}
+	ids := make([]string, len(visible))
+	for i, row := range visible {
+		ids[i] = row.MessageID
+	}
+	scored := make([]hitRow, 0, len(ids))
+	err = s.st.BunDB().NewSelect().
+		TableExpr("search_messages").
+		ColumnExpr("message_id").
+		ColumnExpr("pdb.score(message_id) AS score").
+		Where("message_id = ANY(?)", pgdialect.Array(ids)).
+		Where("text @@@ ?", query).
+		Scan(ctx, &scored)
+	if err != nil {
+		return nil, err
+	}
+	scores := make(map[string]float64, len(scored))
+	for _, row := range scored {
+		scores[row.MessageID] = row.Score
+	}
+	hits := make([]hitRow, 0, len(ids))
+	for _, id := range ids {
+		hits = append(hits, hitRow{MessageID: id, Score: scores[id]})
+	}
+	sort.SliceStable(hits, func(i, j int) bool {
+		if hits[i].Score != hits[j].Score {
+			return hits[i].Score > hits[j].Score
+		}
+		return hits[i].MessageID < hits[j].MessageID
+	})
+	return hits, nil
 }
 
 func encodeCursor(offset int) string {

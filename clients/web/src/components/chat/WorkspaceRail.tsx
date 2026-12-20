@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { readLastProjectId } from "~/components/projects/ui";
 import { RailFooterControls, type SettingsSectionId } from "~/preview-settings";
 import { cx, type ChatWorkspace } from "./primitives";
 
@@ -78,6 +79,25 @@ export const WorkspaceRail = component$<WorkspaceRailProps>((props) => {
           <Icon name="plus" size={15} />
           <RailTooltip label="Add a workspace" />
         </button>
+      </div>
+
+      <div class="mb-2 flex flex-col items-center gap-2 border-t border-[var(--border-subtle)] pt-2">
+        <a
+          href="/projects/"
+          title="Projects"
+          aria-label="Projects"
+          data-prefetch="/projects/"
+          preventdefault:click
+          onClick$={() => {
+            if (typeof window === "undefined") return;
+            const last = readLastProjectId();
+            window.location.assign(last ? `/projects/${encodeURIComponent(last)}/` : "/projects/");
+          }}
+          class="group relative flex size-9 items-center justify-center rounded-[10px] text-[var(--text-tertiary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        >
+          <Icon name="folder" size={17} />
+          <RailTooltip label="Projects" />
+        </a>
       </div>
 
       <RailFooterControls onOpenSettings$={props.onOpenSettings$} />

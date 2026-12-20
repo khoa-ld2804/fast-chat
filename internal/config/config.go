@@ -17,9 +17,10 @@ type Config struct {
 	Env      string
 	HTTPAddr string
 
-	DatabaseURL string
-	AutoMigrate bool
-	AutoSeed    bool
+	DatabaseURL      string
+	DatabaseMaxConns int32
+	AutoMigrate      bool
+	AutoSeed         bool
 
 	CentrifugoAPIURL string
 	CentrifugoAPIKey string
@@ -57,11 +58,15 @@ type Config struct {
 	WebAuthnRPID      string
 	WebAuthnRPOrigins []string
 	WebAuthnRPName    string
+
+	// PMEnabled gates ProjectService, SearchTasks and project:<id> channels.
+	PMEnabled bool
 }
 
 const (
 	DefaultHTTPAddr                    = ":8080"
 	DefaultDatabaseURL                 = "postgres://chat:chat@127.0.0.1:55432/chat?sslmode=disable"
+	DefaultDatabaseMaxConns            = int32(50)
 	DefaultCentrifugoAPIURL            = "http://127.0.0.1:58000/api"
 	DefaultCentrifugoAPIKey            = "fastchat-dev-centrifugo-key"
 	DefaultCentrifugoWSURL             = "ws://127.0.0.1:58000/connection/websocket"
@@ -114,6 +119,9 @@ func load(getenv func(string) string) (Config, error) {
 	}
 
 	var err error
+	if cfg.DatabaseMaxConns, err = envInt32(getenv, "DATABASE_MAX_CONNS", DefaultDatabaseMaxConns); err != nil {
+		return Config{}, err
+	}
 	if cfg.AutoMigrate, err = envBool(getenv, "AUTO_MIGRATE", true); err != nil {
 		return Config{}, err
 	}
@@ -121,6 +129,9 @@ func load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 	if cfg.SMTPTLS, err = envBool(getenv, "SMTP_TLS", false); err != nil {
+		return Config{}, err
+	}
+	if cfg.PMEnabled, err = envBool(getenv, "PM_ENABLED", false); err != nil {
 		return Config{}, err
 	}
 	if cfg.S3PresignTTL, err = envDuration(getenv, "S3_PRESIGN_TTL", 15*time.Minute); err != nil {
@@ -160,6 +171,9 @@ func (c Config) validate() error {
 	}
 	if u, _ := url.Parse(c.DatabaseURL); u.Scheme != "postgres" && u.Scheme != "postgresql" {
 		return errors.New("DATABASE_URL must use postgres:// or postgresql://")
+	}
+	if c.DatabaseMaxConns < 1 || c.DatabaseMaxConns > 90 {
+		return errors.New("DATABASE_MAX_CONNS must be 1..90")
 	}
 	if c.S3Bucket == "" {
 		return errors.New("S3_BUCKET must not be empty")
@@ -213,6 +227,18 @@ func envBool(getenv func(string) string, key string, fallback bool) (bool, error
 		return false, fmt.Errorf("%s must be a boolean: %w", key, err)
 	}
 	return b, nil
+}
+
+func envInt32(getenv func(string) string, key string, fallback int32) (int32, error) {
+	v := strings.TrimSpace(getenv(key))
+	if v == "" {
+		return fallback, nil
+	}
+	n, err := strconv.ParseInt(v, 10, 32)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be an integer: %w", key, err)
+	}
+	return int32(n), nil
 }
 
 func envDuration(getenv func(string) string, key string, fallback time.Duration) (time.Duration, error) {

@@ -598,6 +598,754 @@ func (PasskeyPurpose) EnumDescriptor() ([]byte, []int) {
 	return file_chat_v1_chat_proto_rawDescGZIP(), []int{10}
 }
 
+type AttachmentPurpose int32
+
+const (
+	AttachmentPurpose_ATTACHMENT_PURPOSE_UNSPECIFIED     AttachmentPurpose = 0
+	AttachmentPurpose_ATTACHMENT_PURPOSE_MESSAGE         AttachmentPurpose = 1
+	AttachmentPurpose_ATTACHMENT_PURPOSE_EMOJI           AttachmentPurpose = 2
+	AttachmentPurpose_ATTACHMENT_PURPOSE_STICKER         AttachmentPurpose = 3
+	AttachmentPurpose_ATTACHMENT_PURPOSE_PACK_ICON       AttachmentPurpose = 4
+	AttachmentPurpose_ATTACHMENT_PURPOSE_TASK_ATTACHMENT AttachmentPurpose = 5 // room_id must be empty; bind via BindTaskAttachment
+)
+
+// Enum value maps for AttachmentPurpose.
+var (
+	AttachmentPurpose_name = map[int32]string{
+		0: "ATTACHMENT_PURPOSE_UNSPECIFIED",
+		1: "ATTACHMENT_PURPOSE_MESSAGE",
+		2: "ATTACHMENT_PURPOSE_EMOJI",
+		3: "ATTACHMENT_PURPOSE_STICKER",
+		4: "ATTACHMENT_PURPOSE_PACK_ICON",
+		5: "ATTACHMENT_PURPOSE_TASK_ATTACHMENT",
+	}
+	AttachmentPurpose_value = map[string]int32{
+		"ATTACHMENT_PURPOSE_UNSPECIFIED":     0,
+		"ATTACHMENT_PURPOSE_MESSAGE":         1,
+		"ATTACHMENT_PURPOSE_EMOJI":           2,
+		"ATTACHMENT_PURPOSE_STICKER":         3,
+		"ATTACHMENT_PURPOSE_PACK_ICON":       4,
+		"ATTACHMENT_PURPOSE_TASK_ATTACHMENT": 5,
+	}
+)
+
+func (x AttachmentPurpose) Enum() *AttachmentPurpose {
+	p := new(AttachmentPurpose)
+	*p = x
+	return p
+}
+
+func (x AttachmentPurpose) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AttachmentPurpose) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[11].Descriptor()
+}
+
+func (AttachmentPurpose) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[11]
+}
+
+func (x AttachmentPurpose) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AttachmentPurpose.Descriptor instead.
+func (AttachmentPurpose) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{11}
+}
+
+type ProjectVisibility int32
+
+const (
+	ProjectVisibility_PROJECT_VISIBILITY_UNSPECIFIED ProjectVisibility = 0
+	ProjectVisibility_PROJECT_VISIBILITY_WORKSPACE   ProjectVisibility = 1
+	ProjectVisibility_PROJECT_VISIBILITY_PRIVATE     ProjectVisibility = 2
+)
+
+// Enum value maps for ProjectVisibility.
+var (
+	ProjectVisibility_name = map[int32]string{
+		0: "PROJECT_VISIBILITY_UNSPECIFIED",
+		1: "PROJECT_VISIBILITY_WORKSPACE",
+		2: "PROJECT_VISIBILITY_PRIVATE",
+	}
+	ProjectVisibility_value = map[string]int32{
+		"PROJECT_VISIBILITY_UNSPECIFIED": 0,
+		"PROJECT_VISIBILITY_WORKSPACE":   1,
+		"PROJECT_VISIBILITY_PRIVATE":     2,
+	}
+)
+
+func (x ProjectVisibility) Enum() *ProjectVisibility {
+	p := new(ProjectVisibility)
+	*p = x
+	return p
+}
+
+func (x ProjectVisibility) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectVisibility) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[12].Descriptor()
+}
+
+func (ProjectVisibility) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[12]
+}
+
+func (x ProjectVisibility) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectVisibility.Descriptor instead.
+func (ProjectVisibility) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{12}
+}
+
+type ProjectStatus int32
+
+const (
+	ProjectStatus_PROJECT_STATUS_UNSPECIFIED ProjectStatus = 0
+	ProjectStatus_PROJECT_STATUS_ACTIVE      ProjectStatus = 1
+	ProjectStatus_PROJECT_STATUS_ARCHIVED    ProjectStatus = 2
+)
+
+// Enum value maps for ProjectStatus.
+var (
+	ProjectStatus_name = map[int32]string{
+		0: "PROJECT_STATUS_UNSPECIFIED",
+		1: "PROJECT_STATUS_ACTIVE",
+		2: "PROJECT_STATUS_ARCHIVED",
+	}
+	ProjectStatus_value = map[string]int32{
+		"PROJECT_STATUS_UNSPECIFIED": 0,
+		"PROJECT_STATUS_ACTIVE":      1,
+		"PROJECT_STATUS_ARCHIVED":    2,
+	}
+)
+
+func (x ProjectStatus) Enum() *ProjectStatus {
+	p := new(ProjectStatus)
+	*p = x
+	return p
+}
+
+func (x ProjectStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[13].Descriptor()
+}
+
+func (ProjectStatus) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[13]
+}
+
+func (x ProjectStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectStatus.Descriptor instead.
+func (ProjectStatus) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{13}
+}
+
+type ProjectMemberRole int32
+
+const (
+	ProjectMemberRole_PROJECT_MEMBER_ROLE_UNSPECIFIED ProjectMemberRole = 0
+	ProjectMemberRole_PROJECT_MEMBER_ROLE_VIEWER      ProjectMemberRole = 1
+	ProjectMemberRole_PROJECT_MEMBER_ROLE_EDITOR      ProjectMemberRole = 2
+	ProjectMemberRole_PROJECT_MEMBER_ROLE_LEAD        ProjectMemberRole = 3
+)
+
+// Enum value maps for ProjectMemberRole.
+var (
+	ProjectMemberRole_name = map[int32]string{
+		0: "PROJECT_MEMBER_ROLE_UNSPECIFIED",
+		1: "PROJECT_MEMBER_ROLE_VIEWER",
+		2: "PROJECT_MEMBER_ROLE_EDITOR",
+		3: "PROJECT_MEMBER_ROLE_LEAD",
+	}
+	ProjectMemberRole_value = map[string]int32{
+		"PROJECT_MEMBER_ROLE_UNSPECIFIED": 0,
+		"PROJECT_MEMBER_ROLE_VIEWER":      1,
+		"PROJECT_MEMBER_ROLE_EDITOR":      2,
+		"PROJECT_MEMBER_ROLE_LEAD":        3,
+	}
+)
+
+func (x ProjectMemberRole) Enum() *ProjectMemberRole {
+	p := new(ProjectMemberRole)
+	*p = x
+	return p
+}
+
+func (x ProjectMemberRole) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectMemberRole) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[14].Descriptor()
+}
+
+func (ProjectMemberRole) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[14]
+}
+
+func (x ProjectMemberRole) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectMemberRole.Descriptor instead.
+func (ProjectMemberRole) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{14}
+}
+
+type ProjectPermissions int32
+
+const (
+	ProjectPermissions_PROJECT_PERMISSIONS_UNSPECIFIED      ProjectPermissions = 0
+	ProjectPermissions_PROJECT_PERMISSIONS_VIEW             ProjectPermissions = 1
+	ProjectPermissions_PROJECT_PERMISSIONS_EDIT             ProjectPermissions = 2  // create/edit tasks, comments, checklist, links, attachments
+	ProjectPermissions_PROJECT_PERMISSIONS_MANAGE           ProjectPermissions = 4  // metadata, sections, labels, members, archive
+	ProjectPermissions_PROJECT_PERMISSIONS_DELETE           ProjectPermissions = 8  // delete project / visibility change
+	ProjectPermissions_PROJECT_PERMISSIONS_COMMENT_MODERATE ProjectPermissions = 16 // delete any comment
+	ProjectPermissions_PROJECT_PERMISSIONS_AUDIT            ProjectPermissions = 32
+	ProjectPermissions_PROJECT_PERMISSIONS_WATCH            ProjectPermissions = 64
+)
+
+// Enum value maps for ProjectPermissions.
+var (
+	ProjectPermissions_name = map[int32]string{
+		0:  "PROJECT_PERMISSIONS_UNSPECIFIED",
+		1:  "PROJECT_PERMISSIONS_VIEW",
+		2:  "PROJECT_PERMISSIONS_EDIT",
+		4:  "PROJECT_PERMISSIONS_MANAGE",
+		8:  "PROJECT_PERMISSIONS_DELETE",
+		16: "PROJECT_PERMISSIONS_COMMENT_MODERATE",
+		32: "PROJECT_PERMISSIONS_AUDIT",
+		64: "PROJECT_PERMISSIONS_WATCH",
+	}
+	ProjectPermissions_value = map[string]int32{
+		"PROJECT_PERMISSIONS_UNSPECIFIED":      0,
+		"PROJECT_PERMISSIONS_VIEW":             1,
+		"PROJECT_PERMISSIONS_EDIT":             2,
+		"PROJECT_PERMISSIONS_MANAGE":           4,
+		"PROJECT_PERMISSIONS_DELETE":           8,
+		"PROJECT_PERMISSIONS_COMMENT_MODERATE": 16,
+		"PROJECT_PERMISSIONS_AUDIT":            32,
+		"PROJECT_PERMISSIONS_WATCH":            64,
+	}
+)
+
+func (x ProjectPermissions) Enum() *ProjectPermissions {
+	p := new(ProjectPermissions)
+	*p = x
+	return p
+}
+
+func (x ProjectPermissions) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectPermissions) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[15].Descriptor()
+}
+
+func (ProjectPermissions) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[15]
+}
+
+func (x ProjectPermissions) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectPermissions.Descriptor instead.
+func (ProjectPermissions) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{15}
+}
+
+type SectionKind int32
+
+const (
+	SectionKind_SECTION_KIND_UNSPECIFIED SectionKind = 0
+	SectionKind_SECTION_KIND_TODO        SectionKind = 1
+	SectionKind_SECTION_KIND_IN_PROGRESS SectionKind = 2
+	SectionKind_SECTION_KIND_DONE        SectionKind = 3
+)
+
+// Enum value maps for SectionKind.
+var (
+	SectionKind_name = map[int32]string{
+		0: "SECTION_KIND_UNSPECIFIED",
+		1: "SECTION_KIND_TODO",
+		2: "SECTION_KIND_IN_PROGRESS",
+		3: "SECTION_KIND_DONE",
+	}
+	SectionKind_value = map[string]int32{
+		"SECTION_KIND_UNSPECIFIED": 0,
+		"SECTION_KIND_TODO":        1,
+		"SECTION_KIND_IN_PROGRESS": 2,
+		"SECTION_KIND_DONE":        3,
+	}
+)
+
+func (x SectionKind) Enum() *SectionKind {
+	p := new(SectionKind)
+	*p = x
+	return p
+}
+
+func (x SectionKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SectionKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[16].Descriptor()
+}
+
+func (SectionKind) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[16]
+}
+
+func (x SectionKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SectionKind.Descriptor instead.
+func (SectionKind) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{16}
+}
+
+type TaskPriority int32
+
+const (
+	TaskPriority_TASK_PRIORITY_NONE   TaskPriority = 0
+	TaskPriority_TASK_PRIORITY_LOW    TaskPriority = 1
+	TaskPriority_TASK_PRIORITY_MEDIUM TaskPriority = 2
+	TaskPriority_TASK_PRIORITY_HIGH   TaskPriority = 3
+	TaskPriority_TASK_PRIORITY_URGENT TaskPriority = 4
+)
+
+// Enum value maps for TaskPriority.
+var (
+	TaskPriority_name = map[int32]string{
+		0: "TASK_PRIORITY_NONE",
+		1: "TASK_PRIORITY_LOW",
+		2: "TASK_PRIORITY_MEDIUM",
+		3: "TASK_PRIORITY_HIGH",
+		4: "TASK_PRIORITY_URGENT",
+	}
+	TaskPriority_value = map[string]int32{
+		"TASK_PRIORITY_NONE":   0,
+		"TASK_PRIORITY_LOW":    1,
+		"TASK_PRIORITY_MEDIUM": 2,
+		"TASK_PRIORITY_HIGH":   3,
+		"TASK_PRIORITY_URGENT": 4,
+	}
+)
+
+func (x TaskPriority) Enum() *TaskPriority {
+	p := new(TaskPriority)
+	*p = x
+	return p
+}
+
+func (x TaskPriority) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskPriority) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[17].Descriptor()
+}
+
+func (TaskPriority) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[17]
+}
+
+func (x TaskPriority) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskPriority.Descriptor instead.
+func (TaskPriority) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{17}
+}
+
+type LabelTone int32
+
+const (
+	LabelTone_LABEL_TONE_UNSPECIFIED LabelTone = 0
+	LabelTone_LABEL_TONE_NEUTRAL     LabelTone = 1
+	LabelTone_LABEL_TONE_ACCENT      LabelTone = 2
+	LabelTone_LABEL_TONE_SUCCESS     LabelTone = 3
+	LabelTone_LABEL_TONE_WARNING     LabelTone = 4
+	LabelTone_LABEL_TONE_DANGER      LabelTone = 5
+)
+
+// Enum value maps for LabelTone.
+var (
+	LabelTone_name = map[int32]string{
+		0: "LABEL_TONE_UNSPECIFIED",
+		1: "LABEL_TONE_NEUTRAL",
+		2: "LABEL_TONE_ACCENT",
+		3: "LABEL_TONE_SUCCESS",
+		4: "LABEL_TONE_WARNING",
+		5: "LABEL_TONE_DANGER",
+	}
+	LabelTone_value = map[string]int32{
+		"LABEL_TONE_UNSPECIFIED": 0,
+		"LABEL_TONE_NEUTRAL":     1,
+		"LABEL_TONE_ACCENT":      2,
+		"LABEL_TONE_SUCCESS":     3,
+		"LABEL_TONE_WARNING":     4,
+		"LABEL_TONE_DANGER":      5,
+	}
+)
+
+func (x LabelTone) Enum() *LabelTone {
+	p := new(LabelTone)
+	*p = x
+	return p
+}
+
+func (x LabelTone) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (LabelTone) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[18].Descriptor()
+}
+
+func (LabelTone) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[18]
+}
+
+func (x LabelTone) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use LabelTone.Descriptor instead.
+func (LabelTone) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{18}
+}
+
+type TaskStatusFilter int32
+
+const (
+	TaskStatusFilter_TASK_STATUS_FILTER_UNSPECIFIED TaskStatusFilter = 0 // defaults to ALL
+	TaskStatusFilter_TASK_STATUS_FILTER_OPEN        TaskStatusFilter = 1
+	TaskStatusFilter_TASK_STATUS_FILTER_COMPLETED   TaskStatusFilter = 2
+	TaskStatusFilter_TASK_STATUS_FILTER_ALL         TaskStatusFilter = 3
+)
+
+// Enum value maps for TaskStatusFilter.
+var (
+	TaskStatusFilter_name = map[int32]string{
+		0: "TASK_STATUS_FILTER_UNSPECIFIED",
+		1: "TASK_STATUS_FILTER_OPEN",
+		2: "TASK_STATUS_FILTER_COMPLETED",
+		3: "TASK_STATUS_FILTER_ALL",
+	}
+	TaskStatusFilter_value = map[string]int32{
+		"TASK_STATUS_FILTER_UNSPECIFIED": 0,
+		"TASK_STATUS_FILTER_OPEN":        1,
+		"TASK_STATUS_FILTER_COMPLETED":   2,
+		"TASK_STATUS_FILTER_ALL":         3,
+	}
+)
+
+func (x TaskStatusFilter) Enum() *TaskStatusFilter {
+	p := new(TaskStatusFilter)
+	*p = x
+	return p
+}
+
+func (x TaskStatusFilter) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskStatusFilter) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[19].Descriptor()
+}
+
+func (TaskStatusFilter) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[19]
+}
+
+func (x TaskStatusFilter) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskStatusFilter.Descriptor instead.
+func (TaskStatusFilter) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{19}
+}
+
+type TaskSort int32
+
+const (
+	TaskSort_TASK_SORT_UNSPECIFIED TaskSort = 0 // defaults to BOARD
+	TaskSort_TASK_SORT_BOARD       TaskSort = 1
+	TaskSort_TASK_SORT_DUE         TaskSort = 2
+	TaskSort_TASK_SORT_PRIORITY    TaskSort = 3
+	TaskSort_TASK_SORT_UPDATED     TaskSort = 4
+)
+
+// Enum value maps for TaskSort.
+var (
+	TaskSort_name = map[int32]string{
+		0: "TASK_SORT_UNSPECIFIED",
+		1: "TASK_SORT_BOARD",
+		2: "TASK_SORT_DUE",
+		3: "TASK_SORT_PRIORITY",
+		4: "TASK_SORT_UPDATED",
+	}
+	TaskSort_value = map[string]int32{
+		"TASK_SORT_UNSPECIFIED": 0,
+		"TASK_SORT_BOARD":       1,
+		"TASK_SORT_DUE":         2,
+		"TASK_SORT_PRIORITY":    3,
+		"TASK_SORT_UPDATED":     4,
+	}
+)
+
+func (x TaskSort) Enum() *TaskSort {
+	p := new(TaskSort)
+	*p = x
+	return p
+}
+
+func (x TaskSort) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskSort) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[20].Descriptor()
+}
+
+func (TaskSort) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[20]
+}
+
+func (x TaskSort) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskSort.Descriptor instead.
+func (TaskSort) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{20}
+}
+
+type TaskLinkKind int32
+
+const (
+	TaskLinkKind_TASK_LINK_KIND_UNSPECIFIED   TaskLinkKind = 0
+	TaskLinkKind_TASK_LINK_KIND_MESSAGE       TaskLinkKind = 1
+	TaskLinkKind_TASK_LINK_KIND_ROOM          TaskLinkKind = 2
+	TaskLinkKind_TASK_LINK_KIND_DOCUMENT_ROOM TaskLinkKind = 3
+	TaskLinkKind_TASK_LINK_KIND_FORUM_POST    TaskLinkKind = 4
+	TaskLinkKind_TASK_LINK_KIND_EXTERNAL_URL  TaskLinkKind = 5
+)
+
+// Enum value maps for TaskLinkKind.
+var (
+	TaskLinkKind_name = map[int32]string{
+		0: "TASK_LINK_KIND_UNSPECIFIED",
+		1: "TASK_LINK_KIND_MESSAGE",
+		2: "TASK_LINK_KIND_ROOM",
+		3: "TASK_LINK_KIND_DOCUMENT_ROOM",
+		4: "TASK_LINK_KIND_FORUM_POST",
+		5: "TASK_LINK_KIND_EXTERNAL_URL",
+	}
+	TaskLinkKind_value = map[string]int32{
+		"TASK_LINK_KIND_UNSPECIFIED":   0,
+		"TASK_LINK_KIND_MESSAGE":       1,
+		"TASK_LINK_KIND_ROOM":          2,
+		"TASK_LINK_KIND_DOCUMENT_ROOM": 3,
+		"TASK_LINK_KIND_FORUM_POST":    4,
+		"TASK_LINK_KIND_EXTERNAL_URL":  5,
+	}
+)
+
+func (x TaskLinkKind) Enum() *TaskLinkKind {
+	p := new(TaskLinkKind)
+	*p = x
+	return p
+}
+
+func (x TaskLinkKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskLinkKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[21].Descriptor()
+}
+
+func (TaskLinkKind) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[21]
+}
+
+func (x TaskLinkKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskLinkKind.Descriptor instead.
+func (TaskLinkKind) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{21}
+}
+
+type NotificationKind int32
+
+const (
+	NotificationKind_NOTIFICATION_KIND_UNSPECIFIED    NotificationKind = 0
+	NotificationKind_NOTIFICATION_KIND_ASSIGNED       NotificationKind = 1
+	NotificationKind_NOTIFICATION_KIND_MENTIONED      NotificationKind = 2
+	NotificationKind_NOTIFICATION_KIND_COMMENTED      NotificationKind = 3
+	NotificationKind_NOTIFICATION_KIND_COMPLETED      NotificationKind = 4
+	NotificationKind_NOTIFICATION_KIND_PROJECT_ACCESS NotificationKind = 5
+)
+
+// Enum value maps for NotificationKind.
+var (
+	NotificationKind_name = map[int32]string{
+		0: "NOTIFICATION_KIND_UNSPECIFIED",
+		1: "NOTIFICATION_KIND_ASSIGNED",
+		2: "NOTIFICATION_KIND_MENTIONED",
+		3: "NOTIFICATION_KIND_COMMENTED",
+		4: "NOTIFICATION_KIND_COMPLETED",
+		5: "NOTIFICATION_KIND_PROJECT_ACCESS",
+	}
+	NotificationKind_value = map[string]int32{
+		"NOTIFICATION_KIND_UNSPECIFIED":    0,
+		"NOTIFICATION_KIND_ASSIGNED":       1,
+		"NOTIFICATION_KIND_MENTIONED":      2,
+		"NOTIFICATION_KIND_COMMENTED":      3,
+		"NOTIFICATION_KIND_COMPLETED":      4,
+		"NOTIFICATION_KIND_PROJECT_ACCESS": 5,
+	}
+)
+
+func (x NotificationKind) Enum() *NotificationKind {
+	p := new(NotificationKind)
+	*p = x
+	return p
+}
+
+func (x NotificationKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (NotificationKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[22].Descriptor()
+}
+
+func (NotificationKind) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[22]
+}
+
+func (x NotificationKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use NotificationKind.Descriptor instead.
+func (NotificationKind) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{22}
+}
+
+type ProjectEventType int32
+
+const (
+	ProjectEventType_PROJECT_EVENT_TYPE_UNSPECIFIED     ProjectEventType = 0
+	ProjectEventType_PROJECT_EVENT_TYPE_PROJECT_UPDATED ProjectEventType = 1
+	ProjectEventType_PROJECT_EVENT_TYPE_PROJECT_DELETED ProjectEventType = 2
+	ProjectEventType_PROJECT_EVENT_TYPE_SECTION_CREATED ProjectEventType = 3
+	ProjectEventType_PROJECT_EVENT_TYPE_SECTION_UPDATED ProjectEventType = 4
+	ProjectEventType_PROJECT_EVENT_TYPE_SECTION_DELETED ProjectEventType = 5
+	ProjectEventType_PROJECT_EVENT_TYPE_LABEL_CREATED   ProjectEventType = 6
+	ProjectEventType_PROJECT_EVENT_TYPE_LABEL_UPDATED   ProjectEventType = 7
+	ProjectEventType_PROJECT_EVENT_TYPE_LABEL_DELETED   ProjectEventType = 8
+	ProjectEventType_PROJECT_EVENT_TYPE_TASK_CREATED    ProjectEventType = 9
+	ProjectEventType_PROJECT_EVENT_TYPE_TASK_UPDATED    ProjectEventType = 10
+	ProjectEventType_PROJECT_EVENT_TYPE_TASK_MOVED      ProjectEventType = 11
+	ProjectEventType_PROJECT_EVENT_TYPE_TASK_DELETED    ProjectEventType = 12
+	ProjectEventType_PROJECT_EVENT_TYPE_COMMENT_CREATED ProjectEventType = 13
+	ProjectEventType_PROJECT_EVENT_TYPE_COMMENT_UPDATED ProjectEventType = 14
+	ProjectEventType_PROJECT_EVENT_TYPE_COMMENT_DELETED ProjectEventType = 15
+)
+
+// Enum value maps for ProjectEventType.
+var (
+	ProjectEventType_name = map[int32]string{
+		0:  "PROJECT_EVENT_TYPE_UNSPECIFIED",
+		1:  "PROJECT_EVENT_TYPE_PROJECT_UPDATED",
+		2:  "PROJECT_EVENT_TYPE_PROJECT_DELETED",
+		3:  "PROJECT_EVENT_TYPE_SECTION_CREATED",
+		4:  "PROJECT_EVENT_TYPE_SECTION_UPDATED",
+		5:  "PROJECT_EVENT_TYPE_SECTION_DELETED",
+		6:  "PROJECT_EVENT_TYPE_LABEL_CREATED",
+		7:  "PROJECT_EVENT_TYPE_LABEL_UPDATED",
+		8:  "PROJECT_EVENT_TYPE_LABEL_DELETED",
+		9:  "PROJECT_EVENT_TYPE_TASK_CREATED",
+		10: "PROJECT_EVENT_TYPE_TASK_UPDATED",
+		11: "PROJECT_EVENT_TYPE_TASK_MOVED",
+		12: "PROJECT_EVENT_TYPE_TASK_DELETED",
+		13: "PROJECT_EVENT_TYPE_COMMENT_CREATED",
+		14: "PROJECT_EVENT_TYPE_COMMENT_UPDATED",
+		15: "PROJECT_EVENT_TYPE_COMMENT_DELETED",
+	}
+	ProjectEventType_value = map[string]int32{
+		"PROJECT_EVENT_TYPE_UNSPECIFIED":     0,
+		"PROJECT_EVENT_TYPE_PROJECT_UPDATED": 1,
+		"PROJECT_EVENT_TYPE_PROJECT_DELETED": 2,
+		"PROJECT_EVENT_TYPE_SECTION_CREATED": 3,
+		"PROJECT_EVENT_TYPE_SECTION_UPDATED": 4,
+		"PROJECT_EVENT_TYPE_SECTION_DELETED": 5,
+		"PROJECT_EVENT_TYPE_LABEL_CREATED":   6,
+		"PROJECT_EVENT_TYPE_LABEL_UPDATED":   7,
+		"PROJECT_EVENT_TYPE_LABEL_DELETED":   8,
+		"PROJECT_EVENT_TYPE_TASK_CREATED":    9,
+		"PROJECT_EVENT_TYPE_TASK_UPDATED":    10,
+		"PROJECT_EVENT_TYPE_TASK_MOVED":      11,
+		"PROJECT_EVENT_TYPE_TASK_DELETED":    12,
+		"PROJECT_EVENT_TYPE_COMMENT_CREATED": 13,
+		"PROJECT_EVENT_TYPE_COMMENT_UPDATED": 14,
+		"PROJECT_EVENT_TYPE_COMMENT_DELETED": 15,
+	}
+)
+
+func (x ProjectEventType) Enum() *ProjectEventType {
+	p := new(ProjectEventType)
+	*p = x
+	return p
+}
+
+func (x ProjectEventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ProjectEventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_chat_v1_chat_proto_enumTypes[23].Descriptor()
+}
+
+func (ProjectEventType) Type() protoreflect.EnumType {
+	return &file_chat_v1_chat_proto_enumTypes[23]
+}
+
+func (x ProjectEventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ProjectEventType.Descriptor instead.
+func (ProjectEventType) EnumDescriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{23}
+}
+
 type User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1066,6 +1814,7 @@ type Message struct {
 	DeletedAt        *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
 	Reactions        []*MessageReaction     `protobuf:"bytes,13,rep,name=reactions,proto3" json:"reactions,omitempty"`
 	Pinned           bool                   `protobuf:"varint,14,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	TaskRefIds       []string               `protobuf:"bytes,15,rep,name=task_ref_ids,json=taskRefIds,proto3" json:"task_ref_ids,omitempty"` // linked task ids (resolved live via ResolveTaskRefs)
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1196,6 +1945,13 @@ func (x *Message) GetPinned() bool {
 		return x.Pinned
 	}
 	return false
+}
+
+func (x *Message) GetTaskRefIds() []string {
+	if x != nil {
+		return x.TaskRefIds
+	}
+	return nil
 }
 
 type ReadState struct {
@@ -6061,6 +6817,7 @@ type SendMessageRequest struct {
 	Text             string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	AttachmentIds    []string               `protobuf:"bytes,5,rep,name=attachment_ids,json=attachmentIds,proto3" json:"attachment_ids,omitempty"`
 	ReplyToMessageId string                 `protobuf:"bytes,6,opt,name=reply_to_message_id,json=replyToMessageId,proto3" json:"reply_to_message_id,omitempty"`
+	TaskRefs         []string               `protobuf:"bytes,7,rep,name=task_refs,json=taskRefs,proto3" json:"task_refs,omitempty"` // optional linked task ids (<=5, viewable by sender)
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -6135,6 +6892,13 @@ func (x *SendMessageRequest) GetReplyToMessageId() string {
 		return x.ReplyToMessageId
 	}
 	return ""
+}
+
+func (x *SendMessageRequest) GetTaskRefs() []string {
+	if x != nil {
+		return x.TaskRefs
+	}
+	return nil
 }
 
 type EditMessageRequest struct {
@@ -7346,7 +8110,8 @@ type CreateUploadRequest struct {
 	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
 	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	Size          uint64                 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
-	RoomId        string                 `protobuf:"bytes,4,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"` // optional binding
+	RoomId        string                 `protobuf:"bytes,4,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`                     // optional binding (must be empty for TASK_ATTACHMENT)
+	Purpose       AttachmentPurpose      `protobuf:"varint,5,opt,name=purpose,proto3,enum=chat.v1.AttachmentPurpose" json:"purpose,omitempty"` // default MESSAGE
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7407,6 +8172,13 @@ func (x *CreateUploadRequest) GetRoomId() string {
 		return x.RoomId
 	}
 	return ""
+}
+
+func (x *CreateUploadRequest) GetPurpose() AttachmentPurpose {
+	if x != nil {
+		return x.Purpose
+	}
+	return AttachmentPurpose_ATTACHMENT_PURPOSE_UNSPECIFIED
 }
 
 type CreateUploadResponse struct {
@@ -8677,6 +9449,5888 @@ func (x *SearchMessagesResponse) GetTookMs() uint32 {
 	return 0
 }
 
+type Project struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	WorkspaceId         string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Key                 string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	Name                string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	DescriptionMarkdown string                 `protobuf:"bytes,5,opt,name=description_markdown,json=descriptionMarkdown,proto3" json:"description_markdown,omitempty"`
+	Visibility          ProjectVisibility      `protobuf:"varint,6,opt,name=visibility,proto3,enum=chat.v1.ProjectVisibility" json:"visibility,omitempty"`
+	LeadId              string                 `protobuf:"bytes,7,opt,name=lead_id,json=leadId,proto3" json:"lead_id,omitempty"`
+	Status              ProjectStatus          `protobuf:"varint,8,opt,name=status,proto3,enum=chat.v1.ProjectStatus" json:"status,omitempty"`
+	ActivitySeq         int64                  `protobuf:"varint,9,opt,name=activity_seq,json=activitySeq,proto3" json:"activity_seq,omitempty"`
+	Version             int64                  `protobuf:"varint,10,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedBy           string                 `protobuf:"bytes,11,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt           *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	ArchivedAt          *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=archived_at,json=archivedAt,proto3" json:"archived_at,omitempty"`
+	DeletedAt           *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	CallerPermissions   uint32                 `protobuf:"varint,16,opt,name=caller_permissions,json=callerPermissions,proto3" json:"caller_permissions,omitempty"` // bitmask of ProjectPermissions
+	OpenTaskCount       uint32                 `protobuf:"varint,17,opt,name=open_task_count,json=openTaskCount,proto3" json:"open_task_count,omitempty"`
+	MemberCount         uint32                 `protobuf:"varint,18,opt,name=member_count,json=memberCount,proto3" json:"member_count,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *Project) Reset() {
+	*x = Project{}
+	mi := &file_chat_v1_chat_proto_msgTypes[139]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Project) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Project) ProtoMessage() {}
+
+func (x *Project) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[139]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Project.ProtoReflect.Descriptor instead.
+func (*Project) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{139}
+}
+
+func (x *Project) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Project) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *Project) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *Project) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Project) GetDescriptionMarkdown() string {
+	if x != nil {
+		return x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *Project) GetVisibility() ProjectVisibility {
+	if x != nil {
+		return x.Visibility
+	}
+	return ProjectVisibility_PROJECT_VISIBILITY_UNSPECIFIED
+}
+
+func (x *Project) GetLeadId() string {
+	if x != nil {
+		return x.LeadId
+	}
+	return ""
+}
+
+func (x *Project) GetStatus() ProjectStatus {
+	if x != nil {
+		return x.Status
+	}
+	return ProjectStatus_PROJECT_STATUS_UNSPECIFIED
+}
+
+func (x *Project) GetActivitySeq() int64 {
+	if x != nil {
+		return x.ActivitySeq
+	}
+	return 0
+}
+
+func (x *Project) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Project) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Project) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Project) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *Project) GetArchivedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ArchivedAt
+	}
+	return nil
+}
+
+func (x *Project) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *Project) GetCallerPermissions() uint32 {
+	if x != nil {
+		return x.CallerPermissions
+	}
+	return 0
+}
+
+func (x *Project) GetOpenTaskCount() uint32 {
+	if x != nil {
+		return x.OpenTaskCount
+	}
+	return 0
+}
+
+func (x *Project) GetMemberCount() uint32 {
+	if x != nil {
+		return x.MemberCount
+	}
+	return 0
+}
+
+type ProjectMember struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Role          ProjectMemberRole      `protobuf:"varint,3,opt,name=role,proto3,enum=chat.v1.ProjectMemberRole" json:"role,omitempty"`
+	JoinedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=joined_at,json=joinedAt,proto3" json:"joined_at,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Handle        string                 `protobuf:"bytes,6,opt,name=handle,proto3" json:"handle,omitempty"`
+	AvatarUrl     string                 `protobuf:"bytes,7,opt,name=avatar_url,json=avatarUrl,proto3" json:"avatar_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectMember) Reset() {
+	*x = ProjectMember{}
+	mi := &file_chat_v1_chat_proto_msgTypes[140]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectMember) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectMember) ProtoMessage() {}
+
+func (x *ProjectMember) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[140]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectMember.ProtoReflect.Descriptor instead.
+func (*ProjectMember) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{140}
+}
+
+func (x *ProjectMember) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ProjectMember) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ProjectMember) GetRole() ProjectMemberRole {
+	if x != nil {
+		return x.Role
+	}
+	return ProjectMemberRole_PROJECT_MEMBER_ROLE_UNSPECIFIED
+}
+
+func (x *ProjectMember) GetJoinedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.JoinedAt
+	}
+	return nil
+}
+
+func (x *ProjectMember) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *ProjectMember) GetHandle() string {
+	if x != nil {
+		return x.Handle
+	}
+	return ""
+}
+
+func (x *ProjectMember) GetAvatarUrl() string {
+	if x != nil {
+		return x.AvatarUrl
+	}
+	return ""
+}
+
+type ProjectSection struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Kind          SectionKind            `protobuf:"varint,4,opt,name=kind,proto3,enum=chat.v1.SectionKind" json:"kind,omitempty"`
+	Rank          string                 `protobuf:"bytes,5,opt,name=rank,proto3" json:"rank,omitempty"`
+	Version       int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectSection) Reset() {
+	*x = ProjectSection{}
+	mi := &file_chat_v1_chat_proto_msgTypes[141]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectSection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectSection) ProtoMessage() {}
+
+func (x *ProjectSection) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[141]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectSection.ProtoReflect.Descriptor instead.
+func (*ProjectSection) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{141}
+}
+
+func (x *ProjectSection) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ProjectSection) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ProjectSection) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ProjectSection) GetKind() SectionKind {
+	if x != nil {
+		return x.Kind
+	}
+	return SectionKind_SECTION_KIND_UNSPECIFIED
+}
+
+func (x *ProjectSection) GetRank() string {
+	if x != nil {
+		return x.Rank
+	}
+	return ""
+}
+
+func (x *ProjectSection) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ProjectSection) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ProjectSection) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type Label struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Tone          LabelTone              `protobuf:"varint,4,opt,name=tone,proto3,enum=chat.v1.LabelTone" json:"tone,omitempty"`
+	Version       int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Label) Reset() {
+	*x = Label{}
+	mi := &file_chat_v1_chat_proto_msgTypes[142]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Label) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Label) ProtoMessage() {}
+
+func (x *Label) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[142]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Label.ProtoReflect.Descriptor instead.
+func (*Label) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{142}
+}
+
+func (x *Label) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Label) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *Label) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Label) GetTone() LabelTone {
+	if x != nil {
+		return x.Tone
+	}
+	return LabelTone_LABEL_TONE_UNSPECIFIED
+}
+
+func (x *Label) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Label) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Label) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type Task struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId           string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	ProjectKey          string                 `protobuf:"bytes,3,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	Number              int64                  `protobuf:"varint,4,opt,name=number,proto3" json:"number,omitempty"`
+	TaskRef             string                 `protobuf:"bytes,5,opt,name=task_ref,json=taskRef,proto3" json:"task_ref,omitempty"` // "<project.key>-<number>", e.g. "OPS-12"
+	SectionId           string                 `protobuf:"bytes,6,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	Title               string                 `protobuf:"bytes,7,opt,name=title,proto3" json:"title,omitempty"`
+	DescriptionMarkdown string                 `protobuf:"bytes,8,opt,name=description_markdown,json=descriptionMarkdown,proto3" json:"description_markdown,omitempty"`
+	AssigneeId          string                 `protobuf:"bytes,9,opt,name=assignee_id,json=assigneeId,proto3" json:"assignee_id,omitempty"`
+	Priority            TaskPriority           `protobuf:"varint,10,opt,name=priority,proto3,enum=chat.v1.TaskPriority" json:"priority,omitempty"`
+	DueDate             string                 `protobuf:"bytes,11,opt,name=due_date,json=dueDate,proto3" json:"due_date,omitempty"` // YYYY-MM-DD calendar date; empty = unset
+	LabelIds            []string               `protobuf:"bytes,12,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
+	CreatedBy           string                 `protobuf:"bytes,13,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CompletedAt         *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	Rank                string                 `protobuf:"bytes,15,opt,name=rank,proto3" json:"rank,omitempty"`
+	Version             int64                  `protobuf:"varint,16,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt           *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	DeletedAt           *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	Watching            bool                   `protobuf:"varint,20,opt,name=watching,proto3" json:"watching,omitempty"` // per-caller watch state
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *Task) Reset() {
+	*x = Task{}
+	mi := &file_chat_v1_chat_proto_msgTypes[143]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Task) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Task) ProtoMessage() {}
+
+func (x *Task) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[143]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Task.ProtoReflect.Descriptor instead.
+func (*Task) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{143}
+}
+
+func (x *Task) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Task) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *Task) GetProjectKey() string {
+	if x != nil {
+		return x.ProjectKey
+	}
+	return ""
+}
+
+func (x *Task) GetNumber() int64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *Task) GetTaskRef() string {
+	if x != nil {
+		return x.TaskRef
+	}
+	return ""
+}
+
+func (x *Task) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *Task) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Task) GetDescriptionMarkdown() string {
+	if x != nil {
+		return x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *Task) GetAssigneeId() string {
+	if x != nil {
+		return x.AssigneeId
+	}
+	return ""
+}
+
+func (x *Task) GetPriority() TaskPriority {
+	if x != nil {
+		return x.Priority
+	}
+	return TaskPriority_TASK_PRIORITY_NONE
+}
+
+func (x *Task) GetDueDate() string {
+	if x != nil {
+		return x.DueDate
+	}
+	return ""
+}
+
+func (x *Task) GetLabelIds() []string {
+	if x != nil {
+		return x.LabelIds
+	}
+	return nil
+}
+
+func (x *Task) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Task) GetCompletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return nil
+}
+
+func (x *Task) GetRank() string {
+	if x != nil {
+		return x.Rank
+	}
+	return ""
+}
+
+func (x *Task) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *Task) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Task) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *Task) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *Task) GetWatching() bool {
+	if x != nil {
+		return x.Watching
+	}
+	return false
+}
+
+type ChecklistItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	Done          bool                   `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
+	Rank          string                 `protobuf:"bytes,5,opt,name=rank,proto3" json:"rank,omitempty"`
+	Version       int64                  `protobuf:"varint,6,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	TaskVersion   int64                  `protobuf:"varint,9,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"` // parent task version after mutation (0 when not applicable)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChecklistItem) Reset() {
+	*x = ChecklistItem{}
+	mi := &file_chat_v1_chat_proto_msgTypes[144]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChecklistItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChecklistItem) ProtoMessage() {}
+
+func (x *ChecklistItem) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[144]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChecklistItem.ProtoReflect.Descriptor instead.
+func (*ChecklistItem) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{144}
+}
+
+func (x *ChecklistItem) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ChecklistItem) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ChecklistItem) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ChecklistItem) GetDone() bool {
+	if x != nil {
+		return x.Done
+	}
+	return false
+}
+
+func (x *ChecklistItem) GetRank() string {
+	if x != nil {
+		return x.Rank
+	}
+	return ""
+}
+
+func (x *ChecklistItem) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ChecklistItem) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ChecklistItem) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *ChecklistItem) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type TaskComment struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Id                string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TaskId            string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	AuthorId          string                 `protobuf:"bytes,3,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	BodyMarkdown      string                 `protobuf:"bytes,4,opt,name=body_markdown,json=bodyMarkdown,proto3" json:"body_markdown,omitempty"`
+	Version           int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	ClientCommentId   string                 `protobuf:"bytes,6,opt,name=client_comment_id,json=clientCommentId,proto3" json:"client_comment_id,omitempty"`
+	CreatedAt         *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	EditedAt          *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=edited_at,json=editedAt,proto3" json:"edited_at,omitempty"`
+	DeletedAt         *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
+	AuthorDisplayName string                 `protobuf:"bytes,10,opt,name=author_display_name,json=authorDisplayName,proto3" json:"author_display_name,omitempty"`
+	AuthorHandle      string                 `protobuf:"bytes,11,opt,name=author_handle,json=authorHandle,proto3" json:"author_handle,omitempty"`
+	AuthorAvatarUrl   string                 `protobuf:"bytes,12,opt,name=author_avatar_url,json=authorAvatarUrl,proto3" json:"author_avatar_url,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *TaskComment) Reset() {
+	*x = TaskComment{}
+	mi := &file_chat_v1_chat_proto_msgTypes[145]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskComment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskComment) ProtoMessage() {}
+
+func (x *TaskComment) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[145]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskComment.ProtoReflect.Descriptor instead.
+func (*TaskComment) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{145}
+}
+
+func (x *TaskComment) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TaskComment) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskComment) GetAuthorId() string {
+	if x != nil {
+		return x.AuthorId
+	}
+	return ""
+}
+
+func (x *TaskComment) GetBodyMarkdown() string {
+	if x != nil {
+		return x.BodyMarkdown
+	}
+	return ""
+}
+
+func (x *TaskComment) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *TaskComment) GetClientCommentId() string {
+	if x != nil {
+		return x.ClientCommentId
+	}
+	return ""
+}
+
+func (x *TaskComment) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *TaskComment) GetEditedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EditedAt
+	}
+	return nil
+}
+
+func (x *TaskComment) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *TaskComment) GetAuthorDisplayName() string {
+	if x != nil {
+		return x.AuthorDisplayName
+	}
+	return ""
+}
+
+func (x *TaskComment) GetAuthorHandle() string {
+	if x != nil {
+		return x.AuthorHandle
+	}
+	return ""
+}
+
+func (x *TaskComment) GetAuthorAvatarUrl() string {
+	if x != nil {
+		return x.AuthorAvatarUrl
+	}
+	return ""
+}
+
+type TaskAttachment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Attachment    *Attachment            `protobuf:"bytes,2,opt,name=attachment,proto3" json:"attachment,omitempty"`
+	AddedBy       string                 `protobuf:"bytes,3,opt,name=added_by,json=addedBy,proto3" json:"added_by,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	TaskVersion   int64                  `protobuf:"varint,5,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"` // parent task version after mutation (0 when not applicable)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskAttachment) Reset() {
+	*x = TaskAttachment{}
+	mi := &file_chat_v1_chat_proto_msgTypes[146]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskAttachment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskAttachment) ProtoMessage() {}
+
+func (x *TaskAttachment) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[146]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskAttachment.ProtoReflect.Descriptor instead.
+func (*TaskAttachment) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{146}
+}
+
+func (x *TaskAttachment) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskAttachment) GetAttachment() *Attachment {
+	if x != nil {
+		return x.Attachment
+	}
+	return nil
+}
+
+func (x *TaskAttachment) GetAddedBy() string {
+	if x != nil {
+		return x.AddedBy
+	}
+	return ""
+}
+
+func (x *TaskAttachment) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *TaskAttachment) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type TaskLink struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Kind          TaskLinkKind           `protobuf:"varint,3,opt,name=kind,proto3,enum=chat.v1.TaskLinkKind" json:"kind,omitempty"`
+	RefId         string                 `protobuf:"bytes,4,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"`
+	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"` // EXTERNAL_URL only
+	CreatedBy     string                 `protobuf:"bytes,6,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Accessible    bool                   `protobuf:"varint,8,opt,name=accessible,proto3" json:"accessible,omitempty"`                       // resolved live for caller
+	Title         string                 `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`                                  // empty when inaccessible
+	Snippet       string                 `protobuf:"bytes,10,opt,name=snippet,proto3" json:"snippet,omitempty"`                             // empty when inaccessible
+	TaskVersion   int64                  `protobuf:"varint,11,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"` // parent task version after mutation (0 when not applicable)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskLink) Reset() {
+	*x = TaskLink{}
+	mi := &file_chat_v1_chat_proto_msgTypes[147]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskLink) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskLink) ProtoMessage() {}
+
+func (x *TaskLink) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[147]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskLink.ProtoReflect.Descriptor instead.
+func (*TaskLink) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{147}
+}
+
+func (x *TaskLink) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TaskLink) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskLink) GetKind() TaskLinkKind {
+	if x != nil {
+		return x.Kind
+	}
+	return TaskLinkKind_TASK_LINK_KIND_UNSPECIFIED
+}
+
+func (x *TaskLink) GetRefId() string {
+	if x != nil {
+		return x.RefId
+	}
+	return ""
+}
+
+func (x *TaskLink) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *TaskLink) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *TaskLink) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *TaskLink) GetAccessible() bool {
+	if x != nil {
+		return x.Accessible
+	}
+	return false
+}
+
+func (x *TaskLink) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *TaskLink) GetSnippet() string {
+	if x != nil {
+		return x.Snippet
+	}
+	return ""
+}
+
+func (x *TaskLink) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type ProjectView struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	Project                 *Project               `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	CallerPermissions       uint32                 `protobuf:"varint,2,opt,name=caller_permissions,json=callerPermissions,proto3" json:"caller_permissions,omitempty"`
+	Sections                []*ProjectSection      `protobuf:"bytes,3,rep,name=sections,proto3" json:"sections,omitempty"`
+	Labels                  []*Label               `protobuf:"bytes,4,rep,name=labels,proto3" json:"labels,omitempty"`
+	Members                 []*ProjectMember       `protobuf:"bytes,5,rep,name=members,proto3" json:"members,omitempty"`
+	ActivitySeq             int64                  `protobuf:"varint,6,opt,name=activity_seq,json=activitySeq,proto3" json:"activity_seq,omitempty"`
+	UnreadNotificationCount uint32                 `protobuf:"varint,7,opt,name=unread_notification_count,json=unreadNotificationCount,proto3" json:"unread_notification_count,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *ProjectView) Reset() {
+	*x = ProjectView{}
+	mi := &file_chat_v1_chat_proto_msgTypes[148]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectView) ProtoMessage() {}
+
+func (x *ProjectView) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[148]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectView.ProtoReflect.Descriptor instead.
+func (*ProjectView) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{148}
+}
+
+func (x *ProjectView) GetProject() *Project {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ProjectView) GetCallerPermissions() uint32 {
+	if x != nil {
+		return x.CallerPermissions
+	}
+	return 0
+}
+
+func (x *ProjectView) GetSections() []*ProjectSection {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
+func (x *ProjectView) GetLabels() []*Label {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *ProjectView) GetMembers() []*ProjectMember {
+	if x != nil {
+		return x.Members
+	}
+	return nil
+}
+
+func (x *ProjectView) GetActivitySeq() int64 {
+	if x != nil {
+		return x.ActivitySeq
+	}
+	return 0
+}
+
+func (x *ProjectView) GetUnreadNotificationCount() uint32 {
+	if x != nil {
+		return x.UnreadNotificationCount
+	}
+	return 0
+}
+
+type TaskDetail struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Task              *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Labels            []*Label               `protobuf:"bytes,2,rep,name=labels,proto3" json:"labels,omitempty"`
+	Checklist         []*ChecklistItem       `protobuf:"bytes,3,rep,name=checklist,proto3" json:"checklist,omitempty"`
+	Links             []*TaskLink            `protobuf:"bytes,4,rep,name=links,proto3" json:"links,omitempty"`
+	Attachments       []*TaskAttachment      `protobuf:"bytes,5,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Watching          bool                   `protobuf:"varint,6,opt,name=watching,proto3" json:"watching,omitempty"`
+	CallerPermissions uint32                 `protobuf:"varint,7,opt,name=caller_permissions,json=callerPermissions,proto3" json:"caller_permissions,omitempty"`
+	CommentCount      uint32                 `protobuf:"varint,8,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *TaskDetail) Reset() {
+	*x = TaskDetail{}
+	mi := &file_chat_v1_chat_proto_msgTypes[149]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskDetail) ProtoMessage() {}
+
+func (x *TaskDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[149]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskDetail.ProtoReflect.Descriptor instead.
+func (*TaskDetail) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{149}
+}
+
+func (x *TaskDetail) GetTask() *Task {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
+func (x *TaskDetail) GetLabels() []*Label {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *TaskDetail) GetChecklist() []*ChecklistItem {
+	if x != nil {
+		return x.Checklist
+	}
+	return nil
+}
+
+func (x *TaskDetail) GetLinks() []*TaskLink {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+func (x *TaskDetail) GetAttachments() []*TaskAttachment {
+	if x != nil {
+		return x.Attachments
+	}
+	return nil
+}
+
+func (x *TaskDetail) GetWatching() bool {
+	if x != nil {
+		return x.Watching
+	}
+	return false
+}
+
+func (x *TaskDetail) GetCallerPermissions() uint32 {
+	if x != nil {
+		return x.CallerPermissions
+	}
+	return 0
+}
+
+func (x *TaskDetail) GetCommentCount() uint32 {
+	if x != nil {
+		return x.CommentCount
+	}
+	return 0
+}
+
+type TaskWatchState struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Watching      bool                   `protobuf:"varint,2,opt,name=watching,proto3" json:"watching,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskWatchState) Reset() {
+	*x = TaskWatchState{}
+	mi := &file_chat_v1_chat_proto_msgTypes[150]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskWatchState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskWatchState) ProtoMessage() {}
+
+func (x *TaskWatchState) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[150]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskWatchState.ProtoReflect.Descriptor instead.
+func (*TaskWatchState) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{150}
+}
+
+func (x *TaskWatchState) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskWatchState) GetWatching() bool {
+	if x != nil {
+		return x.Watching
+	}
+	return false
+}
+
+type TaskDeleted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	DeletedAtMs   int64                  `protobuf:"varint,4,opt,name=deleted_at_ms,json=deletedAtMs,proto3" json:"deleted_at_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskDeleted) Reset() {
+	*x = TaskDeleted{}
+	mi := &file_chat_v1_chat_proto_msgTypes[151]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskDeleted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskDeleted) ProtoMessage() {}
+
+func (x *TaskDeleted) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[151]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskDeleted.ProtoReflect.Descriptor instead.
+func (*TaskDeleted) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{151}
+}
+
+func (x *TaskDeleted) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskDeleted) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *TaskDeleted) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *TaskDeleted) GetDeletedAtMs() int64 {
+	if x != nil {
+		return x.DeletedAtMs
+	}
+	return 0
+}
+
+type SectionDeleted struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId       string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Version         int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	TargetSectionId string                 `protobuf:"bytes,4,opt,name=target_section_id,json=targetSectionId,proto3" json:"target_section_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SectionDeleted) Reset() {
+	*x = SectionDeleted{}
+	mi := &file_chat_v1_chat_proto_msgTypes[152]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SectionDeleted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SectionDeleted) ProtoMessage() {}
+
+func (x *SectionDeleted) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[152]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SectionDeleted.ProtoReflect.Descriptor instead.
+func (*SectionDeleted) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{152}
+}
+
+func (x *SectionDeleted) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SectionDeleted) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *SectionDeleted) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *SectionDeleted) GetTargetSectionId() string {
+	if x != nil {
+		return x.TargetSectionId
+	}
+	return ""
+}
+
+type LabelDeleted struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LabelDeleted) Reset() {
+	*x = LabelDeleted{}
+	mi := &file_chat_v1_chat_proto_msgTypes[153]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LabelDeleted) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LabelDeleted) ProtoMessage() {}
+
+func (x *LabelDeleted) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[153]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LabelDeleted.ProtoReflect.Descriptor instead.
+func (*LabelDeleted) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{153}
+}
+
+func (x *LabelDeleted) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LabelDeleted) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *LabelDeleted) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type ProjectEvent struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Version   uint32                 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"` // always 1
+	ProjectId string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Seq       int64                  `protobuf:"varint,3,opt,name=seq,proto3" json:"seq,omitempty"` // project_activity.seq
+	Type      ProjectEventType       `protobuf:"varint,4,opt,name=type,proto3,enum=chat.v1.ProjectEventType" json:"type,omitempty"`
+	SentAtMs  int64                  `protobuf:"varint,5,opt,name=sent_at_ms,json=sentAtMs,proto3" json:"sent_at_ms,omitempty"`
+	// Types that are valid to be assigned to Payload:
+	//
+	//	*ProjectEvent_Project
+	//	*ProjectEvent_Section
+	//	*ProjectEvent_Label
+	//	*ProjectEvent_Task
+	//	*ProjectEvent_Comment
+	//	*ProjectEvent_TaskDeleted
+	//	*ProjectEvent_SectionDeleted
+	//	*ProjectEvent_LabelDeleted
+	Payload       isProjectEvent_Payload `protobuf_oneof:"payload"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectEvent) Reset() {
+	*x = ProjectEvent{}
+	mi := &file_chat_v1_chat_proto_msgTypes[154]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectEvent) ProtoMessage() {}
+
+func (x *ProjectEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[154]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectEvent.ProtoReflect.Descriptor instead.
+func (*ProjectEvent) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{154}
+}
+
+func (x *ProjectEvent) GetVersion() uint32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ProjectEvent) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ProjectEvent) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *ProjectEvent) GetType() ProjectEventType {
+	if x != nil {
+		return x.Type
+	}
+	return ProjectEventType_PROJECT_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *ProjectEvent) GetSentAtMs() int64 {
+	if x != nil {
+		return x.SentAtMs
+	}
+	return 0
+}
+
+func (x *ProjectEvent) GetPayload() isProjectEvent_Payload {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetProject() *Project {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_Project); ok {
+			return x.Project
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetSection() *ProjectSection {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_Section); ok {
+			return x.Section
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetLabel() *Label {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_Label); ok {
+			return x.Label
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetTask() *Task {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_Task); ok {
+			return x.Task
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetComment() *TaskComment {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_Comment); ok {
+			return x.Comment
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetTaskDeleted() *TaskDeleted {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_TaskDeleted); ok {
+			return x.TaskDeleted
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetSectionDeleted() *SectionDeleted {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_SectionDeleted); ok {
+			return x.SectionDeleted
+		}
+	}
+	return nil
+}
+
+func (x *ProjectEvent) GetLabelDeleted() *LabelDeleted {
+	if x != nil {
+		if x, ok := x.Payload.(*ProjectEvent_LabelDeleted); ok {
+			return x.LabelDeleted
+		}
+	}
+	return nil
+}
+
+type isProjectEvent_Payload interface {
+	isProjectEvent_Payload()
+}
+
+type ProjectEvent_Project struct {
+	Project *Project `protobuf:"bytes,10,opt,name=project,proto3,oneof"`
+}
+
+type ProjectEvent_Section struct {
+	Section *ProjectSection `protobuf:"bytes,11,opt,name=section,proto3,oneof"`
+}
+
+type ProjectEvent_Label struct {
+	Label *Label `protobuf:"bytes,12,opt,name=label,proto3,oneof"`
+}
+
+type ProjectEvent_Task struct {
+	Task *Task `protobuf:"bytes,13,opt,name=task,proto3,oneof"`
+}
+
+type ProjectEvent_Comment struct {
+	Comment *TaskComment `protobuf:"bytes,14,opt,name=comment,proto3,oneof"`
+}
+
+type ProjectEvent_TaskDeleted struct {
+	TaskDeleted *TaskDeleted `protobuf:"bytes,15,opt,name=task_deleted,json=taskDeleted,proto3,oneof"`
+}
+
+type ProjectEvent_SectionDeleted struct {
+	SectionDeleted *SectionDeleted `protobuf:"bytes,16,opt,name=section_deleted,json=sectionDeleted,proto3,oneof"`
+}
+
+type ProjectEvent_LabelDeleted struct {
+	LabelDeleted *LabelDeleted `protobuf:"bytes,17,opt,name=label_deleted,json=labelDeleted,proto3,oneof"`
+}
+
+func (*ProjectEvent_Project) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_Section) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_Label) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_Task) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_Comment) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_TaskDeleted) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_SectionDeleted) isProjectEvent_Payload() {}
+
+func (*ProjectEvent_LabelDeleted) isProjectEvent_Payload() {}
+
+type ProjectSnapshot struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       *Project               `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Sections      []*ProjectSection      `protobuf:"bytes,2,rep,name=sections,proto3" json:"sections,omitempty"`
+	Labels        []*Label               `protobuf:"bytes,3,rep,name=labels,proto3" json:"labels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectSnapshot) Reset() {
+	*x = ProjectSnapshot{}
+	mi := &file_chat_v1_chat_proto_msgTypes[155]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectSnapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectSnapshot) ProtoMessage() {}
+
+func (x *ProjectSnapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[155]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectSnapshot.ProtoReflect.Descriptor instead.
+func (*ProjectSnapshot) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{155}
+}
+
+func (x *ProjectSnapshot) GetProject() *Project {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ProjectSnapshot) GetSections() []*ProjectSection {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
+func (x *ProjectSnapshot) GetLabels() []*Label {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+type Notification struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	WorkspaceId   string                 `protobuf:"bytes,3,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Kind          NotificationKind       `protobuf:"varint,4,opt,name=kind,proto3,enum=chat.v1.NotificationKind" json:"kind,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,5,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,6,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	CommentId     string                 `protobuf:"bytes,7,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	ActorId       string                 `protobuf:"bytes,8,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ReadAt        *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=read_at,json=readAt,proto3" json:"read_at,omitempty"`
+	Version       int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Notification) Reset() {
+	*x = Notification{}
+	mi := &file_chat_v1_chat_proto_msgTypes[156]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Notification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Notification) ProtoMessage() {}
+
+func (x *Notification) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[156]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Notification.ProtoReflect.Descriptor instead.
+func (*Notification) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{156}
+}
+
+func (x *Notification) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Notification) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *Notification) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *Notification) GetKind() NotificationKind {
+	if x != nil {
+		return x.Kind
+	}
+	return NotificationKind_NOTIFICATION_KIND_UNSPECIFIED
+}
+
+func (x *Notification) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *Notification) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *Notification) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *Notification) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+func (x *Notification) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Notification) GetReadAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReadAt
+	}
+	return nil
+}
+
+func (x *Notification) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type NotificationsSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UnreadCount   uint32                 `protobuf:"varint,1,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationsSummary) Reset() {
+	*x = NotificationsSummary{}
+	mi := &file_chat_v1_chat_proto_msgTypes[157]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationsSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationsSummary) ProtoMessage() {}
+
+func (x *NotificationsSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[157]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationsSummary.ProtoReflect.Descriptor instead.
+func (*NotificationsSummary) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{157}
+}
+
+func (x *NotificationsSummary) GetUnreadCount() uint32 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+type ResolveTaskRefItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Accessible    bool                   `protobuf:"varint,2,opt,name=accessible,proto3" json:"accessible,omitempty"`
+	Task          *Task                  `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveTaskRefItem) Reset() {
+	*x = ResolveTaskRefItem{}
+	mi := &file_chat_v1_chat_proto_msgTypes[158]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveTaskRefItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveTaskRefItem) ProtoMessage() {}
+
+func (x *ResolveTaskRefItem) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[158]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveTaskRefItem.ProtoReflect.Descriptor instead.
+func (*ResolveTaskRefItem) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{158}
+}
+
+func (x *ResolveTaskRefItem) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ResolveTaskRefItem) GetAccessible() bool {
+	if x != nil {
+		return x.Accessible
+	}
+	return false
+}
+
+func (x *ResolveTaskRefItem) GetTask() *Task {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
+type CreateProjectRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ClientRequestId     string                 `protobuf:"bytes,1,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	WorkspaceId         string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Name                string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Key                 string                 `protobuf:"bytes,4,opt,name=key,proto3" json:"key,omitempty"` // optional; derived from name when empty
+	DescriptionMarkdown string                 `protobuf:"bytes,5,opt,name=description_markdown,json=descriptionMarkdown,proto3" json:"description_markdown,omitempty"`
+	Visibility          ProjectVisibility      `protobuf:"varint,6,opt,name=visibility,proto3,enum=chat.v1.ProjectVisibility" json:"visibility,omitempty"` // default WORKSPACE
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *CreateProjectRequest) Reset() {
+	*x = CreateProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[159]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateProjectRequest) ProtoMessage() {}
+
+func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[159]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateProjectRequest.ProtoReflect.Descriptor instead.
+func (*CreateProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{159}
+}
+
+func (x *CreateProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *CreateProjectRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *CreateProjectRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateProjectRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *CreateProjectRequest) GetDescriptionMarkdown() string {
+	if x != nil {
+		return x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *CreateProjectRequest) GetVisibility() ProjectVisibility {
+	if x != nil {
+		return x.Visibility
+	}
+	return ProjectVisibility_PROJECT_VISIBILITY_UNSPECIFIED
+}
+
+type GetProjectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProjectRequest) Reset() {
+	*x = GetProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[160]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProjectRequest) ProtoMessage() {}
+
+func (x *GetProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[160]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProjectRequest.ProtoReflect.Descriptor instead.
+func (*GetProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{160}
+}
+
+func (x *GetProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+type ListProjectsRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId     string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	IncludeArchived bool                   `protobuf:"varint,2,opt,name=include_archived,json=includeArchived,proto3" json:"include_archived,omitempty"`
+	Cursor          string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit           uint32                 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"` // default 25, max 100
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListProjectsRequest) Reset() {
+	*x = ListProjectsRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[161]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectsRequest) ProtoMessage() {}
+
+func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[161]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectsRequest.ProtoReflect.Descriptor instead.
+func (*ListProjectsRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{161}
+}
+
+func (x *ListProjectsRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ListProjectsRequest) GetIncludeArchived() bool {
+	if x != nil {
+		return x.IncludeArchived
+	}
+	return false
+}
+
+func (x *ListProjectsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListProjectsRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListProjectsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Projects      []*Project             `protobuf:"bytes,1,rep,name=projects,proto3" json:"projects,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProjectsResponse) Reset() {
+	*x = ListProjectsResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[162]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectsResponse) ProtoMessage() {}
+
+func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[162]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectsResponse.ProtoReflect.Descriptor instead.
+func (*ListProjectsResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{162}
+}
+
+func (x *ListProjectsResponse) GetProjects() []*Project {
+	if x != nil {
+		return x.Projects
+	}
+	return nil
+}
+
+func (x *ListProjectsResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type UpdateProjectRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId           string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	BaseVersion         int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId     string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	Name                *string                `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	DescriptionMarkdown *string                `protobuf:"bytes,5,opt,name=description_markdown,json=descriptionMarkdown,proto3,oneof" json:"description_markdown,omitempty"`
+	Visibility          *ProjectVisibility     `protobuf:"varint,6,opt,name=visibility,proto3,enum=chat.v1.ProjectVisibility,oneof" json:"visibility,omitempty"`
+	LeadId              *string                `protobuf:"bytes,7,opt,name=lead_id,json=leadId,proto3,oneof" json:"lead_id,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UpdateProjectRequest) Reset() {
+	*x = UpdateProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[163]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProjectRequest) ProtoMessage() {}
+
+func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[163]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProjectRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{163}
+}
+
+func (x *UpdateProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *UpdateProjectRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateProjectRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *UpdateProjectRequest) GetDescriptionMarkdown() string {
+	if x != nil && x.DescriptionMarkdown != nil {
+		return *x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *UpdateProjectRequest) GetVisibility() ProjectVisibility {
+	if x != nil && x.Visibility != nil {
+		return *x.Visibility
+	}
+	return ProjectVisibility_PROJECT_VISIBILITY_UNSPECIFIED
+}
+
+func (x *UpdateProjectRequest) GetLeadId() string {
+	if x != nil && x.LeadId != nil {
+		return *x.LeadId
+	}
+	return ""
+}
+
+type ArchiveProjectRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ArchiveProjectRequest) Reset() {
+	*x = ArchiveProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[164]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveProjectRequest) ProtoMessage() {}
+
+func (x *ArchiveProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[164]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArchiveProjectRequest.ProtoReflect.Descriptor instead.
+func (*ArchiveProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{164}
+}
+
+func (x *ArchiveProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ArchiveProjectRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *ArchiveProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UnarchiveProjectRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UnarchiveProjectRequest) Reset() {
+	*x = UnarchiveProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[165]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnarchiveProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnarchiveProjectRequest) ProtoMessage() {}
+
+func (x *UnarchiveProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[165]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnarchiveProjectRequest.ProtoReflect.Descriptor instead.
+func (*UnarchiveProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{165}
+}
+
+func (x *UnarchiveProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *UnarchiveProjectRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UnarchiveProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type DeleteProjectRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	ConfirmKey      string                 `protobuf:"bytes,4,opt,name=confirm_key,json=confirmKey,proto3" json:"confirm_key,omitempty"` // must equal project.key (case-sensitive)
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteProjectRequest) Reset() {
+	*x = DeleteProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[166]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteProjectRequest) ProtoMessage() {}
+
+func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[166]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteProjectRequest.ProtoReflect.Descriptor instead.
+func (*DeleteProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{166}
+}
+
+func (x *DeleteProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *DeleteProjectRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *DeleteProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *DeleteProjectRequest) GetConfirmKey() string {
+	if x != nil {
+		return x.ConfirmKey
+	}
+	return ""
+}
+
+type DeleteProjectResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteProjectResponse) Reset() {
+	*x = DeleteProjectResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[167]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteProjectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteProjectResponse) ProtoMessage() {}
+
+func (x *DeleteProjectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[167]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteProjectResponse.ProtoReflect.Descriptor instead.
+func (*DeleteProjectResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{167}
+}
+
+type JoinProjectRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,2,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *JoinProjectRequest) Reset() {
+	*x = JoinProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[168]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinProjectRequest) ProtoMessage() {}
+
+func (x *JoinProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[168]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinProjectRequest.ProtoReflect.Descriptor instead.
+func (*JoinProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{168}
+}
+
+func (x *JoinProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *JoinProjectRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type ListProjectMembersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProjectMembersRequest) Reset() {
+	*x = ListProjectMembersRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[169]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectMembersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectMembersRequest) ProtoMessage() {}
+
+func (x *ListProjectMembersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[169]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectMembersRequest.ProtoReflect.Descriptor instead.
+func (*ListProjectMembersRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{169}
+}
+
+func (x *ListProjectMembersRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+type ListProjectMembersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Members       []*ProjectMember       `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProjectMembersResponse) Reset() {
+	*x = ListProjectMembersResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[170]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProjectMembersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProjectMembersResponse) ProtoMessage() {}
+
+func (x *ListProjectMembersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[170]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProjectMembersResponse.ProtoReflect.Descriptor instead.
+func (*ListProjectMembersResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{170}
+}
+
+func (x *ListProjectMembersResponse) GetMembers() []*ProjectMember {
+	if x != nil {
+		return x.Members
+	}
+	return nil
+}
+
+type SetProjectMemberRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	UserId          string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Role            ProjectMemberRole      `protobuf:"varint,3,opt,name=role,proto3,enum=chat.v1.ProjectMemberRole" json:"role,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,4,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetProjectMemberRequest) Reset() {
+	*x = SetProjectMemberRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[171]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetProjectMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetProjectMemberRequest) ProtoMessage() {}
+
+func (x *SetProjectMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[171]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetProjectMemberRequest.ProtoReflect.Descriptor instead.
+func (*SetProjectMemberRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{171}
+}
+
+func (x *SetProjectMemberRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *SetProjectMemberRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *SetProjectMemberRequest) GetRole() ProjectMemberRole {
+	if x != nil {
+		return x.Role
+	}
+	return ProjectMemberRole_PROJECT_MEMBER_ROLE_UNSPECIFIED
+}
+
+func (x *SetProjectMemberRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type RemoveProjectMemberRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	UserId          string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *RemoveProjectMemberRequest) Reset() {
+	*x = RemoveProjectMemberRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[172]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveProjectMemberRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveProjectMemberRequest) ProtoMessage() {}
+
+func (x *RemoveProjectMemberRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[172]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveProjectMemberRequest.ProtoReflect.Descriptor instead.
+func (*RemoveProjectMemberRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{172}
+}
+
+func (x *RemoveProjectMemberRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *RemoveProjectMemberRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RemoveProjectMemberRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type RemoveProjectMemberResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveProjectMemberResponse) Reset() {
+	*x = RemoveProjectMemberResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[173]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveProjectMemberResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveProjectMemberResponse) ProtoMessage() {}
+
+func (x *RemoveProjectMemberResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[173]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveProjectMemberResponse.ProtoReflect.Descriptor instead.
+func (*RemoveProjectMemberResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{173}
+}
+
+type CreateSectionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Kind            SectionKind            `protobuf:"varint,3,opt,name=kind,proto3,enum=chat.v1.SectionKind" json:"kind,omitempty"`
+	AfterSectionId  string                 `protobuf:"bytes,4,opt,name=after_section_id,json=afterSectionId,proto3" json:"after_section_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,5,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateSectionRequest) Reset() {
+	*x = CreateSectionRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[174]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSectionRequest) ProtoMessage() {}
+
+func (x *CreateSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[174]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSectionRequest.ProtoReflect.Descriptor instead.
+func (*CreateSectionRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{174}
+}
+
+func (x *CreateSectionRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetKind() SectionKind {
+	if x != nil {
+		return x.Kind
+	}
+	return SectionKind_SECTION_KIND_UNSPECIFIED
+}
+
+func (x *CreateSectionRequest) GetAfterSectionId() string {
+	if x != nil {
+		return x.AfterSectionId
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UpdateSectionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SectionId       string                 `protobuf:"bytes,1,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	Name            *string                `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Kind            *SectionKind           `protobuf:"varint,5,opt,name=kind,proto3,enum=chat.v1.SectionKind,oneof" json:"kind,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateSectionRequest) Reset() {
+	*x = UpdateSectionRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[175]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSectionRequest) ProtoMessage() {}
+
+func (x *UpdateSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[175]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSectionRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSectionRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{175}
+}
+
+func (x *UpdateSectionRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *UpdateSectionRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateSectionRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateSectionRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *UpdateSectionRequest) GetKind() SectionKind {
+	if x != nil && x.Kind != nil {
+		return *x.Kind
+	}
+	return SectionKind_SECTION_KIND_UNSPECIFIED
+}
+
+type MoveSectionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SectionId       string                 `protobuf:"bytes,1,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	AfterSectionId  string                 `protobuf:"bytes,4,opt,name=after_section_id,json=afterSectionId,proto3" json:"after_section_id,omitempty"` // empty = move to front
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *MoveSectionRequest) Reset() {
+	*x = MoveSectionRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[176]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveSectionRequest) ProtoMessage() {}
+
+func (x *MoveSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[176]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveSectionRequest.ProtoReflect.Descriptor instead.
+func (*MoveSectionRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{176}
+}
+
+func (x *MoveSectionRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *MoveSectionRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *MoveSectionRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *MoveSectionRequest) GetAfterSectionId() string {
+	if x != nil {
+		return x.AfterSectionId
+	}
+	return ""
+}
+
+type DeleteSectionRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SectionId       string                 `protobuf:"bytes,1,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	TargetSectionId string                 `protobuf:"bytes,4,opt,name=target_section_id,json=targetSectionId,proto3" json:"target_section_id,omitempty"` // required when section contains tasks
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteSectionRequest) Reset() {
+	*x = DeleteSectionRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[177]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSectionRequest) ProtoMessage() {}
+
+func (x *DeleteSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[177]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSectionRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSectionRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{177}
+}
+
+func (x *DeleteSectionRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *DeleteSectionRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *DeleteSectionRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *DeleteSectionRequest) GetTargetSectionId() string {
+	if x != nil {
+		return x.TargetSectionId
+	}
+	return ""
+}
+
+type DeleteSectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSectionResponse) Reset() {
+	*x = DeleteSectionResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[178]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSectionResponse) ProtoMessage() {}
+
+func (x *DeleteSectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[178]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSectionResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSectionResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{178}
+}
+
+type CreateLabelRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId       string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Tone            LabelTone              `protobuf:"varint,3,opt,name=tone,proto3,enum=chat.v1.LabelTone" json:"tone,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,4,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateLabelRequest) Reset() {
+	*x = CreateLabelRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[179]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateLabelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateLabelRequest) ProtoMessage() {}
+
+func (x *CreateLabelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[179]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateLabelRequest.ProtoReflect.Descriptor instead.
+func (*CreateLabelRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{179}
+}
+
+func (x *CreateLabelRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateLabelRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateLabelRequest) GetTone() LabelTone {
+	if x != nil {
+		return x.Tone
+	}
+	return LabelTone_LABEL_TONE_UNSPECIFIED
+}
+
+func (x *CreateLabelRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UpdateLabelRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	LabelId         string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	Name            *string                `protobuf:"bytes,4,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Tone            *LabelTone             `protobuf:"varint,5,opt,name=tone,proto3,enum=chat.v1.LabelTone,oneof" json:"tone,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateLabelRequest) Reset() {
+	*x = UpdateLabelRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[180]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateLabelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateLabelRequest) ProtoMessage() {}
+
+func (x *UpdateLabelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[180]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateLabelRequest.ProtoReflect.Descriptor instead.
+func (*UpdateLabelRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{180}
+}
+
+func (x *UpdateLabelRequest) GetLabelId() string {
+	if x != nil {
+		return x.LabelId
+	}
+	return ""
+}
+
+func (x *UpdateLabelRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateLabelRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateLabelRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *UpdateLabelRequest) GetTone() LabelTone {
+	if x != nil && x.Tone != nil {
+		return *x.Tone
+	}
+	return LabelTone_LABEL_TONE_UNSPECIFIED
+}
+
+type DeleteLabelRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	LabelId         string                 `protobuf:"bytes,1,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,2,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteLabelRequest) Reset() {
+	*x = DeleteLabelRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[181]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLabelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLabelRequest) ProtoMessage() {}
+
+func (x *DeleteLabelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[181]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLabelRequest.ProtoReflect.Descriptor instead.
+func (*DeleteLabelRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{181}
+}
+
+func (x *DeleteLabelRequest) GetLabelId() string {
+	if x != nil {
+		return x.LabelId
+	}
+	return ""
+}
+
+func (x *DeleteLabelRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type DeleteLabelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteLabelResponse) Reset() {
+	*x = DeleteLabelResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[182]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteLabelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteLabelResponse) ProtoMessage() {}
+
+func (x *DeleteLabelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[182]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteLabelResponse.ProtoReflect.Descriptor instead.
+func (*DeleteLabelResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{182}
+}
+
+type CreateTaskRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ClientRequestId     string                 `protobuf:"bytes,1,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	ClientTaskId        string                 `protobuf:"bytes,2,opt,name=client_task_id,json=clientTaskId,proto3" json:"client_task_id,omitempty"`
+	ProjectId           string                 `protobuf:"bytes,3,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	SectionId           string                 `protobuf:"bytes,4,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"` // optional; defaults to first TODO section
+	Title               string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	DescriptionMarkdown string                 `protobuf:"bytes,6,opt,name=description_markdown,json=descriptionMarkdown,proto3" json:"description_markdown,omitempty"`
+	AssigneeId          string                 `protobuf:"bytes,7,opt,name=assignee_id,json=assigneeId,proto3" json:"assignee_id,omitempty"`
+	Priority            TaskPriority           `protobuf:"varint,8,opt,name=priority,proto3,enum=chat.v1.TaskPriority" json:"priority,omitempty"`
+	DueDate             string                 `protobuf:"bytes,9,opt,name=due_date,json=dueDate,proto3" json:"due_date,omitempty"` // YYYY-MM-DD; empty = unset
+	LabelIds            []string               `protobuf:"bytes,10,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *CreateTaskRequest) Reset() {
+	*x = CreateTaskRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[183]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTaskRequest) ProtoMessage() {}
+
+func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[183]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
+func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{183}
+}
+
+func (x *CreateTaskRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetClientTaskId() string {
+	if x != nil {
+		return x.ClientTaskId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetDescriptionMarkdown() string {
+	if x != nil {
+		return x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetAssigneeId() string {
+	if x != nil {
+		return x.AssigneeId
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetPriority() TaskPriority {
+	if x != nil {
+		return x.Priority
+	}
+	return TaskPriority_TASK_PRIORITY_NONE
+}
+
+func (x *CreateTaskRequest) GetDueDate() string {
+	if x != nil {
+		return x.DueDate
+	}
+	return ""
+}
+
+func (x *CreateTaskRequest) GetLabelIds() []string {
+	if x != nil {
+		return x.LabelIds
+	}
+	return nil
+}
+
+type GetTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTaskRequest) Reset() {
+	*x = GetTaskRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[184]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTaskRequest) ProtoMessage() {}
+
+func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[184]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTaskRequest.ProtoReflect.Descriptor instead.
+func (*GetTaskRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{184}
+}
+
+func (x *GetTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+type ListTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	SectionId     string                 `protobuf:"bytes,2,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	AssigneeId    string                 `protobuf:"bytes,3,opt,name=assignee_id,json=assigneeId,proto3" json:"assignee_id,omitempty"`
+	LabelId       string                 `protobuf:"bytes,4,opt,name=label_id,json=labelId,proto3" json:"label_id,omitempty"`
+	Priority      *TaskPriority          `protobuf:"varint,5,opt,name=priority,proto3,enum=chat.v1.TaskPriority,oneof" json:"priority,omitempty"`
+	Status        TaskStatusFilter       `protobuf:"varint,6,opt,name=status,proto3,enum=chat.v1.TaskStatusFilter" json:"status,omitempty"`
+	DueBefore     string                 `protobuf:"bytes,7,opt,name=due_before,json=dueBefore,proto3" json:"due_before,omitempty"` // YYYY-MM-DD inclusive
+	DueAfter      string                 `protobuf:"bytes,8,opt,name=due_after,json=dueAfter,proto3" json:"due_after,omitempty"`    // YYYY-MM-DD inclusive
+	Sort          TaskSort               `protobuf:"varint,9,opt,name=sort,proto3,enum=chat.v1.TaskSort" json:"sort,omitempty"`
+	Cursor        string                 `protobuf:"bytes,10,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         uint32                 `protobuf:"varint,11,opt,name=limit,proto3" json:"limit,omitempty"` // default 100, max 200
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTasksRequest) Reset() {
+	*x = ListTasksRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[185]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksRequest) ProtoMessage() {}
+
+func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[185]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListTasksRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{185}
+}
+
+func (x *ListTasksRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetAssigneeId() string {
+	if x != nil {
+		return x.AssigneeId
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetLabelId() string {
+	if x != nil {
+		return x.LabelId
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetPriority() TaskPriority {
+	if x != nil && x.Priority != nil {
+		return *x.Priority
+	}
+	return TaskPriority_TASK_PRIORITY_NONE
+}
+
+func (x *ListTasksRequest) GetStatus() TaskStatusFilter {
+	if x != nil {
+		return x.Status
+	}
+	return TaskStatusFilter_TASK_STATUS_FILTER_UNSPECIFIED
+}
+
+func (x *ListTasksRequest) GetDueBefore() string {
+	if x != nil {
+		return x.DueBefore
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetDueAfter() string {
+	if x != nil {
+		return x.DueAfter
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetSort() TaskSort {
+	if x != nil {
+		return x.Sort
+	}
+	return TaskSort_TASK_SORT_UNSPECIFIED
+}
+
+func (x *ListTasksRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListTasksRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*Task                `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTasksResponse) Reset() {
+	*x = ListTasksResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[186]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksResponse) ProtoMessage() {}
+
+func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[186]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListTasksResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{186}
+}
+
+func (x *ListTasksResponse) GetTasks() []*Task {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *ListTasksResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type ListMyTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	Status        TaskStatusFilter       `protobuf:"varint,2,opt,name=status,proto3,enum=chat.v1.TaskStatusFilter" json:"status,omitempty"`
+	Cursor        string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         uint32                 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"` // default 100, max 200
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyTasksRequest) Reset() {
+	*x = ListMyTasksRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[187]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyTasksRequest) ProtoMessage() {}
+
+func (x *ListMyTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[187]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListMyTasksRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{187}
+}
+
+func (x *ListMyTasksRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ListMyTasksRequest) GetStatus() TaskStatusFilter {
+	if x != nil {
+		return x.Status
+	}
+	return TaskStatusFilter_TASK_STATUS_FILTER_UNSPECIFIED
+}
+
+func (x *ListMyTasksRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListMyTasksRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListMyTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*Task                `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMyTasksResponse) Reset() {
+	*x = ListMyTasksResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[188]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMyTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMyTasksResponse) ProtoMessage() {}
+
+func (x *ListMyTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[188]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMyTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListMyTasksResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{188}
+}
+
+func (x *ListMyTasksResponse) GetTasks() []*Task {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+func (x *ListMyTasksResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type UpdateTaskRequest struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TaskId              string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	BaseVersion         int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId     string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	Title               *string                `protobuf:"bytes,4,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	DescriptionMarkdown *string                `protobuf:"bytes,5,opt,name=description_markdown,json=descriptionMarkdown,proto3,oneof" json:"description_markdown,omitempty"`
+	AssigneeId          *string                `protobuf:"bytes,6,opt,name=assignee_id,json=assigneeId,proto3,oneof" json:"assignee_id,omitempty"`
+	ClearAssignee       bool                   `protobuf:"varint,7,opt,name=clear_assignee,json=clearAssignee,proto3" json:"clear_assignee,omitempty"`
+	Priority            *TaskPriority          `protobuf:"varint,8,opt,name=priority,proto3,enum=chat.v1.TaskPriority,oneof" json:"priority,omitempty"`
+	DueDate             *string                `protobuf:"bytes,9,opt,name=due_date,json=dueDate,proto3,oneof" json:"due_date,omitempty"`
+	ClearDueDate        bool                   `protobuf:"varint,10,opt,name=clear_due_date,json=clearDueDate,proto3" json:"clear_due_date,omitempty"`
+	LabelIds            []string               `protobuf:"bytes,11,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
+	ClearLabels         bool                   `protobuf:"varint,12,opt,name=clear_labels,json=clearLabels,proto3" json:"clear_labels,omitempty"` // true clears all labels; ignored when label_ids set
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *UpdateTaskRequest) Reset() {
+	*x = UpdateTaskRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[189]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTaskRequest) ProtoMessage() {}
+
+func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[189]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTaskRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTaskRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{189}
+}
+
+func (x *UpdateTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateTaskRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetDescriptionMarkdown() string {
+	if x != nil && x.DescriptionMarkdown != nil {
+		return *x.DescriptionMarkdown
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetAssigneeId() string {
+	if x != nil && x.AssigneeId != nil {
+		return *x.AssigneeId
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetClearAssignee() bool {
+	if x != nil {
+		return x.ClearAssignee
+	}
+	return false
+}
+
+func (x *UpdateTaskRequest) GetPriority() TaskPriority {
+	if x != nil && x.Priority != nil {
+		return *x.Priority
+	}
+	return TaskPriority_TASK_PRIORITY_NONE
+}
+
+func (x *UpdateTaskRequest) GetDueDate() string {
+	if x != nil && x.DueDate != nil {
+		return *x.DueDate
+	}
+	return ""
+}
+
+func (x *UpdateTaskRequest) GetClearDueDate() bool {
+	if x != nil {
+		return x.ClearDueDate
+	}
+	return false
+}
+
+func (x *UpdateTaskRequest) GetLabelIds() []string {
+	if x != nil {
+		return x.LabelIds
+	}
+	return nil
+}
+
+func (x *UpdateTaskRequest) GetClearLabels() bool {
+	if x != nil {
+		return x.ClearLabels
+	}
+	return false
+}
+
+type MoveTaskRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	TargetSectionId string                 `protobuf:"bytes,4,opt,name=target_section_id,json=targetSectionId,proto3" json:"target_section_id,omitempty"`
+	AfterTaskId     string                 `protobuf:"bytes,5,opt,name=after_task_id,json=afterTaskId,proto3" json:"after_task_id,omitempty"` // empty = front of target section
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *MoveTaskRequest) Reset() {
+	*x = MoveTaskRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[190]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveTaskRequest) ProtoMessage() {}
+
+func (x *MoveTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[190]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveTaskRequest.ProtoReflect.Descriptor instead.
+func (*MoveTaskRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{190}
+}
+
+func (x *MoveTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *MoveTaskRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *MoveTaskRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *MoveTaskRequest) GetTargetSectionId() string {
+	if x != nil {
+		return x.TargetSectionId
+	}
+	return ""
+}
+
+func (x *MoveTaskRequest) GetAfterTaskId() string {
+	if x != nil {
+		return x.AfterTaskId
+	}
+	return ""
+}
+
+type DeleteTaskRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteTaskRequest) Reset() {
+	*x = DeleteTaskRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[191]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTaskRequest) ProtoMessage() {}
+
+func (x *DeleteTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[191]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTaskRequest.ProtoReflect.Descriptor instead.
+func (*DeleteTaskRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{191}
+}
+
+func (x *DeleteTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *DeleteTaskRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *DeleteTaskRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type DeleteTaskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTaskResponse) Reset() {
+	*x = DeleteTaskResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[192]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTaskResponse) ProtoMessage() {}
+
+func (x *DeleteTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[192]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTaskResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTaskResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{192}
+}
+
+type ToggleTaskWatchRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Watching        bool                   `protobuf:"varint,2,opt,name=watching,proto3" json:"watching,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ToggleTaskWatchRequest) Reset() {
+	*x = ToggleTaskWatchRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[193]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ToggleTaskWatchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ToggleTaskWatchRequest) ProtoMessage() {}
+
+func (x *ToggleTaskWatchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[193]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ToggleTaskWatchRequest.ProtoReflect.Descriptor instead.
+func (*ToggleTaskWatchRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{193}
+}
+
+func (x *ToggleTaskWatchRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ToggleTaskWatchRequest) GetWatching() bool {
+	if x != nil {
+		return x.Watching
+	}
+	return false
+}
+
+func (x *ToggleTaskWatchRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type AddChecklistItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Text            string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AddChecklistItemRequest) Reset() {
+	*x = AddChecklistItemRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[194]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddChecklistItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddChecklistItemRequest) ProtoMessage() {}
+
+func (x *AddChecklistItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[194]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddChecklistItemRequest.ProtoReflect.Descriptor instead.
+func (*AddChecklistItemRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{194}
+}
+
+func (x *AddChecklistItemRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *AddChecklistItemRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AddChecklistItemRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UpdateChecklistItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ItemId          string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	Text            *string                `protobuf:"bytes,4,opt,name=text,proto3,oneof" json:"text,omitempty"`
+	Done            *bool                  `protobuf:"varint,5,opt,name=done,proto3,oneof" json:"done,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateChecklistItemRequest) Reset() {
+	*x = UpdateChecklistItemRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[195]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateChecklistItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateChecklistItemRequest) ProtoMessage() {}
+
+func (x *UpdateChecklistItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[195]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateChecklistItemRequest.ProtoReflect.Descriptor instead.
+func (*UpdateChecklistItemRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{195}
+}
+
+func (x *UpdateChecklistItemRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *UpdateChecklistItemRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateChecklistItemRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateChecklistItemRequest) GetText() string {
+	if x != nil && x.Text != nil {
+		return *x.Text
+	}
+	return ""
+}
+
+func (x *UpdateChecklistItemRequest) GetDone() bool {
+	if x != nil && x.Done != nil {
+		return *x.Done
+	}
+	return false
+}
+
+type DeleteChecklistItemRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ItemId          string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteChecklistItemRequest) Reset() {
+	*x = DeleteChecklistItemRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[196]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChecklistItemRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChecklistItemRequest) ProtoMessage() {}
+
+func (x *DeleteChecklistItemRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[196]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChecklistItemRequest.ProtoReflect.Descriptor instead.
+func (*DeleteChecklistItemRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{196}
+}
+
+func (x *DeleteChecklistItemRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *DeleteChecklistItemRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *DeleteChecklistItemRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type DeleteChecklistItemResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskVersion   int64                  `protobuf:"varint,1,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteChecklistItemResponse) Reset() {
+	*x = DeleteChecklistItemResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[197]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteChecklistItemResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteChecklistItemResponse) ProtoMessage() {}
+
+func (x *DeleteChecklistItemResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[197]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteChecklistItemResponse.ProtoReflect.Descriptor instead.
+func (*DeleteChecklistItemResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{197}
+}
+
+func (x *DeleteChecklistItemResponse) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type ListTaskCommentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Cursor        string                 `protobuf:"bytes,2,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         uint32                 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"` // default 50, max 200
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTaskCommentsRequest) Reset() {
+	*x = ListTaskCommentsRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[198]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTaskCommentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTaskCommentsRequest) ProtoMessage() {}
+
+func (x *ListTaskCommentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[198]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTaskCommentsRequest.ProtoReflect.Descriptor instead.
+func (*ListTaskCommentsRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{198}
+}
+
+func (x *ListTaskCommentsRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ListTaskCommentsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListTaskCommentsRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListTaskCommentsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Comments      []*TaskComment         `protobuf:"bytes,1,rep,name=comments,proto3" json:"comments,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTaskCommentsResponse) Reset() {
+	*x = ListTaskCommentsResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[199]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTaskCommentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTaskCommentsResponse) ProtoMessage() {}
+
+func (x *ListTaskCommentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[199]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTaskCommentsResponse.ProtoReflect.Descriptor instead.
+func (*ListTaskCommentsResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{199}
+}
+
+func (x *ListTaskCommentsResponse) GetComments() []*TaskComment {
+	if x != nil {
+		return x.Comments
+	}
+	return nil
+}
+
+func (x *ListTaskCommentsResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type CreateTaskCommentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	BodyMarkdown    string                 `protobuf:"bytes,2,opt,name=body_markdown,json=bodyMarkdown,proto3" json:"body_markdown,omitempty"`
+	ClientCommentId string                 `protobuf:"bytes,3,opt,name=client_comment_id,json=clientCommentId,proto3" json:"client_comment_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,4,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateTaskCommentRequest) Reset() {
+	*x = CreateTaskCommentRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[200]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTaskCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTaskCommentRequest) ProtoMessage() {}
+
+func (x *CreateTaskCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[200]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTaskCommentRequest.ProtoReflect.Descriptor instead.
+func (*CreateTaskCommentRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{200}
+}
+
+func (x *CreateTaskCommentRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *CreateTaskCommentRequest) GetBodyMarkdown() string {
+	if x != nil {
+		return x.BodyMarkdown
+	}
+	return ""
+}
+
+func (x *CreateTaskCommentRequest) GetClientCommentId() string {
+	if x != nil {
+		return x.ClientCommentId
+	}
+	return ""
+}
+
+func (x *CreateTaskCommentRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UpdateTaskCommentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CommentId       string                 `protobuf:"bytes,1,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	BodyMarkdown    string                 `protobuf:"bytes,4,opt,name=body_markdown,json=bodyMarkdown,proto3" json:"body_markdown,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UpdateTaskCommentRequest) Reset() {
+	*x = UpdateTaskCommentRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[201]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTaskCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTaskCommentRequest) ProtoMessage() {}
+
+func (x *UpdateTaskCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[201]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTaskCommentRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTaskCommentRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{201}
+}
+
+func (x *UpdateTaskCommentRequest) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *UpdateTaskCommentRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *UpdateTaskCommentRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *UpdateTaskCommentRequest) GetBodyMarkdown() string {
+	if x != nil {
+		return x.BodyMarkdown
+	}
+	return ""
+}
+
+type DeleteTaskCommentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CommentId       string                 `protobuf:"bytes,1,opt,name=comment_id,json=commentId,proto3" json:"comment_id,omitempty"`
+	BaseVersion     int64                  `protobuf:"varint,2,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DeleteTaskCommentRequest) Reset() {
+	*x = DeleteTaskCommentRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[202]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTaskCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTaskCommentRequest) ProtoMessage() {}
+
+func (x *DeleteTaskCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[202]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTaskCommentRequest.ProtoReflect.Descriptor instead.
+func (*DeleteTaskCommentRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{202}
+}
+
+func (x *DeleteTaskCommentRequest) GetCommentId() string {
+	if x != nil {
+		return x.CommentId
+	}
+	return ""
+}
+
+func (x *DeleteTaskCommentRequest) GetBaseVersion() int64 {
+	if x != nil {
+		return x.BaseVersion
+	}
+	return 0
+}
+
+func (x *DeleteTaskCommentRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type BindTaskAttachmentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	AttachmentId    string                 `protobuf:"bytes,2,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *BindTaskAttachmentRequest) Reset() {
+	*x = BindTaskAttachmentRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[203]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BindTaskAttachmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BindTaskAttachmentRequest) ProtoMessage() {}
+
+func (x *BindTaskAttachmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[203]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BindTaskAttachmentRequest.ProtoReflect.Descriptor instead.
+func (*BindTaskAttachmentRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{203}
+}
+
+func (x *BindTaskAttachmentRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *BindTaskAttachmentRequest) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *BindTaskAttachmentRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UnbindTaskAttachmentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	AttachmentId    string                 `protobuf:"bytes,2,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,3,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *UnbindTaskAttachmentRequest) Reset() {
+	*x = UnbindTaskAttachmentRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[204]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnbindTaskAttachmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnbindTaskAttachmentRequest) ProtoMessage() {}
+
+func (x *UnbindTaskAttachmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[204]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnbindTaskAttachmentRequest.ProtoReflect.Descriptor instead.
+func (*UnbindTaskAttachmentRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{204}
+}
+
+func (x *UnbindTaskAttachmentRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *UnbindTaskAttachmentRequest) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *UnbindTaskAttachmentRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type UnbindTaskAttachmentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskVersion   int64                  `protobuf:"varint,1,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnbindTaskAttachmentResponse) Reset() {
+	*x = UnbindTaskAttachmentResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[205]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnbindTaskAttachmentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnbindTaskAttachmentResponse) ProtoMessage() {}
+
+func (x *UnbindTaskAttachmentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[205]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnbindTaskAttachmentResponse.ProtoReflect.Descriptor instead.
+func (*UnbindTaskAttachmentResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{205}
+}
+
+func (x *UnbindTaskAttachmentResponse) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type AddTaskLinkRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Kind            TaskLinkKind           `protobuf:"varint,2,opt,name=kind,proto3,enum=chat.v1.TaskLinkKind" json:"kind,omitempty"`
+	RefId           string                 `protobuf:"bytes,3,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"`
+	Url             string                 `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"` // EXTERNAL_URL only
+	ClientRequestId string                 `protobuf:"bytes,5,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AddTaskLinkRequest) Reset() {
+	*x = AddTaskLinkRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[206]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddTaskLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddTaskLinkRequest) ProtoMessage() {}
+
+func (x *AddTaskLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[206]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddTaskLinkRequest.ProtoReflect.Descriptor instead.
+func (*AddTaskLinkRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{206}
+}
+
+func (x *AddTaskLinkRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *AddTaskLinkRequest) GetKind() TaskLinkKind {
+	if x != nil {
+		return x.Kind
+	}
+	return TaskLinkKind_TASK_LINK_KIND_UNSPECIFIED
+}
+
+func (x *AddTaskLinkRequest) GetRefId() string {
+	if x != nil {
+		return x.RefId
+	}
+	return ""
+}
+
+func (x *AddTaskLinkRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *AddTaskLinkRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type RemoveTaskLinkRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	LinkId          string                 `protobuf:"bytes,1,opt,name=link_id,json=linkId,proto3" json:"link_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,2,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *RemoveTaskLinkRequest) Reset() {
+	*x = RemoveTaskLinkRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[207]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveTaskLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveTaskLinkRequest) ProtoMessage() {}
+
+func (x *RemoveTaskLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[207]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveTaskLinkRequest.ProtoReflect.Descriptor instead.
+func (*RemoveTaskLinkRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{207}
+}
+
+func (x *RemoveTaskLinkRequest) GetLinkId() string {
+	if x != nil {
+		return x.LinkId
+	}
+	return ""
+}
+
+func (x *RemoveTaskLinkRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type RemoveTaskLinkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskVersion   int64                  `protobuf:"varint,1,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveTaskLinkResponse) Reset() {
+	*x = RemoveTaskLinkResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[208]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveTaskLinkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveTaskLinkResponse) ProtoMessage() {}
+
+func (x *RemoveTaskLinkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[208]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveTaskLinkResponse.ProtoReflect.Descriptor instead.
+func (*RemoveTaskLinkResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{208}
+}
+
+func (x *RemoveTaskLinkResponse) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+type CreateTaskFromMessageRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	MessageId       string                 `protobuf:"bytes,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	ProjectId       string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	SectionId       string                 `protobuf:"bytes,3,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
+	ClientRequestId string                 `protobuf:"bytes,4,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	ClientTaskId    string                 `protobuf:"bytes,5,opt,name=client_task_id,json=clientTaskId,proto3" json:"client_task_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateTaskFromMessageRequest) Reset() {
+	*x = CreateTaskFromMessageRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[209]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTaskFromMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTaskFromMessageRequest) ProtoMessage() {}
+
+func (x *CreateTaskFromMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[209]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTaskFromMessageRequest.ProtoReflect.Descriptor instead.
+func (*CreateTaskFromMessageRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{209}
+}
+
+func (x *CreateTaskFromMessageRequest) GetMessageId() string {
+	if x != nil {
+		return x.MessageId
+	}
+	return ""
+}
+
+func (x *CreateTaskFromMessageRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateTaskFromMessageRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+func (x *CreateTaskFromMessageRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+func (x *CreateTaskFromMessageRequest) GetClientTaskId() string {
+	if x != nil {
+		return x.ClientTaskId
+	}
+	return ""
+}
+
+type ResolveTaskRefsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskIds       []string               `protobuf:"bytes,1,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"` // 1..20 distinct
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveTaskRefsRequest) Reset() {
+	*x = ResolveTaskRefsRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[210]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveTaskRefsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveTaskRefsRequest) ProtoMessage() {}
+
+func (x *ResolveTaskRefsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[210]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveTaskRefsRequest.ProtoReflect.Descriptor instead.
+func (*ResolveTaskRefsRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{210}
+}
+
+func (x *ResolveTaskRefsRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+type ResolveTaskRefsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Results       []*ResolveTaskRefItem  `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveTaskRefsResponse) Reset() {
+	*x = ResolveTaskRefsResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[211]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveTaskRefsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveTaskRefsResponse) ProtoMessage() {}
+
+func (x *ResolveTaskRefsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[211]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveTaskRefsResponse.ProtoReflect.Descriptor instead.
+func (*ResolveTaskRefsResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{211}
+}
+
+func (x *ResolveTaskRefsResponse) GetResults() []*ResolveTaskRefItem {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+type SyncProjectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	AfterSeq      int64                  `protobuf:"varint,2,opt,name=after_seq,json=afterSeq,proto3" json:"after_seq,omitempty"`
+	Limit         uint32                 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"` // default 200, max 200
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncProjectRequest) Reset() {
+	*x = SyncProjectRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[212]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncProjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncProjectRequest) ProtoMessage() {}
+
+func (x *SyncProjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[212]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncProjectRequest.ProtoReflect.Descriptor instead.
+func (*SyncProjectRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{212}
+}
+
+func (x *SyncProjectRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *SyncProjectRequest) GetAfterSeq() int64 {
+	if x != nil {
+		return x.AfterSeq
+	}
+	return 0
+}
+
+func (x *SyncProjectRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type SyncProjectResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Events        []*ProjectEvent        `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
+	NextSeq       int64                  `protobuf:"varint,2,opt,name=next_seq,json=nextSeq,proto3" json:"next_seq,omitempty"`
+	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	FullSnapshot  bool                   `protobuf:"varint,4,opt,name=full_snapshot,json=fullSnapshot,proto3" json:"full_snapshot,omitempty"`
+	Snapshot      *ProjectSnapshot       `protobuf:"bytes,5,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncProjectResponse) Reset() {
+	*x = SyncProjectResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[213]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncProjectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncProjectResponse) ProtoMessage() {}
+
+func (x *SyncProjectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[213]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncProjectResponse.ProtoReflect.Descriptor instead.
+func (*SyncProjectResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{213}
+}
+
+func (x *SyncProjectResponse) GetEvents() []*ProjectEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *SyncProjectResponse) GetNextSeq() int64 {
+	if x != nil {
+		return x.NextSeq
+	}
+	return 0
+}
+
+func (x *SyncProjectResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *SyncProjectResponse) GetFullSnapshot() bool {
+	if x != nil {
+		return x.FullSnapshot
+	}
+	return false
+}
+
+func (x *SyncProjectResponse) GetSnapshot() *ProjectSnapshot {
+	if x != nil {
+		return x.Snapshot
+	}
+	return nil
+}
+
+type ListNotificationsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceId   string                 `protobuf:"bytes,1,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	UnreadOnly    bool                   `protobuf:"varint,2,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
+	Cursor        string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Limit         uint32                 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"` // default 25, max 50
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNotificationsRequest) Reset() {
+	*x = ListNotificationsRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[214]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNotificationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNotificationsRequest) ProtoMessage() {}
+
+func (x *ListNotificationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[214]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNotificationsRequest.ProtoReflect.Descriptor instead.
+func (*ListNotificationsRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{214}
+}
+
+func (x *ListNotificationsRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *ListNotificationsRequest) GetUnreadOnly() bool {
+	if x != nil {
+		return x.UnreadOnly
+	}
+	return false
+}
+
+func (x *ListNotificationsRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+func (x *ListNotificationsRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListNotificationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Notifications []*Notification        `protobuf:"bytes,1,rep,name=notifications,proto3" json:"notifications,omitempty"`
+	UnreadCount   uint32                 `protobuf:"varint,2,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,3,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNotificationsResponse) Reset() {
+	*x = ListNotificationsResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[215]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNotificationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNotificationsResponse) ProtoMessage() {}
+
+func (x *ListNotificationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[215]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNotificationsResponse.ProtoReflect.Descriptor instead.
+func (*ListNotificationsResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{215}
+}
+
+func (x *ListNotificationsResponse) GetNotifications() []*Notification {
+	if x != nil {
+		return x.Notifications
+	}
+	return nil
+}
+
+func (x *ListNotificationsResponse) GetUnreadCount() uint32 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+func (x *ListNotificationsResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+type MarkNotificationsReadRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Ids              []string               `protobuf:"bytes,1,rep,name=ids,proto3" json:"ids,omitempty"` // <=100
+	All              bool                   `protobuf:"varint,2,opt,name=all,proto3" json:"all,omitempty"`
+	ThroughCreatedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=through_created_at,json=throughCreatedAt,proto3" json:"through_created_at,omitempty"`
+	ClientRequestId  string                 `protobuf:"bytes,4,opt,name=client_request_id,json=clientRequestId,proto3" json:"client_request_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *MarkNotificationsReadRequest) Reset() {
+	*x = MarkNotificationsReadRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[216]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MarkNotificationsReadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MarkNotificationsReadRequest) ProtoMessage() {}
+
+func (x *MarkNotificationsReadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[216]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MarkNotificationsReadRequest.ProtoReflect.Descriptor instead.
+func (*MarkNotificationsReadRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{216}
+}
+
+func (x *MarkNotificationsReadRequest) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
+}
+
+func (x *MarkNotificationsReadRequest) GetAll() bool {
+	if x != nil {
+		return x.All
+	}
+	return false
+}
+
+func (x *MarkNotificationsReadRequest) GetThroughCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ThroughCreatedAt
+	}
+	return nil
+}
+
+func (x *MarkNotificationsReadRequest) GetClientRequestId() string {
+	if x != nil {
+		return x.ClientRequestId
+	}
+	return ""
+}
+
+type TaskSearchHit struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
+	Score         float64                `protobuf:"fixed64,2,opt,name=score,proto3" json:"score,omitempty"`
+	ProjectName   string                 `protobuf:"bytes,3,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	ProjectKey    string                 `protobuf:"bytes,4,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	Snippet       string                 `protobuf:"bytes,5,opt,name=snippet,proto3" json:"snippet,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskSearchHit) Reset() {
+	*x = TaskSearchHit{}
+	mi := &file_chat_v1_chat_proto_msgTypes[217]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskSearchHit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskSearchHit) ProtoMessage() {}
+
+func (x *TaskSearchHit) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[217]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskSearchHit.ProtoReflect.Descriptor instead.
+func (*TaskSearchHit) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{217}
+}
+
+func (x *TaskSearchHit) GetTask() *Task {
+	if x != nil {
+		return x.Task
+	}
+	return nil
+}
+
+func (x *TaskSearchHit) GetScore() float64 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
+func (x *TaskSearchHit) GetProjectName() string {
+	if x != nil {
+		return x.ProjectName
+	}
+	return ""
+}
+
+func (x *TaskSearchHit) GetProjectKey() string {
+	if x != nil {
+		return x.ProjectKey
+	}
+	return ""
+}
+
+func (x *TaskSearchHit) GetSnippet() string {
+	if x != nil {
+		return x.Snippet
+	}
+	return ""
+}
+
+type SearchTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	WorkspaceId   string                 `protobuf:"bytes,2,opt,name=workspace_id,json=workspaceId,proto3" json:"workspace_id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,3,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Limit         uint32                 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"` // default 25, max 50
+	Cursor        string                 `protobuf:"bytes,5,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchTasksRequest) Reset() {
+	*x = SearchTasksRequest{}
+	mi := &file_chat_v1_chat_proto_msgTypes[218]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchTasksRequest) ProtoMessage() {}
+
+func (x *SearchTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[218]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchTasksRequest.ProtoReflect.Descriptor instead.
+func (*SearchTasksRequest) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{218}
+}
+
+func (x *SearchTasksRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchTasksRequest) GetWorkspaceId() string {
+	if x != nil {
+		return x.WorkspaceId
+	}
+	return ""
+}
+
+func (x *SearchTasksRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *SearchTasksRequest) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *SearchTasksRequest) GetCursor() string {
+	if x != nil {
+		return x.Cursor
+	}
+	return ""
+}
+
+type SearchTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Hits          []*TaskSearchHit       `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
+	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	TookMs        uint32                 `protobuf:"varint,3,opt,name=took_ms,json=tookMs,proto3" json:"took_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchTasksResponse) Reset() {
+	*x = SearchTasksResponse{}
+	mi := &file_chat_v1_chat_proto_msgTypes[219]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchTasksResponse) ProtoMessage() {}
+
+func (x *SearchTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chat_v1_chat_proto_msgTypes[219]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchTasksResponse.ProtoReflect.Descriptor instead.
+func (*SearchTasksResponse) Descriptor() ([]byte, []int) {
+	return file_chat_v1_chat_proto_rawDescGZIP(), []int{219}
+}
+
+func (x *SearchTasksResponse) GetHits() []*TaskSearchHit {
+	if x != nil {
+		return x.Hits
+	}
+	return nil
+}
+
+func (x *SearchTasksResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+func (x *SearchTasksResponse) GetTookMs() uint32 {
+	if x != nil {
+		return x.TookMs
+	}
+	return 0
+}
+
 var File_chat_v1_chat_proto protoreflect.FileDescriptor
 
 const file_chat_v1_chat_proto_rawDesc = "" +
@@ -8727,7 +15381,7 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x0fMessageReaction\x12\x14\n" +
 	"\x05emoji\x18\x01 \x01(\tR\x05emoji\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\rR\x05count\x12\x12\n" +
-	"\x04mine\x18\x03 \x01(\bR\x04mine\"\xb9\x04\n" +
+	"\x04mine\x18\x03 \x01(\bR\x04mine\"\xdb\x04\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x19\n" +
@@ -8745,7 +15399,9 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x126\n" +
 	"\treactions\x18\r \x03(\v2\x18.chat.v1.MessageReactionR\treactions\x12\x16\n" +
-	"\x06pinned\x18\x0e \x01(\bR\x06pinned\"\x9c\x01\n" +
+	"\x06pinned\x18\x0e \x01(\bR\x06pinned\x12 \n" +
+	"\ftask_ref_ids\x18\x0f \x03(\tR\n" +
+	"taskRefIds\"\x9c\x01\n" +
 	"\tReadState\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\"\n" +
@@ -9098,14 +15754,15 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\broom_ids\x18\x01 \x03(\tR\aroomIds\"L\n" +
 	"\x15GetReadStatesResponse\x123\n" +
 	"\vread_states\x18\x01 \x03(\v2\x12.chat.v1.ReadStateR\n" +
-	"readStates\"\xed\x01\n" +
+	"readStates\"\x8a\x02\n" +
 	"\x12SendMessageRequest\x12\x17\n" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12*\n" +
 	"\x11client_message_id\x18\x02 \x01(\tR\x0fclientMessageId\x12(\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x14.chat.v1.MessageKindR\x04kind\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12%\n" +
 	"\x0eattachment_ids\x18\x05 \x03(\tR\rattachmentIds\x12-\n" +
-	"\x13reply_to_message_id\x18\x06 \x01(\tR\x10replyToMessageId\"s\n" +
+	"\x13reply_to_message_id\x18\x06 \x01(\tR\x10replyToMessageId\x12\x1b\n" +
+	"\ttask_refs\x18\a \x03(\tR\btaskRefs\"s\n" +
 	"\x12EditMessageRequest\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x12\n" +
@@ -9191,12 +15848,13 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12#\n" +
 	"\rbody_markdown\x18\x04 \x01(\tR\fbodyMarkdown\"G\n" +
 	"\x16UpdateDocumentResponse\x12-\n" +
-	"\bdocument\x18\x01 \x01(\v2\x11.chat.v1.DocumentR\bdocument\"\x81\x01\n" +
+	"\bdocument\x18\x01 \x01(\v2\x11.chat.v1.DocumentR\bdocument\"\xb7\x01\n" +
 	"\x13CreateUploadRequest\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x12\n" +
 	"\x04size\x18\x03 \x01(\x04R\x04size\x12\x17\n" +
-	"\aroom_id\x18\x04 \x01(\tR\x06roomId\"\xaf\x02\n" +
+	"\aroom_id\x18\x04 \x01(\tR\x06roomId\x124\n" +
+	"\apurpose\x18\x05 \x01(\x0e2\x1a.chat.v1.AttachmentPurposeR\apurpose\"\xaf\x02\n" +
 	"\x14CreateUploadResponse\x12#\n" +
 	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x1d\n" +
 	"\n" +
@@ -9287,6 +15945,562 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x04hits\x18\x01 \x03(\v2\x19.chat.v1.MessageSearchHitR\x04hits\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
 	"nextCursor\x12\x17\n" +
+	"\atook_ms\x18\x03 \x01(\rR\x06tookMs\"\xde\x05\n" +
+	"\aProject\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x121\n" +
+	"\x14description_markdown\x18\x05 \x01(\tR\x13descriptionMarkdown\x12:\n" +
+	"\n" +
+	"visibility\x18\x06 \x01(\x0e2\x1a.chat.v1.ProjectVisibilityR\n" +
+	"visibility\x12\x17\n" +
+	"\alead_id\x18\a \x01(\tR\x06leadId\x12.\n" +
+	"\x06status\x18\b \x01(\x0e2\x16.chat.v1.ProjectStatusR\x06status\x12!\n" +
+	"\factivity_seq\x18\t \x01(\x03R\vactivitySeq\x12\x18\n" +
+	"\aversion\x18\n" +
+	" \x01(\x03R\aversion\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\v \x01(\tR\tcreatedBy\x129\n" +
+	"\n" +
+	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12;\n" +
+	"\varchived_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"archivedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12-\n" +
+	"\x12caller_permissions\x18\x10 \x01(\rR\x11callerPermissions\x12&\n" +
+	"\x0fopen_task_count\x18\x11 \x01(\rR\ropenTaskCount\x12!\n" +
+	"\fmember_count\x18\x12 \x01(\rR\vmemberCount\"\x8a\x02\n" +
+	"\rProjectMember\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12.\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x1a.chat.v1.ProjectMemberRoleR\x04role\x127\n" +
+	"\tjoined_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x12!\n" +
+	"\fdisplay_name\x18\x05 \x01(\tR\vdisplayName\x12\x16\n" +
+	"\x06handle\x18\x06 \x01(\tR\x06handle\x12\x1d\n" +
+	"\n" +
+	"avatar_url\x18\a \x01(\tR\tavatarUrl\"\xa1\x02\n" +
+	"\x0eProjectSection\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12(\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x14.chat.v1.SectionKindR\x04kind\x12\x12\n" +
+	"\x04rank\x18\x05 \x01(\tR\x04rank\x12\x18\n" +
+	"\aversion\x18\x06 \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x82\x02\n" +
+	"\x05Label\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12&\n" +
+	"\x04tone\x18\x04 \x01(\x0e2\x12.chat.v1.LabelToneR\x04tone\x12\x18\n" +
+	"\aversion\x18\x05 \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd6\x05\n" +
+	"\x04Task\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x1f\n" +
+	"\vproject_key\x18\x03 \x01(\tR\n" +
+	"projectKey\x12\x16\n" +
+	"\x06number\x18\x04 \x01(\x03R\x06number\x12\x19\n" +
+	"\btask_ref\x18\x05 \x01(\tR\ataskRef\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x06 \x01(\tR\tsectionId\x12\x14\n" +
+	"\x05title\x18\a \x01(\tR\x05title\x121\n" +
+	"\x14description_markdown\x18\b \x01(\tR\x13descriptionMarkdown\x12\x1f\n" +
+	"\vassignee_id\x18\t \x01(\tR\n" +
+	"assigneeId\x121\n" +
+	"\bpriority\x18\n" +
+	" \x01(\x0e2\x15.chat.v1.TaskPriorityR\bpriority\x12\x19\n" +
+	"\bdue_date\x18\v \x01(\tR\adueDate\x12\x1b\n" +
+	"\tlabel_ids\x18\f \x03(\tR\blabelIds\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\r \x01(\tR\tcreatedBy\x12=\n" +
+	"\fcompleted_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\x12\x12\n" +
+	"\x04rank\x18\x0f \x01(\tR\x04rank\x12\x18\n" +
+	"\aversion\x18\x10 \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12\x1a\n" +
+	"\bwatching\x18\x14 \x01(\bR\bwatching\"\xa7\x02\n" +
+	"\rChecklistItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x12\x12\n" +
+	"\x04done\x18\x04 \x01(\bR\x04done\x12\x12\n" +
+	"\x04rank\x18\x05 \x01(\tR\x04rank\x12\x18\n" +
+	"\aversion\x18\x06 \x01(\x03R\aversion\x129\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12!\n" +
+	"\ftask_version\x18\t \x01(\x03R\vtaskVersion\"\xee\x03\n" +
+	"\vTaskComment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x1b\n" +
+	"\tauthor_id\x18\x03 \x01(\tR\bauthorId\x12#\n" +
+	"\rbody_markdown\x18\x04 \x01(\tR\fbodyMarkdown\x12\x18\n" +
+	"\aversion\x18\x05 \x01(\x03R\aversion\x12*\n" +
+	"\x11client_comment_id\x18\x06 \x01(\tR\x0fclientCommentId\x129\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x127\n" +
+	"\tedited_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\beditedAt\x129\n" +
+	"\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12.\n" +
+	"\x13author_display_name\x18\n" +
+	" \x01(\tR\x11authorDisplayName\x12#\n" +
+	"\rauthor_handle\x18\v \x01(\tR\fauthorHandle\x12*\n" +
+	"\x11author_avatar_url\x18\f \x01(\tR\x0fauthorAvatarUrl\"\xd7\x01\n" +
+	"\x0eTaskAttachment\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x123\n" +
+	"\n" +
+	"attachment\x18\x02 \x01(\v2\x13.chat.v1.AttachmentR\n" +
+	"attachment\x12\x19\n" +
+	"\badded_by\x18\x03 \x01(\tR\aaddedBy\x129\n" +
+	"\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12!\n" +
+	"\ftask_version\x18\x05 \x01(\x03R\vtaskVersion\"\xd4\x02\n" +
+	"\bTaskLink\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12)\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x15.chat.v1.TaskLinkKindR\x04kind\x12\x15\n" +
+	"\x06ref_id\x18\x04 \x01(\tR\x05refId\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x06 \x01(\tR\tcreatedBy\x129\n" +
+	"\n" +
+	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1e\n" +
+	"\n" +
+	"accessible\x18\b \x01(\bR\n" +
+	"accessible\x12\x14\n" +
+	"\x05title\x18\t \x01(\tR\x05title\x12\x18\n" +
+	"\asnippet\x18\n" +
+	" \x01(\tR\asnippet\x12!\n" +
+	"\ftask_version\x18\v \x01(\x03R\vtaskVersion\"\xd6\x02\n" +
+	"\vProjectView\x12*\n" +
+	"\aproject\x18\x01 \x01(\v2\x10.chat.v1.ProjectR\aproject\x12-\n" +
+	"\x12caller_permissions\x18\x02 \x01(\rR\x11callerPermissions\x123\n" +
+	"\bsections\x18\x03 \x03(\v2\x17.chat.v1.ProjectSectionR\bsections\x12&\n" +
+	"\x06labels\x18\x04 \x03(\v2\x0e.chat.v1.LabelR\x06labels\x120\n" +
+	"\amembers\x18\x05 \x03(\v2\x16.chat.v1.ProjectMemberR\amembers\x12!\n" +
+	"\factivity_seq\x18\x06 \x01(\x03R\vactivitySeq\x12:\n" +
+	"\x19unread_notification_count\x18\a \x01(\rR\x17unreadNotificationCount\"\xe1\x02\n" +
+	"\n" +
+	"TaskDetail\x12!\n" +
+	"\x04task\x18\x01 \x01(\v2\r.chat.v1.TaskR\x04task\x12&\n" +
+	"\x06labels\x18\x02 \x03(\v2\x0e.chat.v1.LabelR\x06labels\x124\n" +
+	"\tchecklist\x18\x03 \x03(\v2\x16.chat.v1.ChecklistItemR\tchecklist\x12'\n" +
+	"\x05links\x18\x04 \x03(\v2\x11.chat.v1.TaskLinkR\x05links\x129\n" +
+	"\vattachments\x18\x05 \x03(\v2\x17.chat.v1.TaskAttachmentR\vattachments\x12\x1a\n" +
+	"\bwatching\x18\x06 \x01(\bR\bwatching\x12-\n" +
+	"\x12caller_permissions\x18\a \x01(\rR\x11callerPermissions\x12#\n" +
+	"\rcomment_count\x18\b \x01(\rR\fcommentCount\"E\n" +
+	"\x0eTaskWatchState\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1a\n" +
+	"\bwatching\x18\x02 \x01(\bR\bwatching\"\x83\x01\n" +
+	"\vTaskDeleted\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12\"\n" +
+	"\rdeleted_at_ms\x18\x04 \x01(\x03R\vdeletedAtMs\"\x85\x01\n" +
+	"\x0eSectionDeleted\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12*\n" +
+	"\x11target_section_id\x18\x04 \x01(\tR\x0ftargetSectionId\"W\n" +
+	"\fLabelDeleted\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"\xd0\x04\n" +
+	"\fProjectEvent\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\rR\aversion\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x10\n" +
+	"\x03seq\x18\x03 \x01(\x03R\x03seq\x12-\n" +
+	"\x04type\x18\x04 \x01(\x0e2\x19.chat.v1.ProjectEventTypeR\x04type\x12\x1c\n" +
+	"\n" +
+	"sent_at_ms\x18\x05 \x01(\x03R\bsentAtMs\x12,\n" +
+	"\aproject\x18\n" +
+	" \x01(\v2\x10.chat.v1.ProjectH\x00R\aproject\x123\n" +
+	"\asection\x18\v \x01(\v2\x17.chat.v1.ProjectSectionH\x00R\asection\x12&\n" +
+	"\x05label\x18\f \x01(\v2\x0e.chat.v1.LabelH\x00R\x05label\x12#\n" +
+	"\x04task\x18\r \x01(\v2\r.chat.v1.TaskH\x00R\x04task\x120\n" +
+	"\acomment\x18\x0e \x01(\v2\x14.chat.v1.TaskCommentH\x00R\acomment\x129\n" +
+	"\ftask_deleted\x18\x0f \x01(\v2\x14.chat.v1.TaskDeletedH\x00R\vtaskDeleted\x12B\n" +
+	"\x0fsection_deleted\x18\x10 \x01(\v2\x17.chat.v1.SectionDeletedH\x00R\x0esectionDeleted\x12<\n" +
+	"\rlabel_deleted\x18\x11 \x01(\v2\x15.chat.v1.LabelDeletedH\x00R\flabelDeletedB\t\n" +
+	"\apayload\"\x9a\x01\n" +
+	"\x0fProjectSnapshot\x12*\n" +
+	"\aproject\x18\x01 \x01(\v2\x10.chat.v1.ProjectR\aproject\x123\n" +
+	"\bsections\x18\x02 \x03(\v2\x17.chat.v1.ProjectSectionR\bsections\x12&\n" +
+	"\x06labels\x18\x03 \x03(\v2\x0e.chat.v1.LabelR\x06labels\"\x85\x03\n" +
+	"\fNotification\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12!\n" +
+	"\fworkspace_id\x18\x03 \x01(\tR\vworkspaceId\x12-\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x19.chat.v1.NotificationKindR\x04kind\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x05 \x01(\tR\tprojectId\x12\x17\n" +
+	"\atask_id\x18\x06 \x01(\tR\x06taskId\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\a \x01(\tR\tcommentId\x12\x19\n" +
+	"\bactor_id\x18\b \x01(\tR\aactorId\x129\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x123\n" +
+	"\aread_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\x12\x18\n" +
+	"\aversion\x18\v \x01(\x03R\aversion\"9\n" +
+	"\x14NotificationsSummary\x12!\n" +
+	"\funread_count\x18\x01 \x01(\rR\vunreadCount\"p\n" +
+	"\x12ResolveTaskRefItem\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1e\n" +
+	"\n" +
+	"accessible\x18\x02 \x01(\bR\n" +
+	"accessible\x12!\n" +
+	"\x04task\x18\x03 \x01(\v2\r.chat.v1.TaskR\x04task\"\xfa\x01\n" +
+	"\x14CreateProjectRequest\x12*\n" +
+	"\x11client_request_id\x18\x01 \x01(\tR\x0fclientRequestId\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x10\n" +
+	"\x03key\x18\x04 \x01(\tR\x03key\x121\n" +
+	"\x14description_markdown\x18\x05 \x01(\tR\x13descriptionMarkdown\x12:\n" +
+	"\n" +
+	"visibility\x18\x06 \x01(\x0e2\x1a.chat.v1.ProjectVisibilityR\n" +
+	"visibility\"2\n" +
+	"\x11GetProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\"\x91\x01\n" +
+	"\x13ListProjectsRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12)\n" +
+	"\x10include_archived\x18\x02 \x01(\bR\x0fincludeArchived\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\rR\x05limit\"e\n" +
+	"\x14ListProjectsResponse\x12,\n" +
+	"\bprojects\x18\x01 \x03(\v2\x10.chat.v1.ProjectR\bprojects\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"\xf1\x02\n" +
+	"\x14UpdateProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tH\x00R\x04name\x88\x01\x01\x126\n" +
+	"\x14description_markdown\x18\x05 \x01(\tH\x01R\x13descriptionMarkdown\x88\x01\x01\x12?\n" +
+	"\n" +
+	"visibility\x18\x06 \x01(\x0e2\x1a.chat.v1.ProjectVisibilityH\x02R\n" +
+	"visibility\x88\x01\x01\x12\x1c\n" +
+	"\alead_id\x18\a \x01(\tH\x03R\x06leadId\x88\x01\x01B\a\n" +
+	"\x05_nameB\x17\n" +
+	"\x15_description_markdownB\r\n" +
+	"\v_visibilityB\n" +
+	"\n" +
+	"\b_lead_id\"\x85\x01\n" +
+	"\x15ArchiveProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\x87\x01\n" +
+	"\x17UnarchiveProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\xa5\x01\n" +
+	"\x14DeleteProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x1f\n" +
+	"\vconfirm_key\x18\x04 \x01(\tR\n" +
+	"confirmKey\"\x17\n" +
+	"\x15DeleteProjectResponse\"_\n" +
+	"\x12JoinProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12*\n" +
+	"\x11client_request_id\x18\x02 \x01(\tR\x0fclientRequestId\":\n" +
+	"\x19ListProjectMembersRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\"N\n" +
+	"\x1aListProjectMembersResponse\x120\n" +
+	"\amembers\x18\x01 \x03(\v2\x16.chat.v1.ProjectMemberR\amembers\"\xad\x01\n" +
+	"\x17SetProjectMemberRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12.\n" +
+	"\x04role\x18\x03 \x01(\x0e2\x1a.chat.v1.ProjectMemberRoleR\x04role\x12*\n" +
+	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\"\x80\x01\n" +
+	"\x1aRemoveProjectMemberRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\x1d\n" +
+	"\x1bRemoveProjectMemberResponse\"\xc9\x01\n" +
+	"\x14CreateSectionRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +
+	"\x04kind\x18\x03 \x01(\x0e2\x14.chat.v1.SectionKindR\x04kind\x12(\n" +
+	"\x10after_section_id\x18\x04 \x01(\tR\x0eafterSectionId\x12*\n" +
+	"\x11client_request_id\x18\x05 \x01(\tR\x0fclientRequestId\"\xde\x01\n" +
+	"\x14UpdateSectionRequest\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x01 \x01(\tR\tsectionId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tH\x00R\x04name\x88\x01\x01\x12-\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x14.chat.v1.SectionKindH\x01R\x04kind\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_kind\"\xac\x01\n" +
+	"\x12MoveSectionRequest\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x01 \x01(\tR\tsectionId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12(\n" +
+	"\x10after_section_id\x18\x04 \x01(\tR\x0eafterSectionId\"\xb0\x01\n" +
+	"\x14DeleteSectionRequest\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x01 \x01(\tR\tsectionId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12*\n" +
+	"\x11target_section_id\x18\x04 \x01(\tR\x0ftargetSectionId\"\x17\n" +
+	"\x15DeleteSectionResponse\"\x9b\x01\n" +
+	"\x12CreateLabelRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
+	"\x04tone\x18\x03 \x01(\x0e2\x12.chat.v1.LabelToneR\x04tone\x12*\n" +
+	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\"\xd6\x01\n" +
+	"\x12UpdateLabelRequest\x12\x19\n" +
+	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tH\x00R\x04name\x88\x01\x01\x12+\n" +
+	"\x04tone\x18\x05 \x01(\x0e2\x12.chat.v1.LabelToneH\x01R\x04tone\x88\x01\x01B\a\n" +
+	"\x05_nameB\a\n" +
+	"\x05_tone\"[\n" +
+	"\x12DeleteLabelRequest\x12\x19\n" +
+	"\blabel_id\x18\x01 \x01(\tR\alabelId\x12*\n" +
+	"\x11client_request_id\x18\x02 \x01(\tR\x0fclientRequestId\"\x15\n" +
+	"\x13DeleteLabelResponse\"\xf8\x02\n" +
+	"\x11CreateTaskRequest\x12*\n" +
+	"\x11client_request_id\x18\x01 \x01(\tR\x0fclientRequestId\x12$\n" +
+	"\x0eclient_task_id\x18\x02 \x01(\tR\fclientTaskId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x03 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x04 \x01(\tR\tsectionId\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x121\n" +
+	"\x14description_markdown\x18\x06 \x01(\tR\x13descriptionMarkdown\x12\x1f\n" +
+	"\vassignee_id\x18\a \x01(\tR\n" +
+	"assigneeId\x121\n" +
+	"\bpriority\x18\b \x01(\x0e2\x15.chat.v1.TaskPriorityR\bpriority\x12\x19\n" +
+	"\bdue_date\x18\t \x01(\tR\adueDate\x12\x1b\n" +
+	"\tlabel_ids\x18\n" +
+	" \x03(\tR\blabelIds\")\n" +
+	"\x0eGetTaskRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\"\x95\x03\n" +
+	"\x10ListTasksRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x02 \x01(\tR\tsectionId\x12\x1f\n" +
+	"\vassignee_id\x18\x03 \x01(\tR\n" +
+	"assigneeId\x12\x19\n" +
+	"\blabel_id\x18\x04 \x01(\tR\alabelId\x126\n" +
+	"\bpriority\x18\x05 \x01(\x0e2\x15.chat.v1.TaskPriorityH\x00R\bpriority\x88\x01\x01\x121\n" +
+	"\x06status\x18\x06 \x01(\x0e2\x19.chat.v1.TaskStatusFilterR\x06status\x12\x1d\n" +
+	"\n" +
+	"due_before\x18\a \x01(\tR\tdueBefore\x12\x1b\n" +
+	"\tdue_after\x18\b \x01(\tR\bdueAfter\x12%\n" +
+	"\x04sort\x18\t \x01(\x0e2\x11.chat.v1.TaskSortR\x04sort\x12\x16\n" +
+	"\x06cursor\x18\n" +
+	" \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\v \x01(\rR\x05limitB\v\n" +
+	"\t_priority\"Y\n" +
+	"\x11ListTasksResponse\x12#\n" +
+	"\x05tasks\x18\x01 \x03(\v2\r.chat.v1.TaskR\x05tasks\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"\x98\x01\n" +
+	"\x12ListMyTasksRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x121\n" +
+	"\x06status\x18\x02 \x01(\x0e2\x19.chat.v1.TaskStatusFilterR\x06status\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\rR\x05limit\"[\n" +
+	"\x13ListMyTasksResponse\x12#\n" +
+	"\x05tasks\x18\x01 \x03(\v2\r.chat.v1.TaskR\x05tasks\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"\xa6\x04\n" +
+	"\x11UpdateTaskRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x19\n" +
+	"\x05title\x18\x04 \x01(\tH\x00R\x05title\x88\x01\x01\x126\n" +
+	"\x14description_markdown\x18\x05 \x01(\tH\x01R\x13descriptionMarkdown\x88\x01\x01\x12$\n" +
+	"\vassignee_id\x18\x06 \x01(\tH\x02R\n" +
+	"assigneeId\x88\x01\x01\x12%\n" +
+	"\x0eclear_assignee\x18\a \x01(\bR\rclearAssignee\x126\n" +
+	"\bpriority\x18\b \x01(\x0e2\x15.chat.v1.TaskPriorityH\x03R\bpriority\x88\x01\x01\x12\x1e\n" +
+	"\bdue_date\x18\t \x01(\tH\x04R\adueDate\x88\x01\x01\x12$\n" +
+	"\x0eclear_due_date\x18\n" +
+	" \x01(\bR\fclearDueDate\x12\x1b\n" +
+	"\tlabel_ids\x18\v \x03(\tR\blabelIds\x12!\n" +
+	"\fclear_labels\x18\f \x01(\bR\vclearLabelsB\b\n" +
+	"\x06_titleB\x17\n" +
+	"\x15_description_markdownB\x0e\n" +
+	"\f_assignee_idB\v\n" +
+	"\t_priorityB\v\n" +
+	"\t_due_date\"\xc9\x01\n" +
+	"\x0fMoveTaskRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12*\n" +
+	"\x11target_section_id\x18\x04 \x01(\tR\x0ftargetSectionId\x12\"\n" +
+	"\rafter_task_id\x18\x05 \x01(\tR\vafterTaskId\"{\n" +
+	"\x11DeleteTaskRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\x14\n" +
+	"\x12DeleteTaskResponse\"y\n" +
+	"\x16ToggleTaskWatchRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1a\n" +
+	"\bwatching\x18\x02 \x01(\bR\bwatching\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"r\n" +
+	"\x17AddChecklistItemRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\xc8\x01\n" +
+	"\x1aUpdateChecklistItemRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12\x17\n" +
+	"\x04text\x18\x04 \x01(\tH\x00R\x04text\x88\x01\x01\x12\x17\n" +
+	"\x04done\x18\x05 \x01(\bH\x01R\x04done\x88\x01\x01B\a\n" +
+	"\x05_textB\a\n" +
+	"\x05_done\"\x84\x01\n" +
+	"\x1aDeleteChecklistItemRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"@\n" +
+	"\x1bDeleteChecklistItemResponse\x12!\n" +
+	"\ftask_version\x18\x01 \x01(\x03R\vtaskVersion\"`\n" +
+	"\x17ListTaskCommentsRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x16\n" +
+	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\rR\x05limit\"m\n" +
+	"\x18ListTaskCommentsResponse\x120\n" +
+	"\bcomments\x18\x01 \x03(\v2\x14.chat.v1.TaskCommentR\bcomments\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\"\xb0\x01\n" +
+	"\x18CreateTaskCommentRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12#\n" +
+	"\rbody_markdown\x18\x02 \x01(\tR\fbodyMarkdown\x12*\n" +
+	"\x11client_comment_id\x18\x03 \x01(\tR\x0fclientCommentId\x12*\n" +
+	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\"\xad\x01\n" +
+	"\x18UpdateTaskCommentRequest\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x01 \x01(\tR\tcommentId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\x12#\n" +
+	"\rbody_markdown\x18\x04 \x01(\tR\fbodyMarkdown\"\x88\x01\n" +
+	"\x18DeleteTaskCommentRequest\x12\x1d\n" +
+	"\n" +
+	"comment_id\x18\x01 \x01(\tR\tcommentId\x12!\n" +
+	"\fbase_version\x18\x02 \x01(\x03R\vbaseVersion\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\x85\x01\n" +
+	"\x19BindTaskAttachmentRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12#\n" +
+	"\rattachment_id\x18\x02 \x01(\tR\fattachmentId\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"\x87\x01\n" +
+	"\x1bUnbindTaskAttachmentRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12#\n" +
+	"\rattachment_id\x18\x02 \x01(\tR\fattachmentId\x12*\n" +
+	"\x11client_request_id\x18\x03 \x01(\tR\x0fclientRequestId\"A\n" +
+	"\x1cUnbindTaskAttachmentResponse\x12!\n" +
+	"\ftask_version\x18\x01 \x01(\x03R\vtaskVersion\"\xad\x01\n" +
+	"\x12AddTaskLinkRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12)\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\x15.chat.v1.TaskLinkKindR\x04kind\x12\x15\n" +
+	"\x06ref_id\x18\x03 \x01(\tR\x05refId\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\x12*\n" +
+	"\x11client_request_id\x18\x05 \x01(\tR\x0fclientRequestId\"\\\n" +
+	"\x15RemoveTaskLinkRequest\x12\x17\n" +
+	"\alink_id\x18\x01 \x01(\tR\x06linkId\x12*\n" +
+	"\x11client_request_id\x18\x02 \x01(\tR\x0fclientRequestId\";\n" +
+	"\x16RemoveTaskLinkResponse\x12!\n" +
+	"\ftask_version\x18\x01 \x01(\x03R\vtaskVersion\"\xcd\x01\n" +
+	"\x1cCreateTaskFromMessageRequest\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\x03 \x01(\tR\tsectionId\x12*\n" +
+	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\x12$\n" +
+	"\x0eclient_task_id\x18\x05 \x01(\tR\fclientTaskId\"3\n" +
+	"\x16ResolveTaskRefsRequest\x12\x19\n" +
+	"\btask_ids\x18\x01 \x03(\tR\ataskIds\"P\n" +
+	"\x17ResolveTaskRefsResponse\x125\n" +
+	"\aresults\x18\x01 \x03(\v2\x1b.chat.v1.ResolveTaskRefItemR\aresults\"f\n" +
+	"\x12SyncProjectRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1b\n" +
+	"\tafter_seq\x18\x02 \x01(\x03R\bafterSeq\x12\x14\n" +
+	"\x05limit\x18\x03 \x01(\rR\x05limit\"\xd5\x01\n" +
+	"\x13SyncProjectResponse\x12-\n" +
+	"\x06events\x18\x01 \x03(\v2\x15.chat.v1.ProjectEventR\x06events\x12\x19\n" +
+	"\bnext_seq\x18\x02 \x01(\x03R\anextSeq\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12#\n" +
+	"\rfull_snapshot\x18\x04 \x01(\bR\ffullSnapshot\x124\n" +
+	"\bsnapshot\x18\x05 \x01(\v2\x18.chat.v1.ProjectSnapshotR\bsnapshot\"\x8c\x01\n" +
+	"\x18ListNotificationsRequest\x12!\n" +
+	"\fworkspace_id\x18\x01 \x01(\tR\vworkspaceId\x12\x1f\n" +
+	"\vunread_only\x18\x02 \x01(\bR\n" +
+	"unreadOnly\x12\x16\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\rR\x05limit\"\x9c\x01\n" +
+	"\x19ListNotificationsResponse\x12;\n" +
+	"\rnotifications\x18\x01 \x03(\v2\x15.chat.v1.NotificationR\rnotifications\x12!\n" +
+	"\funread_count\x18\x02 \x01(\rR\vunreadCount\x12\x1f\n" +
+	"\vnext_cursor\x18\x03 \x01(\tR\n" +
+	"nextCursor\"\xb8\x01\n" +
+	"\x1cMarkNotificationsReadRequest\x12\x10\n" +
+	"\x03ids\x18\x01 \x03(\tR\x03ids\x12\x10\n" +
+	"\x03all\x18\x02 \x01(\bR\x03all\x12H\n" +
+	"\x12through_created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x10throughCreatedAt\x12*\n" +
+	"\x11client_request_id\x18\x04 \x01(\tR\x0fclientRequestId\"\xa6\x01\n" +
+	"\rTaskSearchHit\x12!\n" +
+	"\x04task\x18\x01 \x01(\v2\r.chat.v1.TaskR\x04task\x12\x14\n" +
+	"\x05score\x18\x02 \x01(\x01R\x05score\x12!\n" +
+	"\fproject_name\x18\x03 \x01(\tR\vprojectName\x12\x1f\n" +
+	"\vproject_key\x18\x04 \x01(\tR\n" +
+	"projectKey\x12\x18\n" +
+	"\asnippet\x18\x05 \x01(\tR\asnippet\"\x9a\x01\n" +
+	"\x12SearchTasksRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12!\n" +
+	"\fworkspace_id\x18\x02 \x01(\tR\vworkspaceId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x03 \x01(\tR\tprojectId\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\rR\x05limit\x12\x16\n" +
+	"\x06cursor\x18\x05 \x01(\tR\x06cursor\"{\n" +
+	"\x13SearchTasksResponse\x12*\n" +
+	"\x04hits\x18\x01 \x03(\v2\x16.chat.v1.TaskSearchHitR\x04hits\x12\x1f\n" +
+	"\vnext_cursor\x18\x02 \x01(\tR\n" +
+	"nextCursor\x12\x17\n" +
 	"\atook_ms\x18\x03 \x01(\rR\x06tookMs*}\n" +
 	"\bRoomKind\x12\x19\n" +
 	"\x15ROOM_KIND_UNSPECIFIED\x10\x00\x12\x13\n" +
@@ -9343,7 +16557,97 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x0ePasskeyPurpose\x12\x1f\n" +
 	"\x1bPASSKEY_PURPOSE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PASSKEY_PURPOSE_LOGIN\x10\x01\x12\x1b\n" +
-	"\x17PASSKEY_PURPOSE_STEP_UP\x10\x022\xfc\x10\n" +
+	"\x17PASSKEY_PURPOSE_STEP_UP\x10\x02*\xdf\x01\n" +
+	"\x11AttachmentPurpose\x12\"\n" +
+	"\x1eATTACHMENT_PURPOSE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aATTACHMENT_PURPOSE_MESSAGE\x10\x01\x12\x1c\n" +
+	"\x18ATTACHMENT_PURPOSE_EMOJI\x10\x02\x12\x1e\n" +
+	"\x1aATTACHMENT_PURPOSE_STICKER\x10\x03\x12 \n" +
+	"\x1cATTACHMENT_PURPOSE_PACK_ICON\x10\x04\x12&\n" +
+	"\"ATTACHMENT_PURPOSE_TASK_ATTACHMENT\x10\x05*y\n" +
+	"\x11ProjectVisibility\x12\"\n" +
+	"\x1ePROJECT_VISIBILITY_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cPROJECT_VISIBILITY_WORKSPACE\x10\x01\x12\x1e\n" +
+	"\x1aPROJECT_VISIBILITY_PRIVATE\x10\x02*g\n" +
+	"\rProjectStatus\x12\x1e\n" +
+	"\x1aPROJECT_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15PROJECT_STATUS_ACTIVE\x10\x01\x12\x1b\n" +
+	"\x17PROJECT_STATUS_ARCHIVED\x10\x02*\x96\x01\n" +
+	"\x11ProjectMemberRole\x12#\n" +
+	"\x1fPROJECT_MEMBER_ROLE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aPROJECT_MEMBER_ROLE_VIEWER\x10\x01\x12\x1e\n" +
+	"\x1aPROJECT_MEMBER_ROLE_EDITOR\x10\x02\x12\x1c\n" +
+	"\x18PROJECT_MEMBER_ROLE_LEAD\x10\x03*\x9d\x02\n" +
+	"\x12ProjectPermissions\x12#\n" +
+	"\x1fPROJECT_PERMISSIONS_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18PROJECT_PERMISSIONS_VIEW\x10\x01\x12\x1c\n" +
+	"\x18PROJECT_PERMISSIONS_EDIT\x10\x02\x12\x1e\n" +
+	"\x1aPROJECT_PERMISSIONS_MANAGE\x10\x04\x12\x1e\n" +
+	"\x1aPROJECT_PERMISSIONS_DELETE\x10\b\x12(\n" +
+	"$PROJECT_PERMISSIONS_COMMENT_MODERATE\x10\x10\x12\x1d\n" +
+	"\x19PROJECT_PERMISSIONS_AUDIT\x10 \x12\x1d\n" +
+	"\x19PROJECT_PERMISSIONS_WATCH\x10@*w\n" +
+	"\vSectionKind\x12\x1c\n" +
+	"\x18SECTION_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11SECTION_KIND_TODO\x10\x01\x12\x1c\n" +
+	"\x18SECTION_KIND_IN_PROGRESS\x10\x02\x12\x15\n" +
+	"\x11SECTION_KIND_DONE\x10\x03*\x89\x01\n" +
+	"\fTaskPriority\x12\x16\n" +
+	"\x12TASK_PRIORITY_NONE\x10\x00\x12\x15\n" +
+	"\x11TASK_PRIORITY_LOW\x10\x01\x12\x18\n" +
+	"\x14TASK_PRIORITY_MEDIUM\x10\x02\x12\x16\n" +
+	"\x12TASK_PRIORITY_HIGH\x10\x03\x12\x18\n" +
+	"\x14TASK_PRIORITY_URGENT\x10\x04*\x9d\x01\n" +
+	"\tLabelTone\x12\x1a\n" +
+	"\x16LABEL_TONE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12LABEL_TONE_NEUTRAL\x10\x01\x12\x15\n" +
+	"\x11LABEL_TONE_ACCENT\x10\x02\x12\x16\n" +
+	"\x12LABEL_TONE_SUCCESS\x10\x03\x12\x16\n" +
+	"\x12LABEL_TONE_WARNING\x10\x04\x12\x15\n" +
+	"\x11LABEL_TONE_DANGER\x10\x05*\x91\x01\n" +
+	"\x10TaskStatusFilter\x12\"\n" +
+	"\x1eTASK_STATUS_FILTER_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17TASK_STATUS_FILTER_OPEN\x10\x01\x12 \n" +
+	"\x1cTASK_STATUS_FILTER_COMPLETED\x10\x02\x12\x1a\n" +
+	"\x16TASK_STATUS_FILTER_ALL\x10\x03*|\n" +
+	"\bTaskSort\x12\x19\n" +
+	"\x15TASK_SORT_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fTASK_SORT_BOARD\x10\x01\x12\x11\n" +
+	"\rTASK_SORT_DUE\x10\x02\x12\x16\n" +
+	"\x12TASK_SORT_PRIORITY\x10\x03\x12\x15\n" +
+	"\x11TASK_SORT_UPDATED\x10\x04*\xc5\x01\n" +
+	"\fTaskLinkKind\x12\x1e\n" +
+	"\x1aTASK_LINK_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16TASK_LINK_KIND_MESSAGE\x10\x01\x12\x17\n" +
+	"\x13TASK_LINK_KIND_ROOM\x10\x02\x12 \n" +
+	"\x1cTASK_LINK_KIND_DOCUMENT_ROOM\x10\x03\x12\x1d\n" +
+	"\x19TASK_LINK_KIND_FORUM_POST\x10\x04\x12\x1f\n" +
+	"\x1bTASK_LINK_KIND_EXTERNAL_URL\x10\x05*\xde\x01\n" +
+	"\x10NotificationKind\x12!\n" +
+	"\x1dNOTIFICATION_KIND_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aNOTIFICATION_KIND_ASSIGNED\x10\x01\x12\x1f\n" +
+	"\x1bNOTIFICATION_KIND_MENTIONED\x10\x02\x12\x1f\n" +
+	"\x1bNOTIFICATION_KIND_COMMENTED\x10\x03\x12\x1f\n" +
+	"\x1bNOTIFICATION_KIND_COMPLETED\x10\x04\x12$\n" +
+	" NOTIFICATION_KIND_PROJECT_ACCESS\x10\x05*\xfa\x04\n" +
+	"\x10ProjectEventType\x12\"\n" +
+	"\x1ePROJECT_EVENT_TYPE_UNSPECIFIED\x10\x00\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_PROJECT_UPDATED\x10\x01\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_PROJECT_DELETED\x10\x02\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_SECTION_CREATED\x10\x03\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_SECTION_UPDATED\x10\x04\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_SECTION_DELETED\x10\x05\x12$\n" +
+	" PROJECT_EVENT_TYPE_LABEL_CREATED\x10\x06\x12$\n" +
+	" PROJECT_EVENT_TYPE_LABEL_UPDATED\x10\a\x12$\n" +
+	" PROJECT_EVENT_TYPE_LABEL_DELETED\x10\b\x12#\n" +
+	"\x1fPROJECT_EVENT_TYPE_TASK_CREATED\x10\t\x12#\n" +
+	"\x1fPROJECT_EVENT_TYPE_TASK_UPDATED\x10\n" +
+	"\x12!\n" +
+	"\x1dPROJECT_EVENT_TYPE_TASK_MOVED\x10\v\x12#\n" +
+	"\x1fPROJECT_EVENT_TYPE_TASK_DELETED\x10\f\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_COMMENT_CREATED\x10\r\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_COMMENT_UPDATED\x10\x0e\x12&\n" +
+	"\"PROJECT_EVENT_TYPE_COMMENT_DELETED\x10\x0f2\xfc\x10\n" +
 	"\vAuthService\x12N\n" +
 	"\rRegisterEmail\x12\x1d.chat.v1.RegisterEmailRequest\x1a\x1e.chat.v1.RegisterEmailResponse\x12=\n" +
 	"\n" +
@@ -9422,9 +16726,57 @@ const file_chat_v1_chat_proto_rawDesc = "" +
 	"\x16UpdateWorkspaceGeneral\x12&.chat.v1.UpdateWorkspaceGeneralRequest\x1a'.chat.v1.UpdateWorkspaceGeneralResponse\x12T\n" +
 	"\x0fRenameWorkspace\x12\x1f.chat.v1.RenameWorkspaceRequest\x1a .chat.v1.RenameWorkspaceResponse\x12T\n" +
 	"\x0fDeleteWorkspace\x12\x1f.chat.v1.DeleteWorkspaceRequest\x1a .chat.v1.DeleteWorkspaceResponse\x12T\n" +
-	"\x0fSelectWorkspace\x12\x1f.chat.v1.SelectWorkspaceRequest\x1a .chat.v1.SelectWorkspaceResponse2b\n" +
+	"\x0fSelectWorkspace\x12\x1f.chat.v1.SelectWorkspaceRequest\x1a .chat.v1.SelectWorkspaceResponse2\xac\x01\n" +
 	"\rSearchService\x12Q\n" +
-	"\x0eSearchMessages\x12\x1e.chat.v1.SearchMessagesRequest\x1a\x1f.chat.v1.SearchMessagesResponseB(Z&example.com/chat/gen/go/chat/v1;chatv1b\x06proto3"
+	"\x0eSearchMessages\x12\x1e.chat.v1.SearchMessagesRequest\x1a\x1f.chat.v1.SearchMessagesResponse\x12H\n" +
+	"\vSearchTasks\x12\x1b.chat.v1.SearchTasksRequest\x1a\x1c.chat.v1.SearchTasksResponse2\xf6\x18\n" +
+	"\x0eProjectService\x12@\n" +
+	"\rCreateProject\x12\x1d.chat.v1.CreateProjectRequest\x1a\x10.chat.v1.Project\x12>\n" +
+	"\n" +
+	"GetProject\x12\x1a.chat.v1.GetProjectRequest\x1a\x14.chat.v1.ProjectView\x12K\n" +
+	"\fListProjects\x12\x1c.chat.v1.ListProjectsRequest\x1a\x1d.chat.v1.ListProjectsResponse\x12@\n" +
+	"\rUpdateProject\x12\x1d.chat.v1.UpdateProjectRequest\x1a\x10.chat.v1.Project\x12B\n" +
+	"\x0eArchiveProject\x12\x1e.chat.v1.ArchiveProjectRequest\x1a\x10.chat.v1.Project\x12F\n" +
+	"\x10UnarchiveProject\x12 .chat.v1.UnarchiveProjectRequest\x1a\x10.chat.v1.Project\x12N\n" +
+	"\rDeleteProject\x12\x1d.chat.v1.DeleteProjectRequest\x1a\x1e.chat.v1.DeleteProjectResponse\x12B\n" +
+	"\vJoinProject\x12\x1b.chat.v1.JoinProjectRequest\x1a\x16.chat.v1.ProjectMember\x12]\n" +
+	"\x12ListProjectMembers\x12\".chat.v1.ListProjectMembersRequest\x1a#.chat.v1.ListProjectMembersResponse\x12L\n" +
+	"\x10SetProjectMember\x12 .chat.v1.SetProjectMemberRequest\x1a\x16.chat.v1.ProjectMember\x12`\n" +
+	"\x13RemoveProjectMember\x12#.chat.v1.RemoveProjectMemberRequest\x1a$.chat.v1.RemoveProjectMemberResponse\x12G\n" +
+	"\rCreateSection\x12\x1d.chat.v1.CreateSectionRequest\x1a\x17.chat.v1.ProjectSection\x12G\n" +
+	"\rUpdateSection\x12\x1d.chat.v1.UpdateSectionRequest\x1a\x17.chat.v1.ProjectSection\x12C\n" +
+	"\vMoveSection\x12\x1b.chat.v1.MoveSectionRequest\x1a\x17.chat.v1.ProjectSection\x12N\n" +
+	"\rDeleteSection\x12\x1d.chat.v1.DeleteSectionRequest\x1a\x1e.chat.v1.DeleteSectionResponse\x12:\n" +
+	"\vCreateLabel\x12\x1b.chat.v1.CreateLabelRequest\x1a\x0e.chat.v1.Label\x12:\n" +
+	"\vUpdateLabel\x12\x1b.chat.v1.UpdateLabelRequest\x1a\x0e.chat.v1.Label\x12H\n" +
+	"\vDeleteLabel\x12\x1b.chat.v1.DeleteLabelRequest\x1a\x1c.chat.v1.DeleteLabelResponse\x127\n" +
+	"\n" +
+	"CreateTask\x12\x1a.chat.v1.CreateTaskRequest\x1a\r.chat.v1.Task\x127\n" +
+	"\aGetTask\x12\x17.chat.v1.GetTaskRequest\x1a\x13.chat.v1.TaskDetail\x12B\n" +
+	"\tListTasks\x12\x19.chat.v1.ListTasksRequest\x1a\x1a.chat.v1.ListTasksResponse\x12H\n" +
+	"\vListMyTasks\x12\x1b.chat.v1.ListMyTasksRequest\x1a\x1c.chat.v1.ListMyTasksResponse\x127\n" +
+	"\n" +
+	"UpdateTask\x12\x1a.chat.v1.UpdateTaskRequest\x1a\r.chat.v1.Task\x123\n" +
+	"\bMoveTask\x12\x18.chat.v1.MoveTaskRequest\x1a\r.chat.v1.Task\x12E\n" +
+	"\n" +
+	"DeleteTask\x12\x1a.chat.v1.DeleteTaskRequest\x1a\x1b.chat.v1.DeleteTaskResponse\x12K\n" +
+	"\x0fToggleTaskWatch\x12\x1f.chat.v1.ToggleTaskWatchRequest\x1a\x17.chat.v1.TaskWatchState\x12L\n" +
+	"\x10AddChecklistItem\x12 .chat.v1.AddChecklistItemRequest\x1a\x16.chat.v1.ChecklistItem\x12R\n" +
+	"\x13UpdateChecklistItem\x12#.chat.v1.UpdateChecklistItemRequest\x1a\x16.chat.v1.ChecklistItem\x12`\n" +
+	"\x13DeleteChecklistItem\x12#.chat.v1.DeleteChecklistItemRequest\x1a$.chat.v1.DeleteChecklistItemResponse\x12W\n" +
+	"\x10ListTaskComments\x12 .chat.v1.ListTaskCommentsRequest\x1a!.chat.v1.ListTaskCommentsResponse\x12L\n" +
+	"\x11CreateTaskComment\x12!.chat.v1.CreateTaskCommentRequest\x1a\x14.chat.v1.TaskComment\x12L\n" +
+	"\x11UpdateTaskComment\x12!.chat.v1.UpdateTaskCommentRequest\x1a\x14.chat.v1.TaskComment\x12L\n" +
+	"\x11DeleteTaskComment\x12!.chat.v1.DeleteTaskCommentRequest\x1a\x14.chat.v1.TaskComment\x12Q\n" +
+	"\x12BindTaskAttachment\x12\".chat.v1.BindTaskAttachmentRequest\x1a\x17.chat.v1.TaskAttachment\x12c\n" +
+	"\x14UnbindTaskAttachment\x12$.chat.v1.UnbindTaskAttachmentRequest\x1a%.chat.v1.UnbindTaskAttachmentResponse\x12=\n" +
+	"\vAddTaskLink\x12\x1b.chat.v1.AddTaskLinkRequest\x1a\x11.chat.v1.TaskLink\x12Q\n" +
+	"\x0eRemoveTaskLink\x12\x1e.chat.v1.RemoveTaskLinkRequest\x1a\x1f.chat.v1.RemoveTaskLinkResponse\x12M\n" +
+	"\x15CreateTaskFromMessage\x12%.chat.v1.CreateTaskFromMessageRequest\x1a\r.chat.v1.Task\x12T\n" +
+	"\x0fResolveTaskRefs\x12\x1f.chat.v1.ResolveTaskRefsRequest\x1a .chat.v1.ResolveTaskRefsResponse\x12H\n" +
+	"\vSyncProject\x12\x1b.chat.v1.SyncProjectRequest\x1a\x1c.chat.v1.SyncProjectResponse\x12Z\n" +
+	"\x11ListNotifications\x12!.chat.v1.ListNotificationsRequest\x1a\".chat.v1.ListNotificationsResponse\x12]\n" +
+	"\x15MarkNotificationsRead\x12%.chat.v1.MarkNotificationsReadRequest\x1a\x1d.chat.v1.NotificationsSummaryB(Z&example.com/chat/gen/go/chat/v1;chatv1b\x06proto3"
 
 var (
 	file_chat_v1_chat_proto_rawDescOnce sync.Once
@@ -9438,8 +16790,8 @@ func file_chat_v1_chat_proto_rawDescGZIP() []byte {
 	return file_chat_v1_chat_proto_rawDescData
 }
 
-var file_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
-var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 140)
+var file_chat_v1_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 24)
+var file_chat_v1_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 221)
 var file_chat_v1_chat_proto_goTypes = []any{
 	(RoomKind)(0),                            // 0: chat.v1.RoomKind
 	(MemberRole)(0),                          // 1: chat.v1.MemberRole
@@ -9452,377 +16804,637 @@ var file_chat_v1_chat_proto_goTypes = []any{
 	(AuthMethod)(0),                          // 8: chat.v1.AuthMethod
 	(MfaMethod)(0),                           // 9: chat.v1.MfaMethod
 	(PasskeyPurpose)(0),                      // 10: chat.v1.PasskeyPurpose
-	(*User)(nil),                             // 11: chat.v1.User
-	(*Room)(nil),                             // 12: chat.v1.Room
-	(*RoomMember)(nil),                       // 13: chat.v1.RoomMember
-	(*Attachment)(nil),                       // 14: chat.v1.Attachment
-	(*MessageReaction)(nil),                  // 15: chat.v1.MessageReaction
-	(*Message)(nil),                          // 16: chat.v1.Message
-	(*ReadState)(nil),                        // 17: chat.v1.ReadState
-	(*ErrorInfo)(nil),                        // 18: chat.v1.ErrorInfo
-	(*ForumPost)(nil),                        // 19: chat.v1.ForumPost
-	(*ForumComment)(nil),                     // 20: chat.v1.ForumComment
-	(*Document)(nil),                         // 21: chat.v1.Document
-	(*SessionGrant)(nil),                     // 22: chat.v1.SessionGrant
-	(*MfaChallenge)(nil),                     // 23: chat.v1.MfaChallenge
-	(*AuthResult)(nil),                       // 24: chat.v1.AuthResult
-	(*PasskeyInfo)(nil),                      // 25: chat.v1.PasskeyInfo
-	(*IdentityInfo)(nil),                     // 26: chat.v1.IdentityInfo
-	(*OidcProviderInfo)(nil),                 // 27: chat.v1.OidcProviderInfo
-	(*MfaStatus)(nil),                        // 28: chat.v1.MfaStatus
-	(*SessionInfo)(nil),                      // 29: chat.v1.SessionInfo
-	(*RegisterEmailRequest)(nil),             // 30: chat.v1.RegisterEmailRequest
-	(*RegisterEmailResponse)(nil),            // 31: chat.v1.RegisterEmailResponse
-	(*LoginEmailRequest)(nil),                // 32: chat.v1.LoginEmailRequest
-	(*VerifyEmailRequest)(nil),               // 33: chat.v1.VerifyEmailRequest
-	(*VerifyEmailResponse)(nil),              // 34: chat.v1.VerifyEmailResponse
-	(*ResendVerificationEmailRequest)(nil),   // 35: chat.v1.ResendVerificationEmailRequest
-	(*ResendVerificationEmailResponse)(nil),  // 36: chat.v1.ResendVerificationEmailResponse
-	(*RequestPasswordResetRequest)(nil),      // 37: chat.v1.RequestPasswordResetRequest
-	(*RequestPasswordResetResponse)(nil),     // 38: chat.v1.RequestPasswordResetResponse
-	(*ResetPasswordRequest)(nil),             // 39: chat.v1.ResetPasswordRequest
-	(*ResetPasswordResponse)(nil),            // 40: chat.v1.ResetPasswordResponse
-	(*ChangePasswordRequest)(nil),            // 41: chat.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil),           // 42: chat.v1.ChangePasswordResponse
-	(*BeginPasskeyRegistrationRequest)(nil),  // 43: chat.v1.BeginPasskeyRegistrationRequest
-	(*BeginPasskeyRegistrationResponse)(nil), // 44: chat.v1.BeginPasskeyRegistrationResponse
-	(*FinishPasskeyRegistrationRequest)(nil), // 45: chat.v1.FinishPasskeyRegistrationRequest
-	(*BeginPasskeyAssertionRequest)(nil),     // 46: chat.v1.BeginPasskeyAssertionRequest
-	(*BeginPasskeyAssertionResponse)(nil),    // 47: chat.v1.BeginPasskeyAssertionResponse
-	(*FinishPasskeyAssertionRequest)(nil),    // 48: chat.v1.FinishPasskeyAssertionRequest
-	(*PasskeyAssertionResult)(nil),           // 49: chat.v1.PasskeyAssertionResult
-	(*StepUpGrant)(nil),                      // 50: chat.v1.StepUpGrant
-	(*ListPasskeysRequest)(nil),              // 51: chat.v1.ListPasskeysRequest
-	(*ListPasskeysResponse)(nil),             // 52: chat.v1.ListPasskeysResponse
-	(*DeletePasskeyRequest)(nil),             // 53: chat.v1.DeletePasskeyRequest
-	(*DeletePasskeyResponse)(nil),            // 54: chat.v1.DeletePasskeyResponse
-	(*ListOidcProvidersRequest)(nil),         // 55: chat.v1.ListOidcProvidersRequest
-	(*ListOidcProvidersResponse)(nil),        // 56: chat.v1.ListOidcProvidersResponse
-	(*ExchangeAuthCodeRequest)(nil),          // 57: chat.v1.ExchangeAuthCodeRequest
-	(*BeginOidcLinkRequest)(nil),             // 58: chat.v1.BeginOidcLinkRequest
-	(*BeginOidcLinkResponse)(nil),            // 59: chat.v1.BeginOidcLinkResponse
-	(*UnlinkOidcIdentityRequest)(nil),        // 60: chat.v1.UnlinkOidcIdentityRequest
-	(*UnlinkOidcIdentityResponse)(nil),       // 61: chat.v1.UnlinkOidcIdentityResponse
-	(*ListIdentitiesRequest)(nil),            // 62: chat.v1.ListIdentitiesRequest
-	(*ListIdentitiesResponse)(nil),           // 63: chat.v1.ListIdentitiesResponse
-	(*CompleteMfaRequest)(nil),               // 64: chat.v1.CompleteMfaRequest
-	(*GetMfaStatusRequest)(nil),              // 65: chat.v1.GetMfaStatusRequest
-	(*BeginTotpEnrollmentRequest)(nil),       // 66: chat.v1.BeginTotpEnrollmentRequest
-	(*BeginTotpEnrollmentResponse)(nil),      // 67: chat.v1.BeginTotpEnrollmentResponse
-	(*ConfirmTotpEnrollmentRequest)(nil),     // 68: chat.v1.ConfirmTotpEnrollmentRequest
-	(*ConfirmTotpEnrollmentResponse)(nil),    // 69: chat.v1.ConfirmTotpEnrollmentResponse
-	(*DisableTotpRequest)(nil),               // 70: chat.v1.DisableTotpRequest
-	(*DisableTotpResponse)(nil),              // 71: chat.v1.DisableTotpResponse
-	(*RegenerateRecoveryCodesRequest)(nil),   // 72: chat.v1.RegenerateRecoveryCodesRequest
-	(*RegenerateRecoveryCodesResponse)(nil),  // 73: chat.v1.RegenerateRecoveryCodesResponse
-	(*PasswordProof)(nil),                    // 74: chat.v1.PasswordProof
-	(*TotpProof)(nil),                        // 75: chat.v1.TotpProof
-	(*RecoveryCodeProof)(nil),                // 76: chat.v1.RecoveryCodeProof
-	(*StepUpRequest)(nil),                    // 77: chat.v1.StepUpRequest
-	(*StepUpResponse)(nil),                   // 78: chat.v1.StepUpResponse
-	(*AppearancePreferences)(nil),            // 79: chat.v1.AppearancePreferences
-	(*UserPreferences)(nil),                  // 80: chat.v1.UserPreferences
-	(*GetPreferencesRequest)(nil),            // 81: chat.v1.GetPreferencesRequest
-	(*UpdatePreferencesRequest)(nil),         // 82: chat.v1.UpdatePreferencesRequest
-	(*ListSessionsRequest)(nil),              // 83: chat.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),             // 84: chat.v1.ListSessionsResponse
-	(*RevokeSessionRequest)(nil),             // 85: chat.v1.RevokeSessionRequest
-	(*RevokeSessionResponse)(nil),            // 86: chat.v1.RevokeSessionResponse
-	(*GetMeRequest)(nil),                     // 87: chat.v1.GetMeRequest
-	(*RefreshSessionRequest)(nil),            // 88: chat.v1.RefreshSessionRequest
-	(*RefreshSessionResponse)(nil),           // 89: chat.v1.RefreshSessionResponse
-	(*LogoutRequest)(nil),                    // 90: chat.v1.LogoutRequest
-	(*LogoutResponse)(nil),                   // 91: chat.v1.LogoutResponse
-	(*LogoutAllRequest)(nil),                 // 92: chat.v1.LogoutAllRequest
-	(*LogoutAllResponse)(nil),                // 93: chat.v1.LogoutAllResponse
-	(*CreateRoomRequest)(nil),                // 94: chat.v1.CreateRoomRequest
-	(*ListRoomsRequest)(nil),                 // 95: chat.v1.ListRoomsRequest
-	(*ListRoomsResponse)(nil),                // 96: chat.v1.ListRoomsResponse
-	(*GetRoomRequest)(nil),                   // 97: chat.v1.GetRoomRequest
-	(*JoinRoomRequest)(nil),                  // 98: chat.v1.JoinRoomRequest
-	(*LeaveRoomRequest)(nil),                 // 99: chat.v1.LeaveRoomRequest
-	(*LeaveRoomResponse)(nil),                // 100: chat.v1.LeaveRoomResponse
-	(*MarkReadRequest)(nil),                  // 101: chat.v1.MarkReadRequest
-	(*GetReadStatesRequest)(nil),             // 102: chat.v1.GetReadStatesRequest
-	(*GetReadStatesResponse)(nil),            // 103: chat.v1.GetReadStatesResponse
-	(*SendMessageRequest)(nil),               // 104: chat.v1.SendMessageRequest
-	(*EditMessageRequest)(nil),               // 105: chat.v1.EditMessageRequest
-	(*DeleteMessageRequest)(nil),             // 106: chat.v1.DeleteMessageRequest
-	(*DeleteMessageResponse)(nil),            // 107: chat.v1.DeleteMessageResponse
-	(*ToggleMessageReactionRequest)(nil),     // 108: chat.v1.ToggleMessageReactionRequest
-	(*PinMessageRequest)(nil),                // 109: chat.v1.PinMessageRequest
-	(*GetHistoryRequest)(nil),                // 110: chat.v1.GetHistoryRequest
-	(*GetHistoryResponse)(nil),               // 111: chat.v1.GetHistoryResponse
-	(*ListForumPostsRequest)(nil),            // 112: chat.v1.ListForumPostsRequest
-	(*ListForumPostsResponse)(nil),           // 113: chat.v1.ListForumPostsResponse
-	(*CreateForumPostRequest)(nil),           // 114: chat.v1.CreateForumPostRequest
-	(*DeleteForumPostRequest)(nil),           // 115: chat.v1.DeleteForumPostRequest
-	(*ListForumCommentsRequest)(nil),         // 116: chat.v1.ListForumCommentsRequest
-	(*ListForumCommentsResponse)(nil),        // 117: chat.v1.ListForumCommentsResponse
-	(*CreateForumCommentRequest)(nil),        // 118: chat.v1.CreateForumCommentRequest
-	(*DeleteForumCommentRequest)(nil),        // 119: chat.v1.DeleteForumCommentRequest
-	(*SetForumVoteRequest)(nil),              // 120: chat.v1.SetForumVoteRequest
-	(*ForumVoteResult)(nil),                  // 121: chat.v1.ForumVoteResult
-	(*GetDocumentRequest)(nil),               // 122: chat.v1.GetDocumentRequest
-	(*GetDocumentResponse)(nil),              // 123: chat.v1.GetDocumentResponse
-	(*UpdateDocumentRequest)(nil),            // 124: chat.v1.UpdateDocumentRequest
-	(*UpdateDocumentResponse)(nil),           // 125: chat.v1.UpdateDocumentResponse
-	(*CreateUploadRequest)(nil),              // 126: chat.v1.CreateUploadRequest
-	(*CreateUploadResponse)(nil),             // 127: chat.v1.CreateUploadResponse
-	(*CompleteUploadRequest)(nil),            // 128: chat.v1.CompleteUploadRequest
-	(*RegisterPushTokenRequest)(nil),         // 129: chat.v1.RegisterPushTokenRequest
-	(*RegisterPushTokenResponse)(nil),        // 130: chat.v1.RegisterPushTokenResponse
-	(*UnregisterPushTokenRequest)(nil),       // 131: chat.v1.UnregisterPushTokenRequest
-	(*UnregisterPushTokenResponse)(nil),      // 132: chat.v1.UnregisterPushTokenResponse
-	(*Workspace)(nil),                        // 133: chat.v1.Workspace
-	(*ListWorkspacesRequest)(nil),            // 134: chat.v1.ListWorkspacesRequest
-	(*ListWorkspacesResponse)(nil),           // 135: chat.v1.ListWorkspacesResponse
-	(*GetWorkspaceRequest)(nil),              // 136: chat.v1.GetWorkspaceRequest
-	(*CreateWorkspaceRequest)(nil),           // 137: chat.v1.CreateWorkspaceRequest
-	(*CreateWorkspaceResponse)(nil),          // 138: chat.v1.CreateWorkspaceResponse
-	(*UpdateWorkspaceGeneralRequest)(nil),    // 139: chat.v1.UpdateWorkspaceGeneralRequest
-	(*UpdateWorkspaceGeneralResponse)(nil),   // 140: chat.v1.UpdateWorkspaceGeneralResponse
-	(*RenameWorkspaceRequest)(nil),           // 141: chat.v1.RenameWorkspaceRequest
-	(*RenameWorkspaceResponse)(nil),          // 142: chat.v1.RenameWorkspaceResponse
-	(*DeleteWorkspaceRequest)(nil),           // 143: chat.v1.DeleteWorkspaceRequest
-	(*DeleteWorkspaceResponse)(nil),          // 144: chat.v1.DeleteWorkspaceResponse
-	(*SelectWorkspaceRequest)(nil),           // 145: chat.v1.SelectWorkspaceRequest
-	(*SelectWorkspaceResponse)(nil),          // 146: chat.v1.SelectWorkspaceResponse
-	(*SearchMessagesRequest)(nil),            // 147: chat.v1.SearchMessagesRequest
-	(*MessageSearchHit)(nil),                 // 148: chat.v1.MessageSearchHit
-	(*SearchMessagesResponse)(nil),           // 149: chat.v1.SearchMessagesResponse
-	nil,                                      // 150: chat.v1.CreateUploadResponse.HeadersEntry
-	(*timestamppb.Timestamp)(nil),            // 151: google.protobuf.Timestamp
+	(AttachmentPurpose)(0),                   // 11: chat.v1.AttachmentPurpose
+	(ProjectVisibility)(0),                   // 12: chat.v1.ProjectVisibility
+	(ProjectStatus)(0),                       // 13: chat.v1.ProjectStatus
+	(ProjectMemberRole)(0),                   // 14: chat.v1.ProjectMemberRole
+	(ProjectPermissions)(0),                  // 15: chat.v1.ProjectPermissions
+	(SectionKind)(0),                         // 16: chat.v1.SectionKind
+	(TaskPriority)(0),                        // 17: chat.v1.TaskPriority
+	(LabelTone)(0),                           // 18: chat.v1.LabelTone
+	(TaskStatusFilter)(0),                    // 19: chat.v1.TaskStatusFilter
+	(TaskSort)(0),                            // 20: chat.v1.TaskSort
+	(TaskLinkKind)(0),                        // 21: chat.v1.TaskLinkKind
+	(NotificationKind)(0),                    // 22: chat.v1.NotificationKind
+	(ProjectEventType)(0),                    // 23: chat.v1.ProjectEventType
+	(*User)(nil),                             // 24: chat.v1.User
+	(*Room)(nil),                             // 25: chat.v1.Room
+	(*RoomMember)(nil),                       // 26: chat.v1.RoomMember
+	(*Attachment)(nil),                       // 27: chat.v1.Attachment
+	(*MessageReaction)(nil),                  // 28: chat.v1.MessageReaction
+	(*Message)(nil),                          // 29: chat.v1.Message
+	(*ReadState)(nil),                        // 30: chat.v1.ReadState
+	(*ErrorInfo)(nil),                        // 31: chat.v1.ErrorInfo
+	(*ForumPost)(nil),                        // 32: chat.v1.ForumPost
+	(*ForumComment)(nil),                     // 33: chat.v1.ForumComment
+	(*Document)(nil),                         // 34: chat.v1.Document
+	(*SessionGrant)(nil),                     // 35: chat.v1.SessionGrant
+	(*MfaChallenge)(nil),                     // 36: chat.v1.MfaChallenge
+	(*AuthResult)(nil),                       // 37: chat.v1.AuthResult
+	(*PasskeyInfo)(nil),                      // 38: chat.v1.PasskeyInfo
+	(*IdentityInfo)(nil),                     // 39: chat.v1.IdentityInfo
+	(*OidcProviderInfo)(nil),                 // 40: chat.v1.OidcProviderInfo
+	(*MfaStatus)(nil),                        // 41: chat.v1.MfaStatus
+	(*SessionInfo)(nil),                      // 42: chat.v1.SessionInfo
+	(*RegisterEmailRequest)(nil),             // 43: chat.v1.RegisterEmailRequest
+	(*RegisterEmailResponse)(nil),            // 44: chat.v1.RegisterEmailResponse
+	(*LoginEmailRequest)(nil),                // 45: chat.v1.LoginEmailRequest
+	(*VerifyEmailRequest)(nil),               // 46: chat.v1.VerifyEmailRequest
+	(*VerifyEmailResponse)(nil),              // 47: chat.v1.VerifyEmailResponse
+	(*ResendVerificationEmailRequest)(nil),   // 48: chat.v1.ResendVerificationEmailRequest
+	(*ResendVerificationEmailResponse)(nil),  // 49: chat.v1.ResendVerificationEmailResponse
+	(*RequestPasswordResetRequest)(nil),      // 50: chat.v1.RequestPasswordResetRequest
+	(*RequestPasswordResetResponse)(nil),     // 51: chat.v1.RequestPasswordResetResponse
+	(*ResetPasswordRequest)(nil),             // 52: chat.v1.ResetPasswordRequest
+	(*ResetPasswordResponse)(nil),            // 53: chat.v1.ResetPasswordResponse
+	(*ChangePasswordRequest)(nil),            // 54: chat.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),           // 55: chat.v1.ChangePasswordResponse
+	(*BeginPasskeyRegistrationRequest)(nil),  // 56: chat.v1.BeginPasskeyRegistrationRequest
+	(*BeginPasskeyRegistrationResponse)(nil), // 57: chat.v1.BeginPasskeyRegistrationResponse
+	(*FinishPasskeyRegistrationRequest)(nil), // 58: chat.v1.FinishPasskeyRegistrationRequest
+	(*BeginPasskeyAssertionRequest)(nil),     // 59: chat.v1.BeginPasskeyAssertionRequest
+	(*BeginPasskeyAssertionResponse)(nil),    // 60: chat.v1.BeginPasskeyAssertionResponse
+	(*FinishPasskeyAssertionRequest)(nil),    // 61: chat.v1.FinishPasskeyAssertionRequest
+	(*PasskeyAssertionResult)(nil),           // 62: chat.v1.PasskeyAssertionResult
+	(*StepUpGrant)(nil),                      // 63: chat.v1.StepUpGrant
+	(*ListPasskeysRequest)(nil),              // 64: chat.v1.ListPasskeysRequest
+	(*ListPasskeysResponse)(nil),             // 65: chat.v1.ListPasskeysResponse
+	(*DeletePasskeyRequest)(nil),             // 66: chat.v1.DeletePasskeyRequest
+	(*DeletePasskeyResponse)(nil),            // 67: chat.v1.DeletePasskeyResponse
+	(*ListOidcProvidersRequest)(nil),         // 68: chat.v1.ListOidcProvidersRequest
+	(*ListOidcProvidersResponse)(nil),        // 69: chat.v1.ListOidcProvidersResponse
+	(*ExchangeAuthCodeRequest)(nil),          // 70: chat.v1.ExchangeAuthCodeRequest
+	(*BeginOidcLinkRequest)(nil),             // 71: chat.v1.BeginOidcLinkRequest
+	(*BeginOidcLinkResponse)(nil),            // 72: chat.v1.BeginOidcLinkResponse
+	(*UnlinkOidcIdentityRequest)(nil),        // 73: chat.v1.UnlinkOidcIdentityRequest
+	(*UnlinkOidcIdentityResponse)(nil),       // 74: chat.v1.UnlinkOidcIdentityResponse
+	(*ListIdentitiesRequest)(nil),            // 75: chat.v1.ListIdentitiesRequest
+	(*ListIdentitiesResponse)(nil),           // 76: chat.v1.ListIdentitiesResponse
+	(*CompleteMfaRequest)(nil),               // 77: chat.v1.CompleteMfaRequest
+	(*GetMfaStatusRequest)(nil),              // 78: chat.v1.GetMfaStatusRequest
+	(*BeginTotpEnrollmentRequest)(nil),       // 79: chat.v1.BeginTotpEnrollmentRequest
+	(*BeginTotpEnrollmentResponse)(nil),      // 80: chat.v1.BeginTotpEnrollmentResponse
+	(*ConfirmTotpEnrollmentRequest)(nil),     // 81: chat.v1.ConfirmTotpEnrollmentRequest
+	(*ConfirmTotpEnrollmentResponse)(nil),    // 82: chat.v1.ConfirmTotpEnrollmentResponse
+	(*DisableTotpRequest)(nil),               // 83: chat.v1.DisableTotpRequest
+	(*DisableTotpResponse)(nil),              // 84: chat.v1.DisableTotpResponse
+	(*RegenerateRecoveryCodesRequest)(nil),   // 85: chat.v1.RegenerateRecoveryCodesRequest
+	(*RegenerateRecoveryCodesResponse)(nil),  // 86: chat.v1.RegenerateRecoveryCodesResponse
+	(*PasswordProof)(nil),                    // 87: chat.v1.PasswordProof
+	(*TotpProof)(nil),                        // 88: chat.v1.TotpProof
+	(*RecoveryCodeProof)(nil),                // 89: chat.v1.RecoveryCodeProof
+	(*StepUpRequest)(nil),                    // 90: chat.v1.StepUpRequest
+	(*StepUpResponse)(nil),                   // 91: chat.v1.StepUpResponse
+	(*AppearancePreferences)(nil),            // 92: chat.v1.AppearancePreferences
+	(*UserPreferences)(nil),                  // 93: chat.v1.UserPreferences
+	(*GetPreferencesRequest)(nil),            // 94: chat.v1.GetPreferencesRequest
+	(*UpdatePreferencesRequest)(nil),         // 95: chat.v1.UpdatePreferencesRequest
+	(*ListSessionsRequest)(nil),              // 96: chat.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),             // 97: chat.v1.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),             // 98: chat.v1.RevokeSessionRequest
+	(*RevokeSessionResponse)(nil),            // 99: chat.v1.RevokeSessionResponse
+	(*GetMeRequest)(nil),                     // 100: chat.v1.GetMeRequest
+	(*RefreshSessionRequest)(nil),            // 101: chat.v1.RefreshSessionRequest
+	(*RefreshSessionResponse)(nil),           // 102: chat.v1.RefreshSessionResponse
+	(*LogoutRequest)(nil),                    // 103: chat.v1.LogoutRequest
+	(*LogoutResponse)(nil),                   // 104: chat.v1.LogoutResponse
+	(*LogoutAllRequest)(nil),                 // 105: chat.v1.LogoutAllRequest
+	(*LogoutAllResponse)(nil),                // 106: chat.v1.LogoutAllResponse
+	(*CreateRoomRequest)(nil),                // 107: chat.v1.CreateRoomRequest
+	(*ListRoomsRequest)(nil),                 // 108: chat.v1.ListRoomsRequest
+	(*ListRoomsResponse)(nil),                // 109: chat.v1.ListRoomsResponse
+	(*GetRoomRequest)(nil),                   // 110: chat.v1.GetRoomRequest
+	(*JoinRoomRequest)(nil),                  // 111: chat.v1.JoinRoomRequest
+	(*LeaveRoomRequest)(nil),                 // 112: chat.v1.LeaveRoomRequest
+	(*LeaveRoomResponse)(nil),                // 113: chat.v1.LeaveRoomResponse
+	(*MarkReadRequest)(nil),                  // 114: chat.v1.MarkReadRequest
+	(*GetReadStatesRequest)(nil),             // 115: chat.v1.GetReadStatesRequest
+	(*GetReadStatesResponse)(nil),            // 116: chat.v1.GetReadStatesResponse
+	(*SendMessageRequest)(nil),               // 117: chat.v1.SendMessageRequest
+	(*EditMessageRequest)(nil),               // 118: chat.v1.EditMessageRequest
+	(*DeleteMessageRequest)(nil),             // 119: chat.v1.DeleteMessageRequest
+	(*DeleteMessageResponse)(nil),            // 120: chat.v1.DeleteMessageResponse
+	(*ToggleMessageReactionRequest)(nil),     // 121: chat.v1.ToggleMessageReactionRequest
+	(*PinMessageRequest)(nil),                // 122: chat.v1.PinMessageRequest
+	(*GetHistoryRequest)(nil),                // 123: chat.v1.GetHistoryRequest
+	(*GetHistoryResponse)(nil),               // 124: chat.v1.GetHistoryResponse
+	(*ListForumPostsRequest)(nil),            // 125: chat.v1.ListForumPostsRequest
+	(*ListForumPostsResponse)(nil),           // 126: chat.v1.ListForumPostsResponse
+	(*CreateForumPostRequest)(nil),           // 127: chat.v1.CreateForumPostRequest
+	(*DeleteForumPostRequest)(nil),           // 128: chat.v1.DeleteForumPostRequest
+	(*ListForumCommentsRequest)(nil),         // 129: chat.v1.ListForumCommentsRequest
+	(*ListForumCommentsResponse)(nil),        // 130: chat.v1.ListForumCommentsResponse
+	(*CreateForumCommentRequest)(nil),        // 131: chat.v1.CreateForumCommentRequest
+	(*DeleteForumCommentRequest)(nil),        // 132: chat.v1.DeleteForumCommentRequest
+	(*SetForumVoteRequest)(nil),              // 133: chat.v1.SetForumVoteRequest
+	(*ForumVoteResult)(nil),                  // 134: chat.v1.ForumVoteResult
+	(*GetDocumentRequest)(nil),               // 135: chat.v1.GetDocumentRequest
+	(*GetDocumentResponse)(nil),              // 136: chat.v1.GetDocumentResponse
+	(*UpdateDocumentRequest)(nil),            // 137: chat.v1.UpdateDocumentRequest
+	(*UpdateDocumentResponse)(nil),           // 138: chat.v1.UpdateDocumentResponse
+	(*CreateUploadRequest)(nil),              // 139: chat.v1.CreateUploadRequest
+	(*CreateUploadResponse)(nil),             // 140: chat.v1.CreateUploadResponse
+	(*CompleteUploadRequest)(nil),            // 141: chat.v1.CompleteUploadRequest
+	(*RegisterPushTokenRequest)(nil),         // 142: chat.v1.RegisterPushTokenRequest
+	(*RegisterPushTokenResponse)(nil),        // 143: chat.v1.RegisterPushTokenResponse
+	(*UnregisterPushTokenRequest)(nil),       // 144: chat.v1.UnregisterPushTokenRequest
+	(*UnregisterPushTokenResponse)(nil),      // 145: chat.v1.UnregisterPushTokenResponse
+	(*Workspace)(nil),                        // 146: chat.v1.Workspace
+	(*ListWorkspacesRequest)(nil),            // 147: chat.v1.ListWorkspacesRequest
+	(*ListWorkspacesResponse)(nil),           // 148: chat.v1.ListWorkspacesResponse
+	(*GetWorkspaceRequest)(nil),              // 149: chat.v1.GetWorkspaceRequest
+	(*CreateWorkspaceRequest)(nil),           // 150: chat.v1.CreateWorkspaceRequest
+	(*CreateWorkspaceResponse)(nil),          // 151: chat.v1.CreateWorkspaceResponse
+	(*UpdateWorkspaceGeneralRequest)(nil),    // 152: chat.v1.UpdateWorkspaceGeneralRequest
+	(*UpdateWorkspaceGeneralResponse)(nil),   // 153: chat.v1.UpdateWorkspaceGeneralResponse
+	(*RenameWorkspaceRequest)(nil),           // 154: chat.v1.RenameWorkspaceRequest
+	(*RenameWorkspaceResponse)(nil),          // 155: chat.v1.RenameWorkspaceResponse
+	(*DeleteWorkspaceRequest)(nil),           // 156: chat.v1.DeleteWorkspaceRequest
+	(*DeleteWorkspaceResponse)(nil),          // 157: chat.v1.DeleteWorkspaceResponse
+	(*SelectWorkspaceRequest)(nil),           // 158: chat.v1.SelectWorkspaceRequest
+	(*SelectWorkspaceResponse)(nil),          // 159: chat.v1.SelectWorkspaceResponse
+	(*SearchMessagesRequest)(nil),            // 160: chat.v1.SearchMessagesRequest
+	(*MessageSearchHit)(nil),                 // 161: chat.v1.MessageSearchHit
+	(*SearchMessagesResponse)(nil),           // 162: chat.v1.SearchMessagesResponse
+	(*Project)(nil),                          // 163: chat.v1.Project
+	(*ProjectMember)(nil),                    // 164: chat.v1.ProjectMember
+	(*ProjectSection)(nil),                   // 165: chat.v1.ProjectSection
+	(*Label)(nil),                            // 166: chat.v1.Label
+	(*Task)(nil),                             // 167: chat.v1.Task
+	(*ChecklistItem)(nil),                    // 168: chat.v1.ChecklistItem
+	(*TaskComment)(nil),                      // 169: chat.v1.TaskComment
+	(*TaskAttachment)(nil),                   // 170: chat.v1.TaskAttachment
+	(*TaskLink)(nil),                         // 171: chat.v1.TaskLink
+	(*ProjectView)(nil),                      // 172: chat.v1.ProjectView
+	(*TaskDetail)(nil),                       // 173: chat.v1.TaskDetail
+	(*TaskWatchState)(nil),                   // 174: chat.v1.TaskWatchState
+	(*TaskDeleted)(nil),                      // 175: chat.v1.TaskDeleted
+	(*SectionDeleted)(nil),                   // 176: chat.v1.SectionDeleted
+	(*LabelDeleted)(nil),                     // 177: chat.v1.LabelDeleted
+	(*ProjectEvent)(nil),                     // 178: chat.v1.ProjectEvent
+	(*ProjectSnapshot)(nil),                  // 179: chat.v1.ProjectSnapshot
+	(*Notification)(nil),                     // 180: chat.v1.Notification
+	(*NotificationsSummary)(nil),             // 181: chat.v1.NotificationsSummary
+	(*ResolveTaskRefItem)(nil),               // 182: chat.v1.ResolveTaskRefItem
+	(*CreateProjectRequest)(nil),             // 183: chat.v1.CreateProjectRequest
+	(*GetProjectRequest)(nil),                // 184: chat.v1.GetProjectRequest
+	(*ListProjectsRequest)(nil),              // 185: chat.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),             // 186: chat.v1.ListProjectsResponse
+	(*UpdateProjectRequest)(nil),             // 187: chat.v1.UpdateProjectRequest
+	(*ArchiveProjectRequest)(nil),            // 188: chat.v1.ArchiveProjectRequest
+	(*UnarchiveProjectRequest)(nil),          // 189: chat.v1.UnarchiveProjectRequest
+	(*DeleteProjectRequest)(nil),             // 190: chat.v1.DeleteProjectRequest
+	(*DeleteProjectResponse)(nil),            // 191: chat.v1.DeleteProjectResponse
+	(*JoinProjectRequest)(nil),               // 192: chat.v1.JoinProjectRequest
+	(*ListProjectMembersRequest)(nil),        // 193: chat.v1.ListProjectMembersRequest
+	(*ListProjectMembersResponse)(nil),       // 194: chat.v1.ListProjectMembersResponse
+	(*SetProjectMemberRequest)(nil),          // 195: chat.v1.SetProjectMemberRequest
+	(*RemoveProjectMemberRequest)(nil),       // 196: chat.v1.RemoveProjectMemberRequest
+	(*RemoveProjectMemberResponse)(nil),      // 197: chat.v1.RemoveProjectMemberResponse
+	(*CreateSectionRequest)(nil),             // 198: chat.v1.CreateSectionRequest
+	(*UpdateSectionRequest)(nil),             // 199: chat.v1.UpdateSectionRequest
+	(*MoveSectionRequest)(nil),               // 200: chat.v1.MoveSectionRequest
+	(*DeleteSectionRequest)(nil),             // 201: chat.v1.DeleteSectionRequest
+	(*DeleteSectionResponse)(nil),            // 202: chat.v1.DeleteSectionResponse
+	(*CreateLabelRequest)(nil),               // 203: chat.v1.CreateLabelRequest
+	(*UpdateLabelRequest)(nil),               // 204: chat.v1.UpdateLabelRequest
+	(*DeleteLabelRequest)(nil),               // 205: chat.v1.DeleteLabelRequest
+	(*DeleteLabelResponse)(nil),              // 206: chat.v1.DeleteLabelResponse
+	(*CreateTaskRequest)(nil),                // 207: chat.v1.CreateTaskRequest
+	(*GetTaskRequest)(nil),                   // 208: chat.v1.GetTaskRequest
+	(*ListTasksRequest)(nil),                 // 209: chat.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),                // 210: chat.v1.ListTasksResponse
+	(*ListMyTasksRequest)(nil),               // 211: chat.v1.ListMyTasksRequest
+	(*ListMyTasksResponse)(nil),              // 212: chat.v1.ListMyTasksResponse
+	(*UpdateTaskRequest)(nil),                // 213: chat.v1.UpdateTaskRequest
+	(*MoveTaskRequest)(nil),                  // 214: chat.v1.MoveTaskRequest
+	(*DeleteTaskRequest)(nil),                // 215: chat.v1.DeleteTaskRequest
+	(*DeleteTaskResponse)(nil),               // 216: chat.v1.DeleteTaskResponse
+	(*ToggleTaskWatchRequest)(nil),           // 217: chat.v1.ToggleTaskWatchRequest
+	(*AddChecklistItemRequest)(nil),          // 218: chat.v1.AddChecklistItemRequest
+	(*UpdateChecklistItemRequest)(nil),       // 219: chat.v1.UpdateChecklistItemRequest
+	(*DeleteChecklistItemRequest)(nil),       // 220: chat.v1.DeleteChecklistItemRequest
+	(*DeleteChecklistItemResponse)(nil),      // 221: chat.v1.DeleteChecklistItemResponse
+	(*ListTaskCommentsRequest)(nil),          // 222: chat.v1.ListTaskCommentsRequest
+	(*ListTaskCommentsResponse)(nil),         // 223: chat.v1.ListTaskCommentsResponse
+	(*CreateTaskCommentRequest)(nil),         // 224: chat.v1.CreateTaskCommentRequest
+	(*UpdateTaskCommentRequest)(nil),         // 225: chat.v1.UpdateTaskCommentRequest
+	(*DeleteTaskCommentRequest)(nil),         // 226: chat.v1.DeleteTaskCommentRequest
+	(*BindTaskAttachmentRequest)(nil),        // 227: chat.v1.BindTaskAttachmentRequest
+	(*UnbindTaskAttachmentRequest)(nil),      // 228: chat.v1.UnbindTaskAttachmentRequest
+	(*UnbindTaskAttachmentResponse)(nil),     // 229: chat.v1.UnbindTaskAttachmentResponse
+	(*AddTaskLinkRequest)(nil),               // 230: chat.v1.AddTaskLinkRequest
+	(*RemoveTaskLinkRequest)(nil),            // 231: chat.v1.RemoveTaskLinkRequest
+	(*RemoveTaskLinkResponse)(nil),           // 232: chat.v1.RemoveTaskLinkResponse
+	(*CreateTaskFromMessageRequest)(nil),     // 233: chat.v1.CreateTaskFromMessageRequest
+	(*ResolveTaskRefsRequest)(nil),           // 234: chat.v1.ResolveTaskRefsRequest
+	(*ResolveTaskRefsResponse)(nil),          // 235: chat.v1.ResolveTaskRefsResponse
+	(*SyncProjectRequest)(nil),               // 236: chat.v1.SyncProjectRequest
+	(*SyncProjectResponse)(nil),              // 237: chat.v1.SyncProjectResponse
+	(*ListNotificationsRequest)(nil),         // 238: chat.v1.ListNotificationsRequest
+	(*ListNotificationsResponse)(nil),        // 239: chat.v1.ListNotificationsResponse
+	(*MarkNotificationsReadRequest)(nil),     // 240: chat.v1.MarkNotificationsReadRequest
+	(*TaskSearchHit)(nil),                    // 241: chat.v1.TaskSearchHit
+	(*SearchTasksRequest)(nil),               // 242: chat.v1.SearchTasksRequest
+	(*SearchTasksResponse)(nil),              // 243: chat.v1.SearchTasksResponse
+	nil,                                      // 244: chat.v1.CreateUploadResponse.HeadersEntry
+	(*timestamppb.Timestamp)(nil),            // 245: google.protobuf.Timestamp
 }
 var file_chat_v1_chat_proto_depIdxs = []int32{
-	151, // 0: chat.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	245, // 0: chat.v1.User.created_at:type_name -> google.protobuf.Timestamp
 	0,   // 1: chat.v1.Room.kind:type_name -> chat.v1.RoomKind
-	151, // 2: chat.v1.Room.created_at:type_name -> google.protobuf.Timestamp
+	245, // 2: chat.v1.Room.created_at:type_name -> google.protobuf.Timestamp
 	1,   // 3: chat.v1.RoomMember.role:type_name -> chat.v1.MemberRole
-	151, // 4: chat.v1.RoomMember.joined_at:type_name -> google.protobuf.Timestamp
+	245, // 4: chat.v1.RoomMember.joined_at:type_name -> google.protobuf.Timestamp
 	3,   // 5: chat.v1.Attachment.status:type_name -> chat.v1.AttachmentStatus
-	151, // 6: chat.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
+	245, // 6: chat.v1.Attachment.created_at:type_name -> google.protobuf.Timestamp
 	2,   // 7: chat.v1.Message.kind:type_name -> chat.v1.MessageKind
-	14,  // 8: chat.v1.Message.attachments:type_name -> chat.v1.Attachment
-	151, // 9: chat.v1.Message.created_at:type_name -> google.protobuf.Timestamp
-	151, // 10: chat.v1.Message.edited_at:type_name -> google.protobuf.Timestamp
-	151, // 11: chat.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
-	15,  // 12: chat.v1.Message.reactions:type_name -> chat.v1.MessageReaction
-	151, // 13: chat.v1.ReadState.updated_at:type_name -> google.protobuf.Timestamp
+	27,  // 8: chat.v1.Message.attachments:type_name -> chat.v1.Attachment
+	245, // 9: chat.v1.Message.created_at:type_name -> google.protobuf.Timestamp
+	245, // 10: chat.v1.Message.edited_at:type_name -> google.protobuf.Timestamp
+	245, // 11: chat.v1.Message.deleted_at:type_name -> google.protobuf.Timestamp
+	28,  // 12: chat.v1.Message.reactions:type_name -> chat.v1.MessageReaction
+	245, // 13: chat.v1.ReadState.updated_at:type_name -> google.protobuf.Timestamp
 	6,   // 14: chat.v1.ForumPost.my_vote:type_name -> chat.v1.ForumVoteValue
-	151, // 15: chat.v1.ForumPost.created_at:type_name -> google.protobuf.Timestamp
-	151, // 16: chat.v1.ForumPost.edited_at:type_name -> google.protobuf.Timestamp
-	151, // 17: chat.v1.ForumPost.deleted_at:type_name -> google.protobuf.Timestamp
+	245, // 15: chat.v1.ForumPost.created_at:type_name -> google.protobuf.Timestamp
+	245, // 16: chat.v1.ForumPost.edited_at:type_name -> google.protobuf.Timestamp
+	245, // 17: chat.v1.ForumPost.deleted_at:type_name -> google.protobuf.Timestamp
 	6,   // 18: chat.v1.ForumComment.my_vote:type_name -> chat.v1.ForumVoteValue
-	151, // 19: chat.v1.ForumComment.created_at:type_name -> google.protobuf.Timestamp
-	151, // 20: chat.v1.ForumComment.edited_at:type_name -> google.protobuf.Timestamp
-	151, // 21: chat.v1.ForumComment.deleted_at:type_name -> google.protobuf.Timestamp
-	151, // 22: chat.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
-	151, // 23: chat.v1.Document.created_at:type_name -> google.protobuf.Timestamp
-	151, // 24: chat.v1.SessionGrant.expires_at:type_name -> google.protobuf.Timestamp
-	11,  // 25: chat.v1.SessionGrant.user:type_name -> chat.v1.User
+	245, // 19: chat.v1.ForumComment.created_at:type_name -> google.protobuf.Timestamp
+	245, // 20: chat.v1.ForumComment.edited_at:type_name -> google.protobuf.Timestamp
+	245, // 21: chat.v1.ForumComment.deleted_at:type_name -> google.protobuf.Timestamp
+	245, // 22: chat.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
+	245, // 23: chat.v1.Document.created_at:type_name -> google.protobuf.Timestamp
+	245, // 24: chat.v1.SessionGrant.expires_at:type_name -> google.protobuf.Timestamp
+	24,  // 25: chat.v1.SessionGrant.user:type_name -> chat.v1.User
 	8,   // 26: chat.v1.SessionGrant.auth_method:type_name -> chat.v1.AuthMethod
-	151, // 27: chat.v1.SessionGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
-	151, // 28: chat.v1.MfaChallenge.expires_at:type_name -> google.protobuf.Timestamp
+	245, // 27: chat.v1.SessionGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	245, // 28: chat.v1.MfaChallenge.expires_at:type_name -> google.protobuf.Timestamp
 	9,   // 29: chat.v1.MfaChallenge.methods:type_name -> chat.v1.MfaMethod
-	22,  // 30: chat.v1.AuthResult.session:type_name -> chat.v1.SessionGrant
-	23,  // 31: chat.v1.AuthResult.mfa:type_name -> chat.v1.MfaChallenge
-	151, // 32: chat.v1.PasskeyInfo.created_at:type_name -> google.protobuf.Timestamp
-	151, // 33: chat.v1.PasskeyInfo.last_used_at:type_name -> google.protobuf.Timestamp
-	151, // 34: chat.v1.IdentityInfo.created_at:type_name -> google.protobuf.Timestamp
-	151, // 35: chat.v1.MfaStatus.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	35,  // 30: chat.v1.AuthResult.session:type_name -> chat.v1.SessionGrant
+	36,  // 31: chat.v1.AuthResult.mfa:type_name -> chat.v1.MfaChallenge
+	245, // 32: chat.v1.PasskeyInfo.created_at:type_name -> google.protobuf.Timestamp
+	245, // 33: chat.v1.PasskeyInfo.last_used_at:type_name -> google.protobuf.Timestamp
+	245, // 34: chat.v1.IdentityInfo.created_at:type_name -> google.protobuf.Timestamp
+	245, // 35: chat.v1.MfaStatus.step_up_expires_at:type_name -> google.protobuf.Timestamp
 	8,   // 36: chat.v1.SessionInfo.auth_method:type_name -> chat.v1.AuthMethod
-	151, // 37: chat.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
-	151, // 38: chat.v1.SessionInfo.last_used_at:type_name -> google.protobuf.Timestamp
-	151, // 39: chat.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
-	151, // 40: chat.v1.BeginPasskeyRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
+	245, // 37: chat.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	245, // 38: chat.v1.SessionInfo.last_used_at:type_name -> google.protobuf.Timestamp
+	245, // 39: chat.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	245, // 40: chat.v1.BeginPasskeyRegistrationResponse.expires_at:type_name -> google.protobuf.Timestamp
 	10,  // 41: chat.v1.BeginPasskeyAssertionRequest.purpose:type_name -> chat.v1.PasskeyPurpose
-	151, // 42: chat.v1.BeginPasskeyAssertionResponse.expires_at:type_name -> google.protobuf.Timestamp
-	24,  // 43: chat.v1.PasskeyAssertionResult.auth:type_name -> chat.v1.AuthResult
-	50,  // 44: chat.v1.PasskeyAssertionResult.step_up:type_name -> chat.v1.StepUpGrant
-	151, // 45: chat.v1.StepUpGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
-	25,  // 46: chat.v1.ListPasskeysResponse.passkeys:type_name -> chat.v1.PasskeyInfo
-	27,  // 47: chat.v1.ListOidcProvidersResponse.providers:type_name -> chat.v1.OidcProviderInfo
-	26,  // 48: chat.v1.ListIdentitiesResponse.identities:type_name -> chat.v1.IdentityInfo
+	245, // 42: chat.v1.BeginPasskeyAssertionResponse.expires_at:type_name -> google.protobuf.Timestamp
+	37,  // 43: chat.v1.PasskeyAssertionResult.auth:type_name -> chat.v1.AuthResult
+	63,  // 44: chat.v1.PasskeyAssertionResult.step_up:type_name -> chat.v1.StepUpGrant
+	245, // 45: chat.v1.StepUpGrant.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	38,  // 46: chat.v1.ListPasskeysResponse.passkeys:type_name -> chat.v1.PasskeyInfo
+	40,  // 47: chat.v1.ListOidcProvidersResponse.providers:type_name -> chat.v1.OidcProviderInfo
+	39,  // 48: chat.v1.ListIdentitiesResponse.identities:type_name -> chat.v1.IdentityInfo
 	9,   // 49: chat.v1.CompleteMfaRequest.method:type_name -> chat.v1.MfaMethod
-	151, // 50: chat.v1.BeginTotpEnrollmentResponse.expires_at:type_name -> google.protobuf.Timestamp
+	245, // 50: chat.v1.BeginTotpEnrollmentResponse.expires_at:type_name -> google.protobuf.Timestamp
 	9,   // 51: chat.v1.DisableTotpRequest.method:type_name -> chat.v1.MfaMethod
 	9,   // 52: chat.v1.RegenerateRecoveryCodesRequest.method:type_name -> chat.v1.MfaMethod
-	74,  // 53: chat.v1.StepUpRequest.password:type_name -> chat.v1.PasswordProof
-	75,  // 54: chat.v1.StepUpRequest.totp:type_name -> chat.v1.TotpProof
-	76,  // 55: chat.v1.StepUpRequest.recovery_code:type_name -> chat.v1.RecoveryCodeProof
-	151, // 56: chat.v1.StepUpResponse.step_up_expires_at:type_name -> google.protobuf.Timestamp
-	79,  // 57: chat.v1.UserPreferences.appearance:type_name -> chat.v1.AppearancePreferences
-	151, // 58: chat.v1.UserPreferences.updated_at:type_name -> google.protobuf.Timestamp
-	79,  // 59: chat.v1.UpdatePreferencesRequest.appearance:type_name -> chat.v1.AppearancePreferences
-	29,  // 60: chat.v1.ListSessionsResponse.sessions:type_name -> chat.v1.SessionInfo
-	151, // 61: chat.v1.RefreshSessionResponse.expires_at:type_name -> google.protobuf.Timestamp
+	87,  // 53: chat.v1.StepUpRequest.password:type_name -> chat.v1.PasswordProof
+	88,  // 54: chat.v1.StepUpRequest.totp:type_name -> chat.v1.TotpProof
+	89,  // 55: chat.v1.StepUpRequest.recovery_code:type_name -> chat.v1.RecoveryCodeProof
+	245, // 56: chat.v1.StepUpResponse.step_up_expires_at:type_name -> google.protobuf.Timestamp
+	92,  // 57: chat.v1.UserPreferences.appearance:type_name -> chat.v1.AppearancePreferences
+	245, // 58: chat.v1.UserPreferences.updated_at:type_name -> google.protobuf.Timestamp
+	92,  // 59: chat.v1.UpdatePreferencesRequest.appearance:type_name -> chat.v1.AppearancePreferences
+	42,  // 60: chat.v1.ListSessionsResponse.sessions:type_name -> chat.v1.SessionInfo
+	245, // 61: chat.v1.RefreshSessionResponse.expires_at:type_name -> google.protobuf.Timestamp
 	0,   // 62: chat.v1.CreateRoomRequest.kind:type_name -> chat.v1.RoomKind
-	12,  // 63: chat.v1.ListRoomsResponse.rooms:type_name -> chat.v1.Room
-	17,  // 64: chat.v1.ListRoomsResponse.read_states:type_name -> chat.v1.ReadState
-	17,  // 65: chat.v1.GetReadStatesResponse.read_states:type_name -> chat.v1.ReadState
+	25,  // 63: chat.v1.ListRoomsResponse.rooms:type_name -> chat.v1.Room
+	30,  // 64: chat.v1.ListRoomsResponse.read_states:type_name -> chat.v1.ReadState
+	30,  // 65: chat.v1.GetReadStatesResponse.read_states:type_name -> chat.v1.ReadState
 	2,   // 66: chat.v1.SendMessageRequest.kind:type_name -> chat.v1.MessageKind
-	16,  // 67: chat.v1.GetHistoryResponse.messages:type_name -> chat.v1.Message
+	29,  // 67: chat.v1.GetHistoryResponse.messages:type_name -> chat.v1.Message
 	7,   // 68: chat.v1.ListForumPostsRequest.sort:type_name -> chat.v1.ForumPostSort
-	19,  // 69: chat.v1.ListForumPostsResponse.posts:type_name -> chat.v1.ForumPost
-	20,  // 70: chat.v1.ListForumCommentsResponse.comments:type_name -> chat.v1.ForumComment
+	32,  // 69: chat.v1.ListForumPostsResponse.posts:type_name -> chat.v1.ForumPost
+	33,  // 70: chat.v1.ListForumCommentsResponse.comments:type_name -> chat.v1.ForumComment
 	5,   // 71: chat.v1.SetForumVoteRequest.target_type:type_name -> chat.v1.ForumTargetType
 	6,   // 72: chat.v1.SetForumVoteRequest.value:type_name -> chat.v1.ForumVoteValue
 	6,   // 73: chat.v1.ForumVoteResult.my_vote:type_name -> chat.v1.ForumVoteValue
-	21,  // 74: chat.v1.GetDocumentResponse.document:type_name -> chat.v1.Document
-	21,  // 75: chat.v1.UpdateDocumentResponse.document:type_name -> chat.v1.Document
-	150, // 76: chat.v1.CreateUploadResponse.headers:type_name -> chat.v1.CreateUploadResponse.HeadersEntry
-	151, // 77: chat.v1.CreateUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
-	4,   // 78: chat.v1.RegisterPushTokenRequest.platform:type_name -> chat.v1.PushPlatform
-	151, // 79: chat.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
-	151, // 80: chat.v1.Workspace.updated_at:type_name -> google.protobuf.Timestamp
-	133, // 81: chat.v1.ListWorkspacesResponse.workspaces:type_name -> chat.v1.Workspace
-	133, // 82: chat.v1.CreateWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
-	12,  // 83: chat.v1.CreateWorkspaceResponse.general_channel:type_name -> chat.v1.Room
-	133, // 84: chat.v1.UpdateWorkspaceGeneralResponse.workspace:type_name -> chat.v1.Workspace
-	133, // 85: chat.v1.RenameWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
-	133, // 86: chat.v1.SelectWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
-	16,  // 87: chat.v1.MessageSearchHit.message:type_name -> chat.v1.Message
-	148, // 88: chat.v1.SearchMessagesResponse.hits:type_name -> chat.v1.MessageSearchHit
-	30,  // 89: chat.v1.AuthService.RegisterEmail:input_type -> chat.v1.RegisterEmailRequest
-	32,  // 90: chat.v1.AuthService.LoginEmail:input_type -> chat.v1.LoginEmailRequest
-	33,  // 91: chat.v1.AuthService.VerifyEmail:input_type -> chat.v1.VerifyEmailRequest
-	35,  // 92: chat.v1.AuthService.ResendVerificationEmail:input_type -> chat.v1.ResendVerificationEmailRequest
-	37,  // 93: chat.v1.AuthService.RequestPasswordReset:input_type -> chat.v1.RequestPasswordResetRequest
-	39,  // 94: chat.v1.AuthService.ResetPassword:input_type -> chat.v1.ResetPasswordRequest
-	41,  // 95: chat.v1.AuthService.ChangePassword:input_type -> chat.v1.ChangePasswordRequest
-	43,  // 96: chat.v1.AuthService.BeginPasskeyRegistration:input_type -> chat.v1.BeginPasskeyRegistrationRequest
-	45,  // 97: chat.v1.AuthService.FinishPasskeyRegistration:input_type -> chat.v1.FinishPasskeyRegistrationRequest
-	46,  // 98: chat.v1.AuthService.BeginPasskeyAssertion:input_type -> chat.v1.BeginPasskeyAssertionRequest
-	48,  // 99: chat.v1.AuthService.FinishPasskeyAssertion:input_type -> chat.v1.FinishPasskeyAssertionRequest
-	51,  // 100: chat.v1.AuthService.ListPasskeys:input_type -> chat.v1.ListPasskeysRequest
-	53,  // 101: chat.v1.AuthService.DeletePasskey:input_type -> chat.v1.DeletePasskeyRequest
-	55,  // 102: chat.v1.AuthService.ListOidcProviders:input_type -> chat.v1.ListOidcProvidersRequest
-	57,  // 103: chat.v1.AuthService.ExchangeAuthCode:input_type -> chat.v1.ExchangeAuthCodeRequest
-	58,  // 104: chat.v1.AuthService.BeginOidcLink:input_type -> chat.v1.BeginOidcLinkRequest
-	60,  // 105: chat.v1.AuthService.UnlinkOidcIdentity:input_type -> chat.v1.UnlinkOidcIdentityRequest
-	62,  // 106: chat.v1.AuthService.ListIdentities:input_type -> chat.v1.ListIdentitiesRequest
-	64,  // 107: chat.v1.AuthService.CompleteMfa:input_type -> chat.v1.CompleteMfaRequest
-	65,  // 108: chat.v1.AuthService.GetMfaStatus:input_type -> chat.v1.GetMfaStatusRequest
-	66,  // 109: chat.v1.AuthService.BeginTotpEnrollment:input_type -> chat.v1.BeginTotpEnrollmentRequest
-	68,  // 110: chat.v1.AuthService.ConfirmTotpEnrollment:input_type -> chat.v1.ConfirmTotpEnrollmentRequest
-	70,  // 111: chat.v1.AuthService.DisableTotp:input_type -> chat.v1.DisableTotpRequest
-	72,  // 112: chat.v1.AuthService.RegenerateRecoveryCodes:input_type -> chat.v1.RegenerateRecoveryCodesRequest
-	77,  // 113: chat.v1.AuthService.StepUp:input_type -> chat.v1.StepUpRequest
-	87,  // 114: chat.v1.SessionService.GetMe:input_type -> chat.v1.GetMeRequest
-	88,  // 115: chat.v1.SessionService.RefreshSession:input_type -> chat.v1.RefreshSessionRequest
-	90,  // 116: chat.v1.SessionService.Logout:input_type -> chat.v1.LogoutRequest
-	92,  // 117: chat.v1.SessionService.LogoutAll:input_type -> chat.v1.LogoutAllRequest
-	83,  // 118: chat.v1.SessionService.ListSessions:input_type -> chat.v1.ListSessionsRequest
-	85,  // 119: chat.v1.SessionService.RevokeSession:input_type -> chat.v1.RevokeSessionRequest
-	81,  // 120: chat.v1.SessionService.GetPreferences:input_type -> chat.v1.GetPreferencesRequest
-	82,  // 121: chat.v1.SessionService.UpdatePreferences:input_type -> chat.v1.UpdatePreferencesRequest
-	94,  // 122: chat.v1.RoomService.CreateRoom:input_type -> chat.v1.CreateRoomRequest
-	95,  // 123: chat.v1.RoomService.ListRooms:input_type -> chat.v1.ListRoomsRequest
-	97,  // 124: chat.v1.RoomService.GetRoom:input_type -> chat.v1.GetRoomRequest
-	98,  // 125: chat.v1.RoomService.JoinRoom:input_type -> chat.v1.JoinRoomRequest
-	99,  // 126: chat.v1.RoomService.LeaveRoom:input_type -> chat.v1.LeaveRoomRequest
-	101, // 127: chat.v1.RoomService.MarkRead:input_type -> chat.v1.MarkReadRequest
-	102, // 128: chat.v1.RoomService.GetReadStates:input_type -> chat.v1.GetReadStatesRequest
-	104, // 129: chat.v1.MessageService.SendMessage:input_type -> chat.v1.SendMessageRequest
-	105, // 130: chat.v1.MessageService.EditMessage:input_type -> chat.v1.EditMessageRequest
-	106, // 131: chat.v1.MessageService.DeleteMessage:input_type -> chat.v1.DeleteMessageRequest
-	108, // 132: chat.v1.MessageService.ToggleMessageReaction:input_type -> chat.v1.ToggleMessageReactionRequest
-	109, // 133: chat.v1.MessageService.PinMessage:input_type -> chat.v1.PinMessageRequest
-	110, // 134: chat.v1.MessageService.GetHistory:input_type -> chat.v1.GetHistoryRequest
-	112, // 135: chat.v1.ForumService.ListForumPosts:input_type -> chat.v1.ListForumPostsRequest
-	114, // 136: chat.v1.ForumService.CreateForumPost:input_type -> chat.v1.CreateForumPostRequest
-	115, // 137: chat.v1.ForumService.DeleteForumPost:input_type -> chat.v1.DeleteForumPostRequest
-	116, // 138: chat.v1.ForumService.ListForumComments:input_type -> chat.v1.ListForumCommentsRequest
-	118, // 139: chat.v1.ForumService.CreateForumComment:input_type -> chat.v1.CreateForumCommentRequest
-	119, // 140: chat.v1.ForumService.DeleteForumComment:input_type -> chat.v1.DeleteForumCommentRequest
-	120, // 141: chat.v1.ForumService.SetForumVote:input_type -> chat.v1.SetForumVoteRequest
-	122, // 142: chat.v1.DocumentService.GetDocument:input_type -> chat.v1.GetDocumentRequest
-	124, // 143: chat.v1.DocumentService.UpdateDocument:input_type -> chat.v1.UpdateDocumentRequest
-	126, // 144: chat.v1.AttachmentService.CreateUpload:input_type -> chat.v1.CreateUploadRequest
-	128, // 145: chat.v1.AttachmentService.CompleteUpload:input_type -> chat.v1.CompleteUploadRequest
-	129, // 146: chat.v1.PushService.RegisterPushToken:input_type -> chat.v1.RegisterPushTokenRequest
-	131, // 147: chat.v1.PushService.UnregisterPushToken:input_type -> chat.v1.UnregisterPushTokenRequest
-	134, // 148: chat.v1.WorkspaceService.ListWorkspaces:input_type -> chat.v1.ListWorkspacesRequest
-	136, // 149: chat.v1.WorkspaceService.GetWorkspace:input_type -> chat.v1.GetWorkspaceRequest
-	137, // 150: chat.v1.WorkspaceService.CreateWorkspace:input_type -> chat.v1.CreateWorkspaceRequest
-	139, // 151: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:input_type -> chat.v1.UpdateWorkspaceGeneralRequest
-	141, // 152: chat.v1.WorkspaceService.RenameWorkspace:input_type -> chat.v1.RenameWorkspaceRequest
-	143, // 153: chat.v1.WorkspaceService.DeleteWorkspace:input_type -> chat.v1.DeleteWorkspaceRequest
-	145, // 154: chat.v1.WorkspaceService.SelectWorkspace:input_type -> chat.v1.SelectWorkspaceRequest
-	147, // 155: chat.v1.SearchService.SearchMessages:input_type -> chat.v1.SearchMessagesRequest
-	31,  // 156: chat.v1.AuthService.RegisterEmail:output_type -> chat.v1.RegisterEmailResponse
-	24,  // 157: chat.v1.AuthService.LoginEmail:output_type -> chat.v1.AuthResult
-	34,  // 158: chat.v1.AuthService.VerifyEmail:output_type -> chat.v1.VerifyEmailResponse
-	36,  // 159: chat.v1.AuthService.ResendVerificationEmail:output_type -> chat.v1.ResendVerificationEmailResponse
-	38,  // 160: chat.v1.AuthService.RequestPasswordReset:output_type -> chat.v1.RequestPasswordResetResponse
-	40,  // 161: chat.v1.AuthService.ResetPassword:output_type -> chat.v1.ResetPasswordResponse
-	42,  // 162: chat.v1.AuthService.ChangePassword:output_type -> chat.v1.ChangePasswordResponse
-	44,  // 163: chat.v1.AuthService.BeginPasskeyRegistration:output_type -> chat.v1.BeginPasskeyRegistrationResponse
-	25,  // 164: chat.v1.AuthService.FinishPasskeyRegistration:output_type -> chat.v1.PasskeyInfo
-	47,  // 165: chat.v1.AuthService.BeginPasskeyAssertion:output_type -> chat.v1.BeginPasskeyAssertionResponse
-	49,  // 166: chat.v1.AuthService.FinishPasskeyAssertion:output_type -> chat.v1.PasskeyAssertionResult
-	52,  // 167: chat.v1.AuthService.ListPasskeys:output_type -> chat.v1.ListPasskeysResponse
-	54,  // 168: chat.v1.AuthService.DeletePasskey:output_type -> chat.v1.DeletePasskeyResponse
-	56,  // 169: chat.v1.AuthService.ListOidcProviders:output_type -> chat.v1.ListOidcProvidersResponse
-	24,  // 170: chat.v1.AuthService.ExchangeAuthCode:output_type -> chat.v1.AuthResult
-	59,  // 171: chat.v1.AuthService.BeginOidcLink:output_type -> chat.v1.BeginOidcLinkResponse
-	61,  // 172: chat.v1.AuthService.UnlinkOidcIdentity:output_type -> chat.v1.UnlinkOidcIdentityResponse
-	63,  // 173: chat.v1.AuthService.ListIdentities:output_type -> chat.v1.ListIdentitiesResponse
-	24,  // 174: chat.v1.AuthService.CompleteMfa:output_type -> chat.v1.AuthResult
-	28,  // 175: chat.v1.AuthService.GetMfaStatus:output_type -> chat.v1.MfaStatus
-	67,  // 176: chat.v1.AuthService.BeginTotpEnrollment:output_type -> chat.v1.BeginTotpEnrollmentResponse
-	69,  // 177: chat.v1.AuthService.ConfirmTotpEnrollment:output_type -> chat.v1.ConfirmTotpEnrollmentResponse
-	71,  // 178: chat.v1.AuthService.DisableTotp:output_type -> chat.v1.DisableTotpResponse
-	73,  // 179: chat.v1.AuthService.RegenerateRecoveryCodes:output_type -> chat.v1.RegenerateRecoveryCodesResponse
-	78,  // 180: chat.v1.AuthService.StepUp:output_type -> chat.v1.StepUpResponse
-	11,  // 181: chat.v1.SessionService.GetMe:output_type -> chat.v1.User
-	89,  // 182: chat.v1.SessionService.RefreshSession:output_type -> chat.v1.RefreshSessionResponse
-	91,  // 183: chat.v1.SessionService.Logout:output_type -> chat.v1.LogoutResponse
-	93,  // 184: chat.v1.SessionService.LogoutAll:output_type -> chat.v1.LogoutAllResponse
-	84,  // 185: chat.v1.SessionService.ListSessions:output_type -> chat.v1.ListSessionsResponse
-	86,  // 186: chat.v1.SessionService.RevokeSession:output_type -> chat.v1.RevokeSessionResponse
-	80,  // 187: chat.v1.SessionService.GetPreferences:output_type -> chat.v1.UserPreferences
-	80,  // 188: chat.v1.SessionService.UpdatePreferences:output_type -> chat.v1.UserPreferences
-	12,  // 189: chat.v1.RoomService.CreateRoom:output_type -> chat.v1.Room
-	96,  // 190: chat.v1.RoomService.ListRooms:output_type -> chat.v1.ListRoomsResponse
-	12,  // 191: chat.v1.RoomService.GetRoom:output_type -> chat.v1.Room
-	13,  // 192: chat.v1.RoomService.JoinRoom:output_type -> chat.v1.RoomMember
-	100, // 193: chat.v1.RoomService.LeaveRoom:output_type -> chat.v1.LeaveRoomResponse
-	17,  // 194: chat.v1.RoomService.MarkRead:output_type -> chat.v1.ReadState
-	103, // 195: chat.v1.RoomService.GetReadStates:output_type -> chat.v1.GetReadStatesResponse
-	16,  // 196: chat.v1.MessageService.SendMessage:output_type -> chat.v1.Message
-	16,  // 197: chat.v1.MessageService.EditMessage:output_type -> chat.v1.Message
-	107, // 198: chat.v1.MessageService.DeleteMessage:output_type -> chat.v1.DeleteMessageResponse
-	16,  // 199: chat.v1.MessageService.ToggleMessageReaction:output_type -> chat.v1.Message
-	16,  // 200: chat.v1.MessageService.PinMessage:output_type -> chat.v1.Message
-	111, // 201: chat.v1.MessageService.GetHistory:output_type -> chat.v1.GetHistoryResponse
-	113, // 202: chat.v1.ForumService.ListForumPosts:output_type -> chat.v1.ListForumPostsResponse
-	19,  // 203: chat.v1.ForumService.CreateForumPost:output_type -> chat.v1.ForumPost
-	19,  // 204: chat.v1.ForumService.DeleteForumPost:output_type -> chat.v1.ForumPost
-	117, // 205: chat.v1.ForumService.ListForumComments:output_type -> chat.v1.ListForumCommentsResponse
-	20,  // 206: chat.v1.ForumService.CreateForumComment:output_type -> chat.v1.ForumComment
-	20,  // 207: chat.v1.ForumService.DeleteForumComment:output_type -> chat.v1.ForumComment
-	121, // 208: chat.v1.ForumService.SetForumVote:output_type -> chat.v1.ForumVoteResult
-	123, // 209: chat.v1.DocumentService.GetDocument:output_type -> chat.v1.GetDocumentResponse
-	125, // 210: chat.v1.DocumentService.UpdateDocument:output_type -> chat.v1.UpdateDocumentResponse
-	127, // 211: chat.v1.AttachmentService.CreateUpload:output_type -> chat.v1.CreateUploadResponse
-	14,  // 212: chat.v1.AttachmentService.CompleteUpload:output_type -> chat.v1.Attachment
-	130, // 213: chat.v1.PushService.RegisterPushToken:output_type -> chat.v1.RegisterPushTokenResponse
-	132, // 214: chat.v1.PushService.UnregisterPushToken:output_type -> chat.v1.UnregisterPushTokenResponse
-	135, // 215: chat.v1.WorkspaceService.ListWorkspaces:output_type -> chat.v1.ListWorkspacesResponse
-	133, // 216: chat.v1.WorkspaceService.GetWorkspace:output_type -> chat.v1.Workspace
-	138, // 217: chat.v1.WorkspaceService.CreateWorkspace:output_type -> chat.v1.CreateWorkspaceResponse
-	140, // 218: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:output_type -> chat.v1.UpdateWorkspaceGeneralResponse
-	142, // 219: chat.v1.WorkspaceService.RenameWorkspace:output_type -> chat.v1.RenameWorkspaceResponse
-	144, // 220: chat.v1.WorkspaceService.DeleteWorkspace:output_type -> chat.v1.DeleteWorkspaceResponse
-	146, // 221: chat.v1.WorkspaceService.SelectWorkspace:output_type -> chat.v1.SelectWorkspaceResponse
-	149, // 222: chat.v1.SearchService.SearchMessages:output_type -> chat.v1.SearchMessagesResponse
-	156, // [156:223] is the sub-list for method output_type
-	89,  // [89:156] is the sub-list for method input_type
-	89,  // [89:89] is the sub-list for extension type_name
-	89,  // [89:89] is the sub-list for extension extendee
-	0,   // [0:89] is the sub-list for field type_name
+	34,  // 74: chat.v1.GetDocumentResponse.document:type_name -> chat.v1.Document
+	34,  // 75: chat.v1.UpdateDocumentResponse.document:type_name -> chat.v1.Document
+	11,  // 76: chat.v1.CreateUploadRequest.purpose:type_name -> chat.v1.AttachmentPurpose
+	244, // 77: chat.v1.CreateUploadResponse.headers:type_name -> chat.v1.CreateUploadResponse.HeadersEntry
+	245, // 78: chat.v1.CreateUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
+	4,   // 79: chat.v1.RegisterPushTokenRequest.platform:type_name -> chat.v1.PushPlatform
+	245, // 80: chat.v1.Workspace.created_at:type_name -> google.protobuf.Timestamp
+	245, // 81: chat.v1.Workspace.updated_at:type_name -> google.protobuf.Timestamp
+	146, // 82: chat.v1.ListWorkspacesResponse.workspaces:type_name -> chat.v1.Workspace
+	146, // 83: chat.v1.CreateWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
+	25,  // 84: chat.v1.CreateWorkspaceResponse.general_channel:type_name -> chat.v1.Room
+	146, // 85: chat.v1.UpdateWorkspaceGeneralResponse.workspace:type_name -> chat.v1.Workspace
+	146, // 86: chat.v1.RenameWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
+	146, // 87: chat.v1.SelectWorkspaceResponse.workspace:type_name -> chat.v1.Workspace
+	29,  // 88: chat.v1.MessageSearchHit.message:type_name -> chat.v1.Message
+	161, // 89: chat.v1.SearchMessagesResponse.hits:type_name -> chat.v1.MessageSearchHit
+	12,  // 90: chat.v1.Project.visibility:type_name -> chat.v1.ProjectVisibility
+	13,  // 91: chat.v1.Project.status:type_name -> chat.v1.ProjectStatus
+	245, // 92: chat.v1.Project.created_at:type_name -> google.protobuf.Timestamp
+	245, // 93: chat.v1.Project.updated_at:type_name -> google.protobuf.Timestamp
+	245, // 94: chat.v1.Project.archived_at:type_name -> google.protobuf.Timestamp
+	245, // 95: chat.v1.Project.deleted_at:type_name -> google.protobuf.Timestamp
+	14,  // 96: chat.v1.ProjectMember.role:type_name -> chat.v1.ProjectMemberRole
+	245, // 97: chat.v1.ProjectMember.joined_at:type_name -> google.protobuf.Timestamp
+	16,  // 98: chat.v1.ProjectSection.kind:type_name -> chat.v1.SectionKind
+	245, // 99: chat.v1.ProjectSection.created_at:type_name -> google.protobuf.Timestamp
+	245, // 100: chat.v1.ProjectSection.updated_at:type_name -> google.protobuf.Timestamp
+	18,  // 101: chat.v1.Label.tone:type_name -> chat.v1.LabelTone
+	245, // 102: chat.v1.Label.created_at:type_name -> google.protobuf.Timestamp
+	245, // 103: chat.v1.Label.updated_at:type_name -> google.protobuf.Timestamp
+	17,  // 104: chat.v1.Task.priority:type_name -> chat.v1.TaskPriority
+	245, // 105: chat.v1.Task.completed_at:type_name -> google.protobuf.Timestamp
+	245, // 106: chat.v1.Task.created_at:type_name -> google.protobuf.Timestamp
+	245, // 107: chat.v1.Task.updated_at:type_name -> google.protobuf.Timestamp
+	245, // 108: chat.v1.Task.deleted_at:type_name -> google.protobuf.Timestamp
+	245, // 109: chat.v1.ChecklistItem.created_at:type_name -> google.protobuf.Timestamp
+	245, // 110: chat.v1.ChecklistItem.updated_at:type_name -> google.protobuf.Timestamp
+	245, // 111: chat.v1.TaskComment.created_at:type_name -> google.protobuf.Timestamp
+	245, // 112: chat.v1.TaskComment.edited_at:type_name -> google.protobuf.Timestamp
+	245, // 113: chat.v1.TaskComment.deleted_at:type_name -> google.protobuf.Timestamp
+	27,  // 114: chat.v1.TaskAttachment.attachment:type_name -> chat.v1.Attachment
+	245, // 115: chat.v1.TaskAttachment.created_at:type_name -> google.protobuf.Timestamp
+	21,  // 116: chat.v1.TaskLink.kind:type_name -> chat.v1.TaskLinkKind
+	245, // 117: chat.v1.TaskLink.created_at:type_name -> google.protobuf.Timestamp
+	163, // 118: chat.v1.ProjectView.project:type_name -> chat.v1.Project
+	165, // 119: chat.v1.ProjectView.sections:type_name -> chat.v1.ProjectSection
+	166, // 120: chat.v1.ProjectView.labels:type_name -> chat.v1.Label
+	164, // 121: chat.v1.ProjectView.members:type_name -> chat.v1.ProjectMember
+	167, // 122: chat.v1.TaskDetail.task:type_name -> chat.v1.Task
+	166, // 123: chat.v1.TaskDetail.labels:type_name -> chat.v1.Label
+	168, // 124: chat.v1.TaskDetail.checklist:type_name -> chat.v1.ChecklistItem
+	171, // 125: chat.v1.TaskDetail.links:type_name -> chat.v1.TaskLink
+	170, // 126: chat.v1.TaskDetail.attachments:type_name -> chat.v1.TaskAttachment
+	23,  // 127: chat.v1.ProjectEvent.type:type_name -> chat.v1.ProjectEventType
+	163, // 128: chat.v1.ProjectEvent.project:type_name -> chat.v1.Project
+	165, // 129: chat.v1.ProjectEvent.section:type_name -> chat.v1.ProjectSection
+	166, // 130: chat.v1.ProjectEvent.label:type_name -> chat.v1.Label
+	167, // 131: chat.v1.ProjectEvent.task:type_name -> chat.v1.Task
+	169, // 132: chat.v1.ProjectEvent.comment:type_name -> chat.v1.TaskComment
+	175, // 133: chat.v1.ProjectEvent.task_deleted:type_name -> chat.v1.TaskDeleted
+	176, // 134: chat.v1.ProjectEvent.section_deleted:type_name -> chat.v1.SectionDeleted
+	177, // 135: chat.v1.ProjectEvent.label_deleted:type_name -> chat.v1.LabelDeleted
+	163, // 136: chat.v1.ProjectSnapshot.project:type_name -> chat.v1.Project
+	165, // 137: chat.v1.ProjectSnapshot.sections:type_name -> chat.v1.ProjectSection
+	166, // 138: chat.v1.ProjectSnapshot.labels:type_name -> chat.v1.Label
+	22,  // 139: chat.v1.Notification.kind:type_name -> chat.v1.NotificationKind
+	245, // 140: chat.v1.Notification.created_at:type_name -> google.protobuf.Timestamp
+	245, // 141: chat.v1.Notification.read_at:type_name -> google.protobuf.Timestamp
+	167, // 142: chat.v1.ResolveTaskRefItem.task:type_name -> chat.v1.Task
+	12,  // 143: chat.v1.CreateProjectRequest.visibility:type_name -> chat.v1.ProjectVisibility
+	163, // 144: chat.v1.ListProjectsResponse.projects:type_name -> chat.v1.Project
+	12,  // 145: chat.v1.UpdateProjectRequest.visibility:type_name -> chat.v1.ProjectVisibility
+	164, // 146: chat.v1.ListProjectMembersResponse.members:type_name -> chat.v1.ProjectMember
+	14,  // 147: chat.v1.SetProjectMemberRequest.role:type_name -> chat.v1.ProjectMemberRole
+	16,  // 148: chat.v1.CreateSectionRequest.kind:type_name -> chat.v1.SectionKind
+	16,  // 149: chat.v1.UpdateSectionRequest.kind:type_name -> chat.v1.SectionKind
+	18,  // 150: chat.v1.CreateLabelRequest.tone:type_name -> chat.v1.LabelTone
+	18,  // 151: chat.v1.UpdateLabelRequest.tone:type_name -> chat.v1.LabelTone
+	17,  // 152: chat.v1.CreateTaskRequest.priority:type_name -> chat.v1.TaskPriority
+	17,  // 153: chat.v1.ListTasksRequest.priority:type_name -> chat.v1.TaskPriority
+	19,  // 154: chat.v1.ListTasksRequest.status:type_name -> chat.v1.TaskStatusFilter
+	20,  // 155: chat.v1.ListTasksRequest.sort:type_name -> chat.v1.TaskSort
+	167, // 156: chat.v1.ListTasksResponse.tasks:type_name -> chat.v1.Task
+	19,  // 157: chat.v1.ListMyTasksRequest.status:type_name -> chat.v1.TaskStatusFilter
+	167, // 158: chat.v1.ListMyTasksResponse.tasks:type_name -> chat.v1.Task
+	17,  // 159: chat.v1.UpdateTaskRequest.priority:type_name -> chat.v1.TaskPriority
+	169, // 160: chat.v1.ListTaskCommentsResponse.comments:type_name -> chat.v1.TaskComment
+	21,  // 161: chat.v1.AddTaskLinkRequest.kind:type_name -> chat.v1.TaskLinkKind
+	182, // 162: chat.v1.ResolveTaskRefsResponse.results:type_name -> chat.v1.ResolveTaskRefItem
+	178, // 163: chat.v1.SyncProjectResponse.events:type_name -> chat.v1.ProjectEvent
+	179, // 164: chat.v1.SyncProjectResponse.snapshot:type_name -> chat.v1.ProjectSnapshot
+	180, // 165: chat.v1.ListNotificationsResponse.notifications:type_name -> chat.v1.Notification
+	245, // 166: chat.v1.MarkNotificationsReadRequest.through_created_at:type_name -> google.protobuf.Timestamp
+	167, // 167: chat.v1.TaskSearchHit.task:type_name -> chat.v1.Task
+	241, // 168: chat.v1.SearchTasksResponse.hits:type_name -> chat.v1.TaskSearchHit
+	43,  // 169: chat.v1.AuthService.RegisterEmail:input_type -> chat.v1.RegisterEmailRequest
+	45,  // 170: chat.v1.AuthService.LoginEmail:input_type -> chat.v1.LoginEmailRequest
+	46,  // 171: chat.v1.AuthService.VerifyEmail:input_type -> chat.v1.VerifyEmailRequest
+	48,  // 172: chat.v1.AuthService.ResendVerificationEmail:input_type -> chat.v1.ResendVerificationEmailRequest
+	50,  // 173: chat.v1.AuthService.RequestPasswordReset:input_type -> chat.v1.RequestPasswordResetRequest
+	52,  // 174: chat.v1.AuthService.ResetPassword:input_type -> chat.v1.ResetPasswordRequest
+	54,  // 175: chat.v1.AuthService.ChangePassword:input_type -> chat.v1.ChangePasswordRequest
+	56,  // 176: chat.v1.AuthService.BeginPasskeyRegistration:input_type -> chat.v1.BeginPasskeyRegistrationRequest
+	58,  // 177: chat.v1.AuthService.FinishPasskeyRegistration:input_type -> chat.v1.FinishPasskeyRegistrationRequest
+	59,  // 178: chat.v1.AuthService.BeginPasskeyAssertion:input_type -> chat.v1.BeginPasskeyAssertionRequest
+	61,  // 179: chat.v1.AuthService.FinishPasskeyAssertion:input_type -> chat.v1.FinishPasskeyAssertionRequest
+	64,  // 180: chat.v1.AuthService.ListPasskeys:input_type -> chat.v1.ListPasskeysRequest
+	66,  // 181: chat.v1.AuthService.DeletePasskey:input_type -> chat.v1.DeletePasskeyRequest
+	68,  // 182: chat.v1.AuthService.ListOidcProviders:input_type -> chat.v1.ListOidcProvidersRequest
+	70,  // 183: chat.v1.AuthService.ExchangeAuthCode:input_type -> chat.v1.ExchangeAuthCodeRequest
+	71,  // 184: chat.v1.AuthService.BeginOidcLink:input_type -> chat.v1.BeginOidcLinkRequest
+	73,  // 185: chat.v1.AuthService.UnlinkOidcIdentity:input_type -> chat.v1.UnlinkOidcIdentityRequest
+	75,  // 186: chat.v1.AuthService.ListIdentities:input_type -> chat.v1.ListIdentitiesRequest
+	77,  // 187: chat.v1.AuthService.CompleteMfa:input_type -> chat.v1.CompleteMfaRequest
+	78,  // 188: chat.v1.AuthService.GetMfaStatus:input_type -> chat.v1.GetMfaStatusRequest
+	79,  // 189: chat.v1.AuthService.BeginTotpEnrollment:input_type -> chat.v1.BeginTotpEnrollmentRequest
+	81,  // 190: chat.v1.AuthService.ConfirmTotpEnrollment:input_type -> chat.v1.ConfirmTotpEnrollmentRequest
+	83,  // 191: chat.v1.AuthService.DisableTotp:input_type -> chat.v1.DisableTotpRequest
+	85,  // 192: chat.v1.AuthService.RegenerateRecoveryCodes:input_type -> chat.v1.RegenerateRecoveryCodesRequest
+	90,  // 193: chat.v1.AuthService.StepUp:input_type -> chat.v1.StepUpRequest
+	100, // 194: chat.v1.SessionService.GetMe:input_type -> chat.v1.GetMeRequest
+	101, // 195: chat.v1.SessionService.RefreshSession:input_type -> chat.v1.RefreshSessionRequest
+	103, // 196: chat.v1.SessionService.Logout:input_type -> chat.v1.LogoutRequest
+	105, // 197: chat.v1.SessionService.LogoutAll:input_type -> chat.v1.LogoutAllRequest
+	96,  // 198: chat.v1.SessionService.ListSessions:input_type -> chat.v1.ListSessionsRequest
+	98,  // 199: chat.v1.SessionService.RevokeSession:input_type -> chat.v1.RevokeSessionRequest
+	94,  // 200: chat.v1.SessionService.GetPreferences:input_type -> chat.v1.GetPreferencesRequest
+	95,  // 201: chat.v1.SessionService.UpdatePreferences:input_type -> chat.v1.UpdatePreferencesRequest
+	107, // 202: chat.v1.RoomService.CreateRoom:input_type -> chat.v1.CreateRoomRequest
+	108, // 203: chat.v1.RoomService.ListRooms:input_type -> chat.v1.ListRoomsRequest
+	110, // 204: chat.v1.RoomService.GetRoom:input_type -> chat.v1.GetRoomRequest
+	111, // 205: chat.v1.RoomService.JoinRoom:input_type -> chat.v1.JoinRoomRequest
+	112, // 206: chat.v1.RoomService.LeaveRoom:input_type -> chat.v1.LeaveRoomRequest
+	114, // 207: chat.v1.RoomService.MarkRead:input_type -> chat.v1.MarkReadRequest
+	115, // 208: chat.v1.RoomService.GetReadStates:input_type -> chat.v1.GetReadStatesRequest
+	117, // 209: chat.v1.MessageService.SendMessage:input_type -> chat.v1.SendMessageRequest
+	118, // 210: chat.v1.MessageService.EditMessage:input_type -> chat.v1.EditMessageRequest
+	119, // 211: chat.v1.MessageService.DeleteMessage:input_type -> chat.v1.DeleteMessageRequest
+	121, // 212: chat.v1.MessageService.ToggleMessageReaction:input_type -> chat.v1.ToggleMessageReactionRequest
+	122, // 213: chat.v1.MessageService.PinMessage:input_type -> chat.v1.PinMessageRequest
+	123, // 214: chat.v1.MessageService.GetHistory:input_type -> chat.v1.GetHistoryRequest
+	125, // 215: chat.v1.ForumService.ListForumPosts:input_type -> chat.v1.ListForumPostsRequest
+	127, // 216: chat.v1.ForumService.CreateForumPost:input_type -> chat.v1.CreateForumPostRequest
+	128, // 217: chat.v1.ForumService.DeleteForumPost:input_type -> chat.v1.DeleteForumPostRequest
+	129, // 218: chat.v1.ForumService.ListForumComments:input_type -> chat.v1.ListForumCommentsRequest
+	131, // 219: chat.v1.ForumService.CreateForumComment:input_type -> chat.v1.CreateForumCommentRequest
+	132, // 220: chat.v1.ForumService.DeleteForumComment:input_type -> chat.v1.DeleteForumCommentRequest
+	133, // 221: chat.v1.ForumService.SetForumVote:input_type -> chat.v1.SetForumVoteRequest
+	135, // 222: chat.v1.DocumentService.GetDocument:input_type -> chat.v1.GetDocumentRequest
+	137, // 223: chat.v1.DocumentService.UpdateDocument:input_type -> chat.v1.UpdateDocumentRequest
+	139, // 224: chat.v1.AttachmentService.CreateUpload:input_type -> chat.v1.CreateUploadRequest
+	141, // 225: chat.v1.AttachmentService.CompleteUpload:input_type -> chat.v1.CompleteUploadRequest
+	142, // 226: chat.v1.PushService.RegisterPushToken:input_type -> chat.v1.RegisterPushTokenRequest
+	144, // 227: chat.v1.PushService.UnregisterPushToken:input_type -> chat.v1.UnregisterPushTokenRequest
+	147, // 228: chat.v1.WorkspaceService.ListWorkspaces:input_type -> chat.v1.ListWorkspacesRequest
+	149, // 229: chat.v1.WorkspaceService.GetWorkspace:input_type -> chat.v1.GetWorkspaceRequest
+	150, // 230: chat.v1.WorkspaceService.CreateWorkspace:input_type -> chat.v1.CreateWorkspaceRequest
+	152, // 231: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:input_type -> chat.v1.UpdateWorkspaceGeneralRequest
+	154, // 232: chat.v1.WorkspaceService.RenameWorkspace:input_type -> chat.v1.RenameWorkspaceRequest
+	156, // 233: chat.v1.WorkspaceService.DeleteWorkspace:input_type -> chat.v1.DeleteWorkspaceRequest
+	158, // 234: chat.v1.WorkspaceService.SelectWorkspace:input_type -> chat.v1.SelectWorkspaceRequest
+	160, // 235: chat.v1.SearchService.SearchMessages:input_type -> chat.v1.SearchMessagesRequest
+	242, // 236: chat.v1.SearchService.SearchTasks:input_type -> chat.v1.SearchTasksRequest
+	183, // 237: chat.v1.ProjectService.CreateProject:input_type -> chat.v1.CreateProjectRequest
+	184, // 238: chat.v1.ProjectService.GetProject:input_type -> chat.v1.GetProjectRequest
+	185, // 239: chat.v1.ProjectService.ListProjects:input_type -> chat.v1.ListProjectsRequest
+	187, // 240: chat.v1.ProjectService.UpdateProject:input_type -> chat.v1.UpdateProjectRequest
+	188, // 241: chat.v1.ProjectService.ArchiveProject:input_type -> chat.v1.ArchiveProjectRequest
+	189, // 242: chat.v1.ProjectService.UnarchiveProject:input_type -> chat.v1.UnarchiveProjectRequest
+	190, // 243: chat.v1.ProjectService.DeleteProject:input_type -> chat.v1.DeleteProjectRequest
+	192, // 244: chat.v1.ProjectService.JoinProject:input_type -> chat.v1.JoinProjectRequest
+	193, // 245: chat.v1.ProjectService.ListProjectMembers:input_type -> chat.v1.ListProjectMembersRequest
+	195, // 246: chat.v1.ProjectService.SetProjectMember:input_type -> chat.v1.SetProjectMemberRequest
+	196, // 247: chat.v1.ProjectService.RemoveProjectMember:input_type -> chat.v1.RemoveProjectMemberRequest
+	198, // 248: chat.v1.ProjectService.CreateSection:input_type -> chat.v1.CreateSectionRequest
+	199, // 249: chat.v1.ProjectService.UpdateSection:input_type -> chat.v1.UpdateSectionRequest
+	200, // 250: chat.v1.ProjectService.MoveSection:input_type -> chat.v1.MoveSectionRequest
+	201, // 251: chat.v1.ProjectService.DeleteSection:input_type -> chat.v1.DeleteSectionRequest
+	203, // 252: chat.v1.ProjectService.CreateLabel:input_type -> chat.v1.CreateLabelRequest
+	204, // 253: chat.v1.ProjectService.UpdateLabel:input_type -> chat.v1.UpdateLabelRequest
+	205, // 254: chat.v1.ProjectService.DeleteLabel:input_type -> chat.v1.DeleteLabelRequest
+	207, // 255: chat.v1.ProjectService.CreateTask:input_type -> chat.v1.CreateTaskRequest
+	208, // 256: chat.v1.ProjectService.GetTask:input_type -> chat.v1.GetTaskRequest
+	209, // 257: chat.v1.ProjectService.ListTasks:input_type -> chat.v1.ListTasksRequest
+	211, // 258: chat.v1.ProjectService.ListMyTasks:input_type -> chat.v1.ListMyTasksRequest
+	213, // 259: chat.v1.ProjectService.UpdateTask:input_type -> chat.v1.UpdateTaskRequest
+	214, // 260: chat.v1.ProjectService.MoveTask:input_type -> chat.v1.MoveTaskRequest
+	215, // 261: chat.v1.ProjectService.DeleteTask:input_type -> chat.v1.DeleteTaskRequest
+	217, // 262: chat.v1.ProjectService.ToggleTaskWatch:input_type -> chat.v1.ToggleTaskWatchRequest
+	218, // 263: chat.v1.ProjectService.AddChecklistItem:input_type -> chat.v1.AddChecklistItemRequest
+	219, // 264: chat.v1.ProjectService.UpdateChecklistItem:input_type -> chat.v1.UpdateChecklistItemRequest
+	220, // 265: chat.v1.ProjectService.DeleteChecklistItem:input_type -> chat.v1.DeleteChecklistItemRequest
+	222, // 266: chat.v1.ProjectService.ListTaskComments:input_type -> chat.v1.ListTaskCommentsRequest
+	224, // 267: chat.v1.ProjectService.CreateTaskComment:input_type -> chat.v1.CreateTaskCommentRequest
+	225, // 268: chat.v1.ProjectService.UpdateTaskComment:input_type -> chat.v1.UpdateTaskCommentRequest
+	226, // 269: chat.v1.ProjectService.DeleteTaskComment:input_type -> chat.v1.DeleteTaskCommentRequest
+	227, // 270: chat.v1.ProjectService.BindTaskAttachment:input_type -> chat.v1.BindTaskAttachmentRequest
+	228, // 271: chat.v1.ProjectService.UnbindTaskAttachment:input_type -> chat.v1.UnbindTaskAttachmentRequest
+	230, // 272: chat.v1.ProjectService.AddTaskLink:input_type -> chat.v1.AddTaskLinkRequest
+	231, // 273: chat.v1.ProjectService.RemoveTaskLink:input_type -> chat.v1.RemoveTaskLinkRequest
+	233, // 274: chat.v1.ProjectService.CreateTaskFromMessage:input_type -> chat.v1.CreateTaskFromMessageRequest
+	234, // 275: chat.v1.ProjectService.ResolveTaskRefs:input_type -> chat.v1.ResolveTaskRefsRequest
+	236, // 276: chat.v1.ProjectService.SyncProject:input_type -> chat.v1.SyncProjectRequest
+	238, // 277: chat.v1.ProjectService.ListNotifications:input_type -> chat.v1.ListNotificationsRequest
+	240, // 278: chat.v1.ProjectService.MarkNotificationsRead:input_type -> chat.v1.MarkNotificationsReadRequest
+	44,  // 279: chat.v1.AuthService.RegisterEmail:output_type -> chat.v1.RegisterEmailResponse
+	37,  // 280: chat.v1.AuthService.LoginEmail:output_type -> chat.v1.AuthResult
+	47,  // 281: chat.v1.AuthService.VerifyEmail:output_type -> chat.v1.VerifyEmailResponse
+	49,  // 282: chat.v1.AuthService.ResendVerificationEmail:output_type -> chat.v1.ResendVerificationEmailResponse
+	51,  // 283: chat.v1.AuthService.RequestPasswordReset:output_type -> chat.v1.RequestPasswordResetResponse
+	53,  // 284: chat.v1.AuthService.ResetPassword:output_type -> chat.v1.ResetPasswordResponse
+	55,  // 285: chat.v1.AuthService.ChangePassword:output_type -> chat.v1.ChangePasswordResponse
+	57,  // 286: chat.v1.AuthService.BeginPasskeyRegistration:output_type -> chat.v1.BeginPasskeyRegistrationResponse
+	38,  // 287: chat.v1.AuthService.FinishPasskeyRegistration:output_type -> chat.v1.PasskeyInfo
+	60,  // 288: chat.v1.AuthService.BeginPasskeyAssertion:output_type -> chat.v1.BeginPasskeyAssertionResponse
+	62,  // 289: chat.v1.AuthService.FinishPasskeyAssertion:output_type -> chat.v1.PasskeyAssertionResult
+	65,  // 290: chat.v1.AuthService.ListPasskeys:output_type -> chat.v1.ListPasskeysResponse
+	67,  // 291: chat.v1.AuthService.DeletePasskey:output_type -> chat.v1.DeletePasskeyResponse
+	69,  // 292: chat.v1.AuthService.ListOidcProviders:output_type -> chat.v1.ListOidcProvidersResponse
+	37,  // 293: chat.v1.AuthService.ExchangeAuthCode:output_type -> chat.v1.AuthResult
+	72,  // 294: chat.v1.AuthService.BeginOidcLink:output_type -> chat.v1.BeginOidcLinkResponse
+	74,  // 295: chat.v1.AuthService.UnlinkOidcIdentity:output_type -> chat.v1.UnlinkOidcIdentityResponse
+	76,  // 296: chat.v1.AuthService.ListIdentities:output_type -> chat.v1.ListIdentitiesResponse
+	37,  // 297: chat.v1.AuthService.CompleteMfa:output_type -> chat.v1.AuthResult
+	41,  // 298: chat.v1.AuthService.GetMfaStatus:output_type -> chat.v1.MfaStatus
+	80,  // 299: chat.v1.AuthService.BeginTotpEnrollment:output_type -> chat.v1.BeginTotpEnrollmentResponse
+	82,  // 300: chat.v1.AuthService.ConfirmTotpEnrollment:output_type -> chat.v1.ConfirmTotpEnrollmentResponse
+	84,  // 301: chat.v1.AuthService.DisableTotp:output_type -> chat.v1.DisableTotpResponse
+	86,  // 302: chat.v1.AuthService.RegenerateRecoveryCodes:output_type -> chat.v1.RegenerateRecoveryCodesResponse
+	91,  // 303: chat.v1.AuthService.StepUp:output_type -> chat.v1.StepUpResponse
+	24,  // 304: chat.v1.SessionService.GetMe:output_type -> chat.v1.User
+	102, // 305: chat.v1.SessionService.RefreshSession:output_type -> chat.v1.RefreshSessionResponse
+	104, // 306: chat.v1.SessionService.Logout:output_type -> chat.v1.LogoutResponse
+	106, // 307: chat.v1.SessionService.LogoutAll:output_type -> chat.v1.LogoutAllResponse
+	97,  // 308: chat.v1.SessionService.ListSessions:output_type -> chat.v1.ListSessionsResponse
+	99,  // 309: chat.v1.SessionService.RevokeSession:output_type -> chat.v1.RevokeSessionResponse
+	93,  // 310: chat.v1.SessionService.GetPreferences:output_type -> chat.v1.UserPreferences
+	93,  // 311: chat.v1.SessionService.UpdatePreferences:output_type -> chat.v1.UserPreferences
+	25,  // 312: chat.v1.RoomService.CreateRoom:output_type -> chat.v1.Room
+	109, // 313: chat.v1.RoomService.ListRooms:output_type -> chat.v1.ListRoomsResponse
+	25,  // 314: chat.v1.RoomService.GetRoom:output_type -> chat.v1.Room
+	26,  // 315: chat.v1.RoomService.JoinRoom:output_type -> chat.v1.RoomMember
+	113, // 316: chat.v1.RoomService.LeaveRoom:output_type -> chat.v1.LeaveRoomResponse
+	30,  // 317: chat.v1.RoomService.MarkRead:output_type -> chat.v1.ReadState
+	116, // 318: chat.v1.RoomService.GetReadStates:output_type -> chat.v1.GetReadStatesResponse
+	29,  // 319: chat.v1.MessageService.SendMessage:output_type -> chat.v1.Message
+	29,  // 320: chat.v1.MessageService.EditMessage:output_type -> chat.v1.Message
+	120, // 321: chat.v1.MessageService.DeleteMessage:output_type -> chat.v1.DeleteMessageResponse
+	29,  // 322: chat.v1.MessageService.ToggleMessageReaction:output_type -> chat.v1.Message
+	29,  // 323: chat.v1.MessageService.PinMessage:output_type -> chat.v1.Message
+	124, // 324: chat.v1.MessageService.GetHistory:output_type -> chat.v1.GetHistoryResponse
+	126, // 325: chat.v1.ForumService.ListForumPosts:output_type -> chat.v1.ListForumPostsResponse
+	32,  // 326: chat.v1.ForumService.CreateForumPost:output_type -> chat.v1.ForumPost
+	32,  // 327: chat.v1.ForumService.DeleteForumPost:output_type -> chat.v1.ForumPost
+	130, // 328: chat.v1.ForumService.ListForumComments:output_type -> chat.v1.ListForumCommentsResponse
+	33,  // 329: chat.v1.ForumService.CreateForumComment:output_type -> chat.v1.ForumComment
+	33,  // 330: chat.v1.ForumService.DeleteForumComment:output_type -> chat.v1.ForumComment
+	134, // 331: chat.v1.ForumService.SetForumVote:output_type -> chat.v1.ForumVoteResult
+	136, // 332: chat.v1.DocumentService.GetDocument:output_type -> chat.v1.GetDocumentResponse
+	138, // 333: chat.v1.DocumentService.UpdateDocument:output_type -> chat.v1.UpdateDocumentResponse
+	140, // 334: chat.v1.AttachmentService.CreateUpload:output_type -> chat.v1.CreateUploadResponse
+	27,  // 335: chat.v1.AttachmentService.CompleteUpload:output_type -> chat.v1.Attachment
+	143, // 336: chat.v1.PushService.RegisterPushToken:output_type -> chat.v1.RegisterPushTokenResponse
+	145, // 337: chat.v1.PushService.UnregisterPushToken:output_type -> chat.v1.UnregisterPushTokenResponse
+	148, // 338: chat.v1.WorkspaceService.ListWorkspaces:output_type -> chat.v1.ListWorkspacesResponse
+	146, // 339: chat.v1.WorkspaceService.GetWorkspace:output_type -> chat.v1.Workspace
+	151, // 340: chat.v1.WorkspaceService.CreateWorkspace:output_type -> chat.v1.CreateWorkspaceResponse
+	153, // 341: chat.v1.WorkspaceService.UpdateWorkspaceGeneral:output_type -> chat.v1.UpdateWorkspaceGeneralResponse
+	155, // 342: chat.v1.WorkspaceService.RenameWorkspace:output_type -> chat.v1.RenameWorkspaceResponse
+	157, // 343: chat.v1.WorkspaceService.DeleteWorkspace:output_type -> chat.v1.DeleteWorkspaceResponse
+	159, // 344: chat.v1.WorkspaceService.SelectWorkspace:output_type -> chat.v1.SelectWorkspaceResponse
+	162, // 345: chat.v1.SearchService.SearchMessages:output_type -> chat.v1.SearchMessagesResponse
+	243, // 346: chat.v1.SearchService.SearchTasks:output_type -> chat.v1.SearchTasksResponse
+	163, // 347: chat.v1.ProjectService.CreateProject:output_type -> chat.v1.Project
+	172, // 348: chat.v1.ProjectService.GetProject:output_type -> chat.v1.ProjectView
+	186, // 349: chat.v1.ProjectService.ListProjects:output_type -> chat.v1.ListProjectsResponse
+	163, // 350: chat.v1.ProjectService.UpdateProject:output_type -> chat.v1.Project
+	163, // 351: chat.v1.ProjectService.ArchiveProject:output_type -> chat.v1.Project
+	163, // 352: chat.v1.ProjectService.UnarchiveProject:output_type -> chat.v1.Project
+	191, // 353: chat.v1.ProjectService.DeleteProject:output_type -> chat.v1.DeleteProjectResponse
+	164, // 354: chat.v1.ProjectService.JoinProject:output_type -> chat.v1.ProjectMember
+	194, // 355: chat.v1.ProjectService.ListProjectMembers:output_type -> chat.v1.ListProjectMembersResponse
+	164, // 356: chat.v1.ProjectService.SetProjectMember:output_type -> chat.v1.ProjectMember
+	197, // 357: chat.v1.ProjectService.RemoveProjectMember:output_type -> chat.v1.RemoveProjectMemberResponse
+	165, // 358: chat.v1.ProjectService.CreateSection:output_type -> chat.v1.ProjectSection
+	165, // 359: chat.v1.ProjectService.UpdateSection:output_type -> chat.v1.ProjectSection
+	165, // 360: chat.v1.ProjectService.MoveSection:output_type -> chat.v1.ProjectSection
+	202, // 361: chat.v1.ProjectService.DeleteSection:output_type -> chat.v1.DeleteSectionResponse
+	166, // 362: chat.v1.ProjectService.CreateLabel:output_type -> chat.v1.Label
+	166, // 363: chat.v1.ProjectService.UpdateLabel:output_type -> chat.v1.Label
+	206, // 364: chat.v1.ProjectService.DeleteLabel:output_type -> chat.v1.DeleteLabelResponse
+	167, // 365: chat.v1.ProjectService.CreateTask:output_type -> chat.v1.Task
+	173, // 366: chat.v1.ProjectService.GetTask:output_type -> chat.v1.TaskDetail
+	210, // 367: chat.v1.ProjectService.ListTasks:output_type -> chat.v1.ListTasksResponse
+	212, // 368: chat.v1.ProjectService.ListMyTasks:output_type -> chat.v1.ListMyTasksResponse
+	167, // 369: chat.v1.ProjectService.UpdateTask:output_type -> chat.v1.Task
+	167, // 370: chat.v1.ProjectService.MoveTask:output_type -> chat.v1.Task
+	216, // 371: chat.v1.ProjectService.DeleteTask:output_type -> chat.v1.DeleteTaskResponse
+	174, // 372: chat.v1.ProjectService.ToggleTaskWatch:output_type -> chat.v1.TaskWatchState
+	168, // 373: chat.v1.ProjectService.AddChecklistItem:output_type -> chat.v1.ChecklistItem
+	168, // 374: chat.v1.ProjectService.UpdateChecklistItem:output_type -> chat.v1.ChecklistItem
+	221, // 375: chat.v1.ProjectService.DeleteChecklistItem:output_type -> chat.v1.DeleteChecklistItemResponse
+	223, // 376: chat.v1.ProjectService.ListTaskComments:output_type -> chat.v1.ListTaskCommentsResponse
+	169, // 377: chat.v1.ProjectService.CreateTaskComment:output_type -> chat.v1.TaskComment
+	169, // 378: chat.v1.ProjectService.UpdateTaskComment:output_type -> chat.v1.TaskComment
+	169, // 379: chat.v1.ProjectService.DeleteTaskComment:output_type -> chat.v1.TaskComment
+	170, // 380: chat.v1.ProjectService.BindTaskAttachment:output_type -> chat.v1.TaskAttachment
+	229, // 381: chat.v1.ProjectService.UnbindTaskAttachment:output_type -> chat.v1.UnbindTaskAttachmentResponse
+	171, // 382: chat.v1.ProjectService.AddTaskLink:output_type -> chat.v1.TaskLink
+	232, // 383: chat.v1.ProjectService.RemoveTaskLink:output_type -> chat.v1.RemoveTaskLinkResponse
+	167, // 384: chat.v1.ProjectService.CreateTaskFromMessage:output_type -> chat.v1.Task
+	235, // 385: chat.v1.ProjectService.ResolveTaskRefs:output_type -> chat.v1.ResolveTaskRefsResponse
+	237, // 386: chat.v1.ProjectService.SyncProject:output_type -> chat.v1.SyncProjectResponse
+	239, // 387: chat.v1.ProjectService.ListNotifications:output_type -> chat.v1.ListNotificationsResponse
+	181, // 388: chat.v1.ProjectService.MarkNotificationsRead:output_type -> chat.v1.NotificationsSummary
+	279, // [279:389] is the sub-list for method output_type
+	169, // [169:279] is the sub-list for method input_type
+	169, // [169:169] is the sub-list for extension type_name
+	169, // [169:169] is the sub-list for extension extendee
+	0,   // [0:169] is the sub-list for field type_name
 }
 
 func init() { file_chat_v1_chat_proto_init() }
@@ -9843,15 +17455,31 @@ func file_chat_v1_chat_proto_init() {
 		(*StepUpRequest_Totp)(nil),
 		(*StepUpRequest_RecoveryCode)(nil),
 	}
+	file_chat_v1_chat_proto_msgTypes[154].OneofWrappers = []any{
+		(*ProjectEvent_Project)(nil),
+		(*ProjectEvent_Section)(nil),
+		(*ProjectEvent_Label)(nil),
+		(*ProjectEvent_Task)(nil),
+		(*ProjectEvent_Comment)(nil),
+		(*ProjectEvent_TaskDeleted)(nil),
+		(*ProjectEvent_SectionDeleted)(nil),
+		(*ProjectEvent_LabelDeleted)(nil),
+	}
+	file_chat_v1_chat_proto_msgTypes[163].OneofWrappers = []any{}
+	file_chat_v1_chat_proto_msgTypes[175].OneofWrappers = []any{}
+	file_chat_v1_chat_proto_msgTypes[180].OneofWrappers = []any{}
+	file_chat_v1_chat_proto_msgTypes[185].OneofWrappers = []any{}
+	file_chat_v1_chat_proto_msgTypes[189].OneofWrappers = []any{}
+	file_chat_v1_chat_proto_msgTypes[195].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_v1_chat_proto_rawDesc), len(file_chat_v1_chat_proto_rawDesc)),
-			NumEnums:      11,
-			NumMessages:   140,
+			NumEnums:      24,
+			NumMessages:   221,
 			NumExtensions: 0,
-			NumServices:   10,
+			NumServices:   11,
 		},
 		GoTypes:           file_chat_v1_chat_proto_goTypes,
 		DependencyIndexes: file_chat_v1_chat_proto_depIdxs,

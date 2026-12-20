@@ -111,6 +111,14 @@ export const ForumPostCard = component$<ForumPostCardProps>((props) => {
 
   const canDelete = !post.pending && (post.authorId === props.viewerId || props.canModerate);
   const commentsLabel = `${post.commentCount} ${post.commentCount === 1 ? "comment" : "comments"}`;
+  const commentsUnloaded = post.comments.length === 0 && post.commentCount > 0;
+  const commentLinkClass = cx(
+    "inline-flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] sm:h-6",
+    focusRing,
+  );
+  const loadComments = $(() => {
+    props.actions.onLoadComments$(post.id);
+  });
 
   if (post.deleted) {
     return (
@@ -150,6 +158,16 @@ export const ForumPostCard = component$<ForumPostCardProps>((props) => {
             collapsedIds={props.collapsedIds}
             actions={props.actions}
           />
+        ) : commentsUnloaded ? (
+          <section
+            id={`comments-${post.id}`}
+            aria-label={`Comments on ${post.title || "removed post"}`}
+            class="mt-2 min-w-0 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3 sm:p-3.5"
+          >
+            <Button variant="ghost" size="sm" onClick$={loadComments}>
+              {post.commentCount === 1 ? "View 1 comment" : `View ${post.commentCount} comments`}
+            </Button>
+          </section>
         ) : null}
       </article>
     );
@@ -224,20 +242,32 @@ export const ForumPostCard = component$<ForumPostCardProps>((props) => {
                   props.actions.onToggleReaction$("post", post.id, post.id, emoji);
                 }}
               />
-              <a
-                href={`#comments-${post.id}`}
-                aria-label={`${commentsLabel} on ${post.title}`}
-                title="Jump to comments"
-                class={cx(
-                  "inline-flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors duration-150 hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)] sm:h-6",
-                  focusRing,
-                )}
-              >
-                <Icon name="message-square" size={13} />
-                <span class="font-mono text-[10.5px] tabular-nums">
-                  {post.commentCount}
-                </span>
-              </a>
+              {commentsUnloaded ? (
+                <button
+                  type="button"
+                  aria-label={`Load ${commentsLabel} on ${post.title}`}
+                  title="Load comments"
+                  onClick$={loadComments}
+                  class={commentLinkClass}
+                >
+                  <Icon name="message-square" size={13} />
+                  <span class="font-mono text-[10.5px] tabular-nums">
+                    {post.commentCount}
+                  </span>
+                </button>
+              ) : (
+                <a
+                  href={`#comments-${post.id}`}
+                  aria-label={`${commentsLabel} on ${post.title}`}
+                  title="Jump to comments"
+                  class={commentLinkClass}
+                >
+                  <Icon name="message-square" size={13} />
+                  <span class="font-mono text-[10.5px] tabular-nums">
+                    {post.commentCount}
+                  </span>
+                </a>
+              )}
               {post.commentCount > 0 ? (
                 <span class="hidden items-center gap-1 text-[11px] text-[var(--text-tertiary)] sm:inline-flex">
                   <Icon name="reply" size={12} />
@@ -412,6 +442,16 @@ export const ForumPostCard = component$<ForumPostCardProps>((props) => {
           collapsedIds={props.collapsedIds}
           actions={props.actions}
         />
+      ) : commentsUnloaded ? (
+        <section
+          id={`comments-${post.id}`}
+          aria-label={`Comments on ${post.title || "removed post"}`}
+          class="mt-2 min-w-0 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-3 sm:p-3.5"
+        >
+          <Button variant="ghost" size="sm" onClick$={loadComments}>
+            {post.commentCount === 1 ? "View 1 comment" : `View ${post.commentCount} comments`}
+          </Button>
+        </section>
       ) : null}
     </div>
   );

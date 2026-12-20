@@ -11,6 +11,7 @@ import type {
   ForumVoteValue,
   Message,
   PresenceEvent as ProtoPresenceEvent,
+  ProjectEvent,
   ReadState,
   Room,
   RoomEvent as ProtoRoomEvent,
@@ -20,7 +21,7 @@ import type {
   Workspace,
   WorkspaceChannel,
 } from "../api/types.ts";
-import { parseChannel, roomChannel, userChannel } from "./channels.ts";
+import { parseChannel, projectChannel, roomChannel, userChannel } from "./channels.ts";
 
 /* ---------------- payload shapes ---------------- */
 
@@ -123,6 +124,14 @@ export type RealtimeEvent =
       atMs: number;
       room: Room;
     }
+  /* project channel — durable per-project activity seq (docs/13 §7.1) */
+  | {
+      kind: "project.event";
+      projectId: string;
+      seq: number;
+      atMs: number;
+      event: ProjectEvent;
+    }
   /* room channel — ephemeral, never stored/replayed, no seq */
   | {
       kind: "typing.updated";
@@ -184,6 +193,22 @@ export type RealtimeEvent =
       change: "joined" | "left" | "removed";
       memberId?: string;
       atMs: number;
+    }
+  | {
+      kind: "notification.summary";
+      userId: string;
+      atMs: number;
+      unreadCount: number;
+      latestNotification?: unknown;
+    }
+  | {
+      kind: "project.access";
+      userId: string;
+      atMs: number;
+      projectId: string;
+      workspaceId: string;
+      access: "granted" | "revoked";
+      reason: "visibility" | "membership" | "project_deleted";
     };
 
 export type RealtimeEventKind = RealtimeEvent["kind"];
@@ -199,6 +224,7 @@ export const REALTIME_EVENT_KINDS: readonly RealtimeEventKind[] = [
   "forum.vote",
   "document.updated",
   "room.updated",
+  "project.event",
   "typing.updated",
   "presence.updated",
   "workspace.updated",
@@ -207,6 +233,8 @@ export const REALTIME_EVENT_KINDS: readonly RealtimeEventKind[] = [
   "read_state.updated",
   "session.revoked",
   "membership.changed",
+  "notification.summary",
+  "project.access",
 ];
 
 /** Publication envelope delivered per channel (Centrifugo publication). */
@@ -337,6 +365,12 @@ const EVENT_SHAPES: Record<RealtimeEventKind, Record<string, FieldCheck>> = {
     atMs: isFiniteNumber,
     room: isRecordValue,
   },
+  "project.event": {
+    projectId: isNonEmptyString,
+    seq: isPositiveInt,
+    atMs: isFiniteNumber,
+    event: isRecordValue,
+  },
   "typing.updated": {
     roomId: isNonEmptyString,
     userId: isNonEmptyString,
@@ -389,6 +423,19 @@ const EVENT_SHAPES: Record<RealtimeEventKind, Record<string, FieldCheck>> = {
     memberId: isOptionalString,
     atMs: isFiniteNumber,
   },
+  "notification.summary": {
+    userId: isNonEmptyString,
+    atMs: isFiniteNumber,
+    unreadCount: isNonNegativeInt,
+  },
+  "project.access": {
+    userId: isNonEmptyString,
+    atMs: isFiniteNumber,
+    projectId: isNonEmptyString,
+    workspaceId: isString,
+    access: oneOf("granted", "revoked"),
+    reason: oneOf("visibility", "membership", "project_deleted"),
+  },
 };
 
 const EVENT_EXTRA: Partial<Record<RealtimeEventKind, (value: Record<string, unknown>) => boolean>> = {
@@ -417,6 +464,8 @@ const USER_EVENT_KINDS: ReadonlySet<string> = new Set<RealtimeEventKind>([
   "read_state.updated",
   "session.revoked",
   "membership.changed",
+  "notification.summary",
+  "project.access",
 ]);
 
 const EPHEMERAL_ROOM_KINDS: ReadonlySet<string> = new Set<RealtimeEventKind>([
@@ -428,16 +477,20 @@ export function isUserScopedEvent(event: RealtimeEvent): boolean {
   return USER_EVENT_KINDS.has(event.kind);
 }
 
-/** Channel an event must travel on (`room:<roomId>` or `user:<userId>`). */
+/** Channel an event must travel on (`room:<id>`, `project:<id>` or `user:<id>`). */
 export function eventChannel(event: RealtimeEvent): string {
   if (USER_EVENT_KINDS.has(event.kind)) {
     return userChannel((event as { userId: string }).userId);
   }
+  if (event.kind === "project.event") {
+    return projectChannel(event.projectId);
+  }
   return roomChannel((event as { roomId: string }).roomId);
 }
 
-/** Durable room ordering value, or undefined for ephemeral/user events. */
+/** Durable ordering value, or undefined for ephemeral/user events. */
 export function eventSeq(event: RealtimeEvent): number | undefined {
+  if (event.kind === "project.event") return event.seq;
   if (USER_EVENT_KINDS.has(event.kind) || EPHEMERAL_ROOM_KINDS.has(event.kind)) {
     return undefined;
   }
@@ -625,6 +678,30 @@ export function fromProtoUserEvent(userId: string, event: ProtoUserEvent): Realt
           ? { memberId: event.membershipChanged.userId }
           : {}),
         atMs: event.sentAtMs,
+      };
+    }
+    case "notification_summary": {
+      if (!event.notificationSummary) return null;
+      return {
+        kind: "notification.summary",
+        userId,
+        atMs: event.sentAtMs,
+        unreadCount: event.notificationSummary.unreadCount,
+        ...(event.notificationSummary.latestNotification
+          ? { latestNotification: event.notificationSummary.latestNotification }
+          : {}),
+      };
+    }
+    case "project_access_changed": {
+      if (!event.projectAccessChanged) return null;
+      return {
+        kind: "project.access",
+        userId,
+        atMs: event.sentAtMs,
+        projectId: event.projectAccessChanged.projectId,
+        workspaceId: event.projectAccessChanged.workspaceId,
+        access: event.projectAccessChanged.access,
+        reason: event.projectAccessChanged.reason,
       };
     }
     default:
