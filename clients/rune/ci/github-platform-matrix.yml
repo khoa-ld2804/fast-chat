@@ -3,15 +3,6 @@ name: rune native platform matrix
 # Active workflow for clients/rune. clients/rune/ci/github-platform-matrix.yml
 # is a synced copy (checked by the lint job) for local reference.
 on:
-  pull_request:
-    paths:
-      - "clients/rune/**"
-      - ".github/workflows/rune.yml"
-  push:
-    branches: [main]
-    paths:
-      - "clients/rune/**"
-      - ".github/workflows/rune.yml"
   workflow_dispatch:
 
 permissions:
