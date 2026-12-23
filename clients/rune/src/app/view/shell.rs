@@ -114,9 +114,14 @@ pub(super) fn workspace_rail(state: &AppState, t: &ChatTokens) -> El {
     rail = rail.child(el().h(1.0).grow(1.0));
     let s = kit::Style::from_tokens(t);
     rail = rail.child(
-        kit::rail_item(&s, icons::FOLDER, "Projects", state.screen == Screen::Projects)
-            .key("rail-projects")
-            .on_press(|s: &mut AppState| s.select_screen(Screen::Projects)),
+        kit::rail_item(
+            &s,
+            icons::FOLDER,
+            "Projects",
+            state.screen == Screen::Projects,
+        )
+        .key("rail-projects")
+        .on_press(|s: &mut AppState| s.select_screen(Screen::Projects)),
     );
     rail = rail.child(
         kit::rail_item(
@@ -129,13 +134,17 @@ pub(super) fn workspace_rail(state: &AppState, t: &ChatTokens) -> El {
         .on_press(|s: &mut AppState| s.select_screen(Screen::Documents)),
     );
     rail = rail.child(
-        kit::rail_item(&s, icons::SETTINGS, "Settings", state.screen == Screen::Settings)
-            .key("rail-settings")
-            .on_press(|s: &mut AppState| s.select_screen(Screen::Settings)),
+        kit::rail_item(
+            &s,
+            icons::SETTINGS,
+            "Settings",
+            state.screen == Screen::Settings,
+        )
+        .key("rail-settings")
+        .on_press(|s: &mut AppState| s.select_screen(Screen::Settings)),
     );
     rail.pb(8.0)
 }
-
 
 pub(super) fn main_pane(state: &AppState, t: &ChatTokens, compact: bool) -> El {
     match state.screen {
@@ -153,7 +162,11 @@ pub(super) fn chat_pane(state: &AppState, t: &ChatTokens, compact: bool) -> El {
 pub(super) fn compact_shell(state: &AppState, t: &ChatTokens) -> El {
     let body = match state.screen {
         Screen::Chats => {
-            if state.mobile_chat_open && state.selected_room_id.is_some() {
+            // The chat pane back button clears `messaging.selected_room_id`
+            // through the shared MessagingHost callback; gate on that value so
+            // compact back navigation returns to the room list instead of a
+            // dead-end "Pick a room" pane.
+            if state.mobile_chat_open && state.messaging.selected_room_id.is_some() {
                 chat_pane(state, t, true)
             } else {
                 compact_chat_list(state, t)

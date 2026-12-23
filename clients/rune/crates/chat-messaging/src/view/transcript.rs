@@ -107,86 +107,105 @@ pub(super) fn transcript<S: MessagingHost>(
     let row_count = message_count + pending_count;
     let room_id: Rc<str> = Rc::from(room.id.as_str());
     let tokens = *t;
+    // Keep normal room transcripts as real children so Rune's stick-bottom and
+    // touch scrolling measure actual bubble heights; very large histories stay
+    // virtualized to bound scene nodes.
+    const VIRTUALIZE_ABOVE: usize = 40;
+    if row_count <= VIRTUALIZE_ABOVE {
+        let mut rows = col()
+            .key("messages")
+            .w_full()
+            .gap(0.0)
+            .growth(GrowthSpec::default());
+        for index in 0..row_count {
+            rows = rows.child(transcript_row(state, &tokens, &room_id, index, compact));
+        }
+        return list.child(rows);
+    }
     let row_room = Rc::clone(&room_id);
     let build_room = Rc::clone(&room_id);
     let rows = col()
         .key("messages")
         .w_full()
-        .grow(1.0)
-        .min_h(0.0)
         .gap(0.0)
         .growth(GrowthSpec::default())
         .virtual_keep_mounted_up_to(24)
         .virtual_rows_key_with(
             row_count,
-            88.0,
+            144.0,
             move |s: &S, index, emit| {
-                let m = s.messaging();
-                let count = m.store.message_count(&row_room);
+                let count = s.messaging().store.message_count(&row_room);
                 if index < count {
-                    match m.store.message_at(&row_room, index) {
+                    match s.messaging().store.message_at(&row_room, index) {
                         Some(message) => stack_key("message-", &message.id, emit),
                         None => stack_index_key("message-missing-", index, emit),
                     }
                 } else {
-                    let pending_index = index - count;
-                    match m.store.pending_for_room_at(&row_room, pending_index) {
+                    match s
+                        .messaging()
+                        .store
+                        .pending_for_room_at(&row_room, index - count)
+                    {
                         Some(pending) => stack_key("pending-", &pending.client_message_id, emit),
                         None => stack_index_key("pending-missing-", index, emit),
                     }
                 }
             },
-            move |s: &S, index| {
-                let m = s.messaging();
-                let count = m.store.message_count(&build_room);
-                if index < count {
-                    if let (Some(room), Some(message)) = (
-                        m.store.room(&build_room),
-                        m.store.message_at(&build_room, index),
-                    ) {
-                        let current_day = message
-                            .created_at
-                            .as_ref()
-                            .map(|ts| ts.seconds.div_euclid(86_400));
-                        let previous_day = if index == 0 {
-                            None
-                        } else {
-                            m.store
-                                .message_at(&build_room, index - 1)
-                                .and_then(|prev| prev.created_at.as_ref())
-                                .map(|ts| ts.seconds.div_euclid(86_400))
-                        };
-                        let bubble = message_bubble(s, &tokens, room, message, compact);
-                        if current_day.is_some() && current_day != previous_day {
-                            let style = Style::from_tokens(&tokens).compact(compact);
-                            let label = format_day_label(
-                                message
-                                    .created_at
-                                    .as_ref()
-                                    .map(|ts| ts.seconds)
-                                    .unwrap_or(0),
-                            );
-                            return col()
-                                .key(format!("message-row-{}", message.id))
-                                .w_full()
-                                .gap(0.0)
-                                .child(
-                                    kit::day_divider(&style, label)
-                                        .key(format!("day-divider-{}", message.id)),
-                                )
-                                .child(bubble);
-                        }
-                        return bubble;
-                    }
-                } else if let Some(pending) =
-                    m.store.pending_for_room_at(&build_room, index - count)
-                {
-                    return pending_bubble(s, &tokens, pending, compact);
-                }
-                col().key("message-stale").w_full()
-            },
+            move |s: &S, index| transcript_row(s, &tokens, &build_room, index, compact),
         );
     list.child(rows)
+}
+
+fn transcript_row<S: MessagingHost>(
+    state: &S,
+    tokens: &ChatTokens,
+    room_id: &str,
+    index: usize,
+    compact: bool,
+) -> El {
+    let m = state.messaging();
+    let count = m.store.message_count(room_id);
+    if index < count {
+        if let (Some(room), Some(message)) =
+            (m.store.room(room_id), m.store.message_at(room_id, index))
+        {
+            let current_day = message
+                .created_at
+                .as_ref()
+                .map(|ts| ts.seconds.div_euclid(86_400));
+            let previous_day = if index == 0 {
+                None
+            } else {
+                m.store
+                    .message_at(room_id, index - 1)
+                    .and_then(|prev| prev.created_at.as_ref())
+                    .map(|ts| ts.seconds.div_euclid(86_400))
+            };
+            let bubble = message_bubble(state, tokens, room, message, compact);
+            if current_day.is_some() && current_day != previous_day {
+                let style = Style::from_tokens(tokens).compact(compact);
+                let label = format_day_label(
+                    message
+                        .created_at
+                        .as_ref()
+                        .map(|ts| ts.seconds)
+                        .unwrap_or(0),
+                );
+                return col()
+                    .key(format!("message-row-{}", message.id))
+                    .w_full()
+                    .gap(0.0)
+                    .child(
+                        kit::day_divider(&style, label).key(format!("day-divider-{}", message.id)),
+                    )
+                    .child(bubble);
+            }
+            return bubble;
+        }
+    } else if let Some(pending) = m.store.pending_for_room_at(room_id, index - count) {
+        return pending_bubble(state, tokens, pending, compact);
+    }
+    col().key("message-stale").w_full()
 }
 
 /// Copy a prefix + id into a stack buffer and emit it as a virtual row key.
