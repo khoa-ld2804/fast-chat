@@ -1,5 +1,6 @@
 import { component$, useSignal, useVisibleTask$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { ProgressBar } from "~/components/ui/ProgressBar";
 import { cx, type ChatAttachment } from "../../primitives";
 
 export interface AttachmentCardProps {
@@ -104,9 +105,13 @@ export const AttachmentCard = component$<AttachmentCardProps>((props) => {
           )}
         </div>
         {pending && (
-          <div class="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--surface-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Uploading ${a.name}`}>
-            <div class="h-full bg-[var(--accent)]" style={{ width: `${pct}%` }} />
-          </div>
+          <ProgressBar
+            value={pct}
+            size="sm"
+            label={`Uploading ${a.name}`}
+            rounded="none"
+            class="absolute inset-x-0 bottom-0"
+          />
         )}
       </div>
     );
@@ -145,12 +150,11 @@ export const AttachmentCard = component$<AttachmentCardProps>((props) => {
               );
             })}
           </div>
-          <div class="mt-1 h-[2px] overflow-hidden rounded-full bg-[var(--surface-2)]">
-            <div
-              class="h-full bg-[var(--accent)] transition-[width] duration-200"
-              style={{ width: `${playing.value ? progressPct : 0}%` }}
-            />
-          </div>
+          <ProgressBar
+            value={playing.value ? progressPct : 0}
+            size="xs"
+            class="mt-1"
+          />
         </div>
         <span class="shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-tertiary)]">
           {playing.value ? formatClock(elapsed.value) : (a.duration ?? a.meta ?? "0:00")}
@@ -202,9 +206,12 @@ export const AttachmentCard = component$<AttachmentCardProps>((props) => {
         )}
       </div>
       {pending && (
-        <div class="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Uploading ${a.name}`}>
-          <div class="h-full bg-[var(--accent)]" style={{ width: `${pct}%` }} />
-        </div>
+        <ProgressBar
+          value={pct}
+          size="sm"
+          label={`Uploading ${a.name}`}
+          class="mt-2"
+        />
       )}
     </div>
   );

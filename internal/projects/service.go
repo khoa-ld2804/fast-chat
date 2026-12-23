@@ -354,6 +354,15 @@ type writeOutcome[T proto.Message] struct {
 // runIdempotent executes fn in a transaction serialized by (user, idempotency
 // key), persisting the response for 24h. Replays return the stored response
 // without re-running side effects.
+//
+// WHY an advisory xact lock + request hash:
+//   - The lock serializes concurrent retries of the same key so two clients
+//     cannot both execute the write before the first response is stored.
+//   - Same key + same payload returns the stored response (safe network retry);
+//     same key + different payload is a client bug and is rejected.
+//   - The stored response is written in the same transaction as the mutation, so
+//     a crash can never leave a committed write without its replay record.
+//   - The transaction lock is released automatically at commit/rollback.
 func runIdempotent[T proto.Message](
 	ctx context.Context,
 	s *Service,

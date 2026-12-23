@@ -1,0 +1,50 @@
+[package]
+name = "chat-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Platform adapter traits and desktop/mobile implementations for Fast Chat native"
+
+[dependencies]
+thiserror.workspace = true
+# TLS is enabled workspace-wide on `tonic` / `tokio-tungstenite` (consumed by
+# chat-core): rustls + ring + native root certs so https:// and wss:// encrypt
+# and validate certificates on every platform.
+tonic.workspace = true
+tokio-tungstenite.workspace = true
+# Rune's first-party notification backend covers Linux, Windows, macOS, Android,
+# and iOS from one API (rune-notify has per-OS target-gated dependencies).
+rune-notify.workspace = true
+
+# Desktop toolkits are compiled only for the three desktop OSes. Mobile targets
+# (Android/iOS) never pull these crates, so cross-compiles stay free of desktop
+# toolkits even with default features enabled.
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"], optional = true }
+single-instance = { version = "0.3", optional = true }
+
+# Linux uses the already-installed libsecret CLI (secret-tool, value only over
+# stdin) so the native binary does not link a second D-Bus stack (zbus + async
+# runtime + AES/HMAC crates, ~1.5 MiB text + aliases). macOS/Windows keep the
+# native keyring crates. Explicit FASTCHAT_SECRET_FILE=1 dev fallback is
+# unchanged; failures never fall back to plaintext implicitly.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+keyring = { version = "4.2", default-features = false, features = ["v1"], optional = true }
+
+# Rune's credential bridge covers Android Keystore and iOS Keychain.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+rune.workspace = true
+
+[features]
+# `desktop` enables the desktop adapter deps; target cfgs select the actual OS.
+default = ["desktop"]
+desktop = ["dep:rfd", "dep:single-instance", "dep:keyring"]
+# Backwards-compatible per-OS aliases (all currently map to the shared desktop set).
+desktop-linux = ["desktop"]
+desktop-macos = ["desktop"]
+desktop-windows = ["desktop"]
+# Mobile entrypoints select Rune-backed secret/notification adapters by target cfg;
+# these features exist so `--features android` / `--features ios` are explicit.
+android = []
+ios = []

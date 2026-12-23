@@ -1,0 +1,414 @@
+{
+  "file": "FastChat-Notebook.figcraft",
+  "images": 1,
+  "missingFonts": [],
+  "name": "Fast Chat · Notebook Native",
+  "nodes": 7892,
+  "notes": [],
+  "pages": [
+    {
+      "frames": [
+        {
+          "height": 3020.0,
+          "id": 687,
+          "name": "Notebook Foundations · Tokens & Type",
+          "type": "FRAME",
+          "width": 1440.0
+        }
+      ],
+      "id": 1,
+      "name": "01 · Foundations & Tokens",
+      "nodes": 432,
+      "topLevel": 1
+    },
+    {
+      "frames": [
+        {
+          "height": 5832.0,
+          "id": 3,
+          "name": "Notebook · Native Component Library (51 canonical families)",
+          "type": "FRAME",
+          "width": 2560.0
+        }
+      ],
+      "id": 2,
+      "name": "02 · Component Library",
+      "nodes": 1428,
+      "topLevel": 1
+    },
+    {
+      "frames": [
+        {
+          "height": 1260.0,
+          "id": 1113,
+          "name": "States · Feedback, forms & overlays (desktop)",
+          "type": "FRAME",
+          "width": 1600.0
+        },
+        {
+          "height": 1857.0,
+          "id": 1290,
+          "name": "States · Mobile alerts, fields & overlays",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 1112,
+      "name": "03 · Native States & Feedback",
+      "nodes": 222,
+      "topLevel": 2
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 1368,
+          "name": "Auth · Sign in (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 1414,
+          "name": "Auth · Create account (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 1460,
+          "name": "Auth · Sign in (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 1488,
+          "name": "Auth · Verify code (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 900.0,
+          "id": 1516,
+          "name": "Search · Global overlay (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 1583,
+          "name": "Search · Results (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 1367,
+      "name": "04 · Web & PC · Auth & Search",
+      "nodes": 613,
+      "topLevel": 6
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 1629,
+          "name": "Chat · #general (desktop, light)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 1808,
+          "name": "Chat · #general (desktop, Notebook dark)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 1987,
+          "name": "Chat · Thread & replies (desktop)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 2130,
+          "name": "Chat · Empty channel (desktop)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 2237,
+          "name": "Chat · #general (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 2286,
+          "name": "Chat · Thread & replies (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 2330,
+          "name": "Chat · Empty channel (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 2361,
+          "name": "Chat · Channel list (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 1628,
+      "name": "05 · Chat",
+      "nodes": 812,
+      "topLevel": 8
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 2434,
+          "name": "Forum · All posts (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 2620,
+          "name": "Forum · Post detail & replies (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 2791,
+          "name": "Forum · New post (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 2833,
+          "name": "Forum · All posts (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 2902,
+          "name": "Forum · Thread & replies (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 2433,
+      "name": "06 · Forum",
+      "nodes": 940,
+      "topLevel": 5
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 2942,
+          "name": "Docs · Home & recent (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 3104,
+          "name": "Docs · Rich-text editor (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 3259,
+          "name": "Docs · Preview & outline (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 3424,
+          "name": "Docs · History & conflict (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 3550,
+          "name": "Docs · Home (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 3601,
+          "name": "Docs · Editor & outline (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 2941,
+      "name": "07 · Docs",
+      "nodes": 767,
+      "topLevel": 6
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 3646,
+          "name": "Projects · Overview & My Tasks (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 3824,
+          "name": "Projects · Kanban board (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 4042,
+          "name": "Projects · Task detail (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 4202,
+          "name": "Projects · Home & My Tasks (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 4269,
+          "name": "Projects · Board (mobile, all columns)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 4336,
+          "name": "Projects · Task sheet (mobile bottom sheet)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 3645,
+      "name": "08 · Projects",
+      "nodes": 624,
+      "topLevel": 6
+    },
+    {
+      "frames": [
+        {
+          "height": 900.0,
+          "id": 4376,
+          "name": "Workspace · Company & members (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 4547,
+          "name": "Settings · Appearance (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 4699,
+          "name": "Settings · Security (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 900.0,
+          "id": 4849,
+          "name": "Settings · Notifications (web 1440)",
+          "type": "FRAME",
+          "width": 1440.0
+        },
+        {
+          "height": 844.0,
+          "id": 4998,
+          "name": "Workspace · Company (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 5063,
+          "name": "Settings · Index (mobile full list)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 5123,
+          "name": "Settings · Appearance (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 5173,
+          "name": "Settings · Security (mobile full)",
+          "type": "FRAME",
+          "width": 390.0
+        },
+        {
+          "height": 844.0,
+          "id": 5215,
+          "name": "Settings · Notifications (mobile)",
+          "type": "FRAME",
+          "width": 390.0
+        }
+      ],
+      "id": 4375,
+      "name": "09 · Workspace & Settings",
+      "nodes": 857,
+      "topLevel": 9
+    },
+    {
+      "frames": [
+        {
+          "height": 2912.0,
+          "id": 5260,
+          "name": "Composites · Variant matrix (51 canonical sets)",
+          "type": "FRAME",
+          "width": 1600.0
+        },
+        {
+          "height": 1040.0,
+          "id": 5534,
+          "name": "Composites · Applied in screens (light)",
+          "type": "FRAME",
+          "width": 1740.0
+        }
+      ],
+      "id": 5259,
+      "name": "10 · Manifest Composites & Primitives",
+      "nodes": 1187,
+      "topLevel": 2
+    }
+  ],
+  "styles": 0,
+  "variables": 88
+}

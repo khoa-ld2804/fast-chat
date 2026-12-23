@@ -25,6 +25,8 @@ import {
   SectionDot,
 } from "./badges";
 import { taskKey } from "./ui";
+import { BoardComposer } from "./task-board/BoardComposer";
+import { findDropTargetAt, resolveAssignee, type DragState, type MoveState } from "./task-board/drag";
 
 export interface TaskBoardProps {
   columns: BoardColumn[];
@@ -44,46 +46,6 @@ export interface TaskBoardProps {
   onShareTask$?: QRL<(taskId: string) => void>;
 }
 
-interface DragState {
-  taskId: string;
-  x: number;
-  y: number;
-  overSectionId: string | null;
-  afterTaskId: string | null;
-}
-
-interface MoveState {
-  taskId: string;
-  sectionId: string;
-  index: number;
-}
-
-function findDropTargetAt(
-  x: number,
-  y: number,
-  excludeTaskId: string,
-): { sectionId: string | null; afterTaskId: string | null } {
-  const el = document.elementFromPoint(x, y);
-  const sectionEl = el?.closest<HTMLElement>("[data-pm-section-id]");
-  if (!sectionEl) return { sectionId: null, afterTaskId: null };
-  const sectionId = sectionEl.getAttribute("data-pm-section-id");
-  const cards = Array.from(sectionEl.querySelectorAll<HTMLElement>("[data-pm-task-id]")).filter(
-    (card) => card.getAttribute("data-pm-task-id") !== excludeTaskId,
-  );
-  let afterTaskId: string | null = null;
-  for (const card of cards) {
-    const rect = card.getBoundingClientRect();
-    if (y > rect.top + rect.height / 2) {
-      afterTaskId = card.getAttribute("data-pm-task-id");
-    }
-  }
-  return { sectionId, afterTaskId };
-}
-
-function resolveAssignee(task: TaskSummary, members: ProjectMember[]): ProjectMember | undefined {
-  if (!task.assigneeId) return undefined;
-  return members.find((m) => m.userId === task.assigneeId);
-}
 
 export const TaskBoard = component$<TaskBoardProps>((props) => {
   const drag = useSignal<DragState | null>(null);
@@ -610,58 +572,3 @@ export const TaskBoard = component$<TaskBoardProps>((props) => {
   );
 });
 
-/** Inline quick-add composer at the bottom of each column. Enter adds and
- * keeps focus for rapid entry; Shift+Enter adds and opens the task panel. */
-const BoardComposer = component$<{
-  sectionId: string;
-  sectionName: string;
-  disabled: boolean;
-  onQuickAdd$: QRL<(sectionId: string, title: string, open: boolean) => void>;
-}>((props) => {
-  const value = useSignal("");
-  const inputRef = useSignal<HTMLInputElement>();
-
-  const submit = $((openPanel: boolean) => {
-    const title = value.value.trim();
-    if (!title) return;
-    props.onQuickAdd$(props.sectionId, title, openPanel);
-    value.value = "";
-    inputRef.value?.focus();
-  });
-
-  if (props.disabled) {
-    return (
-      <div class="border-t border-[var(--border-subtle)] px-2.5 py-2 text-[11.5px] text-[var(--text-tertiary)]">
-        Read-only
-      </div>
-    );
-  }
-
-  return (
-    <div class="shrink-0 border-t border-[var(--border-subtle)] p-2">
-      <div class="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-2 focus-within:border-[var(--accent-border)]">
-        <Icon name="plus" size={13} class="shrink-0 text-[var(--text-tertiary)]" />
-        <input
-          ref={inputRef}
-          data-pm-quick-add
-          type="text"
-          value={value.value}
-          aria-label={`Add task to ${props.sectionName}`}
-          placeholder="Add task…"
-          maxLength={200}
-          onInput$={(event) => (value.value = (event.target as HTMLInputElement).value)}
-          onKeyDown$={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              submit(event.shiftKey);
-            } else if (event.key === "Escape") {
-              value.value = "";
-              inputRef.value?.blur();
-            }
-          }}
-          class="h-8 min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
-        />
-      </div>
-    </div>
-  );
-});

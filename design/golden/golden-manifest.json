@@ -1,0 +1,7538 @@
+{
+ "schemaVersion": 1,
+ "updated": "2026-12-22",
+ "description": "Golden visual parity index for the 51 canonical Rune kit components: Notebook light/dark desktop+mobile family contact sheets, all-10-theme overview sheets, and component->sheet/cell/design mapping.",
+ "generator": {
+  "render": "cargo test -p chat-ui --test golden_parity generate_goldens -- --ignored",
+  "build": "python3 scripts/golden_parity.py build",
+  "verify": "cargo test -p chat-ui --test golden_parity (or python3 scripts/golden_parity.py verify)",
+  "rawRenderDir": "/tmp/opencode/golden",
+  "encode": "RGBA8 headless render -> lossless optimized RGB8 PNG (exact pixels)"
+ },
+ "coverage": {
+  "canonicalComponents": 51,
+  "familySheets": 24,
+  "themeOverviewSheets": 10,
+  "themes": [
+   {
+    "palette": "discord",
+    "mode": "light",
+    "id": "discord-light"
+   },
+   {
+    "palette": "discord",
+    "mode": "dark",
+    "id": "discord-dark"
+   },
+   {
+    "palette": "slack",
+    "mode": "light",
+    "id": "slack-light"
+   },
+   {
+    "palette": "slack",
+    "mode": "dark",
+    "id": "slack-dark"
+   },
+   {
+    "palette": "linear",
+    "mode": "light",
+    "id": "linear-light"
+   },
+   {
+    "palette": "linear",
+    "mode": "dark",
+    "id": "linear-dark"
+   },
+   {
+    "palette": "mono",
+    "mode": "light",
+    "id": "mono-light"
+   },
+   {
+    "palette": "mono",
+    "mode": "dark",
+    "id": "mono-dark"
+   },
+   {
+    "palette": "notebook",
+    "mode": "light",
+    "id": "notebook-light"
+   },
+   {
+    "palette": "notebook",
+    "mode": "dark",
+    "id": "notebook-dark"
+   }
+  ],
+  "primaryThemes": [
+   "notebook-light",
+   "notebook-dark"
+  ],
+  "contexts": {
+   "desktop": 1600,
+   "mobile": 390
+  },
+  "overviewRepresentatives": [
+   "Button",
+   "Badge",
+   "Spinner",
+   "Card",
+   "Callout",
+   "Toast",
+   "Field",
+   "MessageBubble",
+   "Composer",
+   "RoomRow",
+   "TaskCard",
+   "GradientMark"
+  ],
+  "allComponentsAllThemesGate": "cargo test -p chat-ui --test golden_parity: 10 themes x desktop/mobile layout, overflow and cell-overlap checks for all 51 components; web CSS token parity for all 10 themes (260 color token assertions)"
+ },
+ "sheets": [
+  {
+   "file": "design/golden/native/controls-light-desktop.png",
+   "kind": "family",
+   "family": "controls",
+   "title": "01 \u00b7 Controls",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 822,
+   "bytes": 83394,
+   "pixelsSha256": "d3a87aa4d9b347eb495dc56c7663fa86b196daf7489b21c3447f80fd83bdc75b",
+   "components": [
+    "Button",
+    "IconButton",
+    "Badge",
+    "CountBadge",
+    "Spinner",
+    "Skeleton",
+    "ProgressBar",
+    "Kbd"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      181.75
+     ]
+    },
+    {
+     "id": "IconButton",
+     "key": "gp::IconButton",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      137.75
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      32.0,
+      342.55,
+      760.0,
+      177.75
+     ]
+    },
+    {
+     "id": "CountBadge",
+     "key": "gp::CountBadge",
+     "box": [
+      808.0,
+      342.55,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      32.0,
+      536.3,
+      760.0,
+      81.75
+     ]
+    },
+    {
+     "id": "Skeleton",
+     "key": "gp::Skeleton",
+     "box": [
+      808.0,
+      536.3,
+      760.0,
+      153.75
+     ]
+    },
+    {
+     "id": "ProgressBar",
+     "key": "gp::ProgressBar",
+     "box": [
+      32.0,
+      706.05,
+      760.0,
+      83.75
+     ]
+    },
+    {
+     "id": "Kbd",
+     "key": "gp::Kbd",
+     "box": [
+      808.0,
+      706.05,
+      760.0,
+      73.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/controls-light-mobile.png",
+   "kind": "family",
+   "family": "controls",
+   "title": "01 \u00b7 Controls",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 1286,
+   "bytes": 80688,
+   "pixelsSha256": "7b98a98916cd18a9aea2709a539915d4ea8608ac29d58c0206ed1bb78e36cbd3",
+   "components": [
+    "Button",
+    "IconButton",
+    "Badge",
+    "CountBadge",
+    "Spinner",
+    "Skeleton",
+    "ProgressBar",
+    "Kbd"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      262.8
+     ]
+    },
+    {
+     "id": "IconButton",
+     "key": "gp::IconButton",
+     "box": [
+      16.0,
+      436.05,
+      358.0,
+      134.8
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      16.0,
+      582.84,
+      358.0,
+      174.8
+     ]
+    },
+    {
+     "id": "CountBadge",
+     "key": "gp::CountBadge",
+     "box": [
+      16.0,
+      769.64,
+      358.0,
+      70.8
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      16.0,
+      852.44,
+      358.0,
+      78.8
+     ]
+    },
+    {
+     "id": "Skeleton",
+     "key": "gp::Skeleton",
+     "box": [
+      16.0,
+      943.23,
+      358.0,
+      150.8
+     ]
+    },
+    {
+     "id": "ProgressBar",
+     "key": "gp::ProgressBar",
+     "box": [
+      16.0,
+      1106.03,
+      358.0,
+      80.8
+     ]
+    },
+    {
+     "id": "Kbd",
+     "key": "gp::Kbd",
+     "box": [
+      16.0,
+      1198.83,
+      358.0,
+      70.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/controls-dark-desktop.png",
+   "kind": "family",
+   "family": "controls",
+   "title": "01 \u00b7 Controls",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 822,
+   "bytes": 83298,
+   "pixelsSha256": "8d7bfa98a52dac952c0c36f7e975f9000f81db39906bb4c5b23c5169dbb21696",
+   "components": [
+    "Button",
+    "IconButton",
+    "Badge",
+    "CountBadge",
+    "Spinner",
+    "Skeleton",
+    "ProgressBar",
+    "Kbd"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      181.75
+     ]
+    },
+    {
+     "id": "IconButton",
+     "key": "gp::IconButton",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      137.75
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      32.0,
+      342.55,
+      760.0,
+      177.75
+     ]
+    },
+    {
+     "id": "CountBadge",
+     "key": "gp::CountBadge",
+     "box": [
+      808.0,
+      342.55,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      32.0,
+      536.3,
+      760.0,
+      81.75
+     ]
+    },
+    {
+     "id": "Skeleton",
+     "key": "gp::Skeleton",
+     "box": [
+      808.0,
+      536.3,
+      760.0,
+      153.75
+     ]
+    },
+    {
+     "id": "ProgressBar",
+     "key": "gp::ProgressBar",
+     "box": [
+      32.0,
+      706.05,
+      760.0,
+      83.75
+     ]
+    },
+    {
+     "id": "Kbd",
+     "key": "gp::Kbd",
+     "box": [
+      808.0,
+      706.05,
+      760.0,
+      73.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/controls-dark-mobile.png",
+   "kind": "family",
+   "family": "controls",
+   "title": "01 \u00b7 Controls",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 1286,
+   "bytes": 80940,
+   "pixelsSha256": "6629abd1d961663cd87ab21fe6aa649db72f10d7ba4823e2424d4e9ddda7b316",
+   "components": [
+    "Button",
+    "IconButton",
+    "Badge",
+    "CountBadge",
+    "Spinner",
+    "Skeleton",
+    "ProgressBar",
+    "Kbd"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      262.8
+     ]
+    },
+    {
+     "id": "IconButton",
+     "key": "gp::IconButton",
+     "box": [
+      16.0,
+      436.05,
+      358.0,
+      134.8
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      16.0,
+      582.84,
+      358.0,
+      174.8
+     ]
+    },
+    {
+     "id": "CountBadge",
+     "key": "gp::CountBadge",
+     "box": [
+      16.0,
+      769.64,
+      358.0,
+      70.8
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      16.0,
+      852.44,
+      358.0,
+      78.8
+     ]
+    },
+    {
+     "id": "Skeleton",
+     "key": "gp::Skeleton",
+     "box": [
+      16.0,
+      943.23,
+      358.0,
+      150.8
+     ]
+    },
+    {
+     "id": "ProgressBar",
+     "key": "gp::ProgressBar",
+     "box": [
+      16.0,
+      1106.03,
+      358.0,
+      80.8
+     ]
+    },
+    {
+     "id": "Kbd",
+     "key": "gp::Kbd",
+     "box": [
+      16.0,
+      1198.83,
+      358.0,
+      70.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/inputs-navigation-light-desktop.png",
+   "kind": "family",
+   "family": "inputs-navigation",
+   "title": "02 \u00b7 Inputs & Navigation",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1078,
+   "bytes": 124964,
+   "pixelsSha256": "55dadb3ad9ca9c81e97fdfb509e68ebfe9c716e84257b0ee17715ebac074968a",
+   "components": [
+    "Switch",
+    "Checkbox",
+    "Tabs",
+    "SegmentedControl",
+    "Dropdown",
+    "Field",
+    "SearchField"
+   ],
+   "cells": [
+    {
+     "id": "Switch",
+     "key": "gp::Switch",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      173.25
+     ]
+    },
+    {
+     "id": "Checkbox",
+     "key": "gp::Checkbox",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      72.5
+     ]
+    },
+    {
+     "id": "Tabs",
+     "key": "gp::Tabs",
+     "box": [
+      32.0,
+      334.05,
+      760.0,
+      96.75
+     ]
+    },
+    {
+     "id": "SegmentedControl",
+     "key": "gp::SegmentedControl",
+     "box": [
+      808.0,
+      334.05,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "id": "Dropdown",
+     "key": "gp::Dropdown",
+     "box": [
+      32.0,
+      483.8,
+      760.0,
+      233.75
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      808.0,
+      483.8,
+      760.0,
+      411.75
+     ]
+    },
+    {
+     "id": "SearchField",
+     "key": "gp::SearchField",
+     "box": [
+      32.0,
+      911.55,
+      760.0,
+      133.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/inputs-navigation-light-mobile.png",
+   "kind": "family",
+   "family": "inputs-navigation",
+   "title": "02 \u00b7 Inputs & Navigation",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 1497,
+   "bytes": 118331,
+   "pixelsSha256": "0114fbd8e56754597b3b418a9359ef15f4d595f3419fca5d0af4d22af4c6c8aa",
+   "components": [
+    "Switch",
+    "Checkbox",
+    "Tabs",
+    "SegmentedControl",
+    "Dropdown",
+    "Field",
+    "SearchField"
+   ],
+   "cells": [
+    {
+     "id": "Switch",
+     "key": "gp::Switch",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      170.3
+     ]
+    },
+    {
+     "id": "Checkbox",
+     "key": "gp::Checkbox",
+     "box": [
+      16.0,
+      356.08,
+      358.0,
+      69.55
+     ]
+    },
+    {
+     "id": "Tabs",
+     "key": "gp::Tabs",
+     "box": [
+      16.0,
+      437.62,
+      358.0,
+      93.8
+     ]
+    },
+    {
+     "id": "SegmentedControl",
+     "key": "gp::SegmentedControl",
+     "box": [
+      16.0,
+      543.42,
+      358.0,
+      130.8
+     ]
+    },
+    {
+     "id": "Dropdown",
+     "key": "gp::Dropdown",
+     "box": [
+      16.0,
+      686.22,
+      358.0,
+      230.8
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      16.0,
+      929.02,
+      358.0,
+      408.8
+     ]
+    },
+    {
+     "id": "SearchField",
+     "key": "gp::SearchField",
+     "box": [
+      16.0,
+      1349.81,
+      358.0,
+      130.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/inputs-navigation-dark-desktop.png",
+   "kind": "family",
+   "family": "inputs-navigation",
+   "title": "02 \u00b7 Inputs & Navigation",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1078,
+   "bytes": 126601,
+   "pixelsSha256": "40814f3a24a9c902353bc6a8378747d85710de047f73432c3f1f14867a36d654",
+   "components": [
+    "Switch",
+    "Checkbox",
+    "Tabs",
+    "SegmentedControl",
+    "Dropdown",
+    "Field",
+    "SearchField"
+   ],
+   "cells": [
+    {
+     "id": "Switch",
+     "key": "gp::Switch",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      173.25
+     ]
+    },
+    {
+     "id": "Checkbox",
+     "key": "gp::Checkbox",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      72.5
+     ]
+    },
+    {
+     "id": "Tabs",
+     "key": "gp::Tabs",
+     "box": [
+      32.0,
+      334.05,
+      760.0,
+      96.75
+     ]
+    },
+    {
+     "id": "SegmentedControl",
+     "key": "gp::SegmentedControl",
+     "box": [
+      808.0,
+      334.05,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "id": "Dropdown",
+     "key": "gp::Dropdown",
+     "box": [
+      32.0,
+      483.8,
+      760.0,
+      233.75
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      808.0,
+      483.8,
+      760.0,
+      411.75
+     ]
+    },
+    {
+     "id": "SearchField",
+     "key": "gp::SearchField",
+     "box": [
+      32.0,
+      911.55,
+      760.0,
+      133.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/inputs-navigation-dark-mobile.png",
+   "kind": "family",
+   "family": "inputs-navigation",
+   "title": "02 \u00b7 Inputs & Navigation",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 1497,
+   "bytes": 119280,
+   "pixelsSha256": "4d1281f7b990744447d6ad7b4fe60da4c65296881f2aa64c815f866de81a23a2",
+   "components": [
+    "Switch",
+    "Checkbox",
+    "Tabs",
+    "SegmentedControl",
+    "Dropdown",
+    "Field",
+    "SearchField"
+   ],
+   "cells": [
+    {
+     "id": "Switch",
+     "key": "gp::Switch",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      170.3
+     ]
+    },
+    {
+     "id": "Checkbox",
+     "key": "gp::Checkbox",
+     "box": [
+      16.0,
+      356.08,
+      358.0,
+      69.55
+     ]
+    },
+    {
+     "id": "Tabs",
+     "key": "gp::Tabs",
+     "box": [
+      16.0,
+      437.62,
+      358.0,
+      93.8
+     ]
+    },
+    {
+     "id": "SegmentedControl",
+     "key": "gp::SegmentedControl",
+     "box": [
+      16.0,
+      543.42,
+      358.0,
+      130.8
+     ]
+    },
+    {
+     "id": "Dropdown",
+     "key": "gp::Dropdown",
+     "box": [
+      16.0,
+      686.22,
+      358.0,
+      230.8
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      16.0,
+      929.02,
+      358.0,
+      408.8
+     ]
+    },
+    {
+     "id": "SearchField",
+     "key": "gp::SearchField",
+     "box": [
+      16.0,
+      1349.81,
+      358.0,
+      130.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/surfaces-light-desktop.png",
+   "kind": "family",
+   "family": "surfaces",
+   "title": "03 \u00b7 Surfaces & Feedback",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1729,
+   "bytes": 203126,
+   "pixelsSha256": "e79d9d634ba7292025832db61f62ad6409a68bc896a0a2eec13e306598412383",
+   "components": [
+    "Card",
+    "CardHeader",
+    "Divider",
+    "EmptyState",
+    "Callout",
+    "Toast",
+    "AttachmentCard",
+    "PresenceDot",
+    "LabelChip",
+    "PriorityBadge"
+   ],
+   "cells": [
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      388.75
+     ]
+    },
+    {
+     "id": "CardHeader",
+     "key": "gp::CardHeader",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      138.75
+     ]
+    },
+    {
+     "id": "Divider",
+     "key": "gp::Divider",
+     "box": [
+      32.0,
+      549.55,
+      760.0,
+      123.95
+     ]
+    },
+    {
+     "id": "EmptyState",
+     "key": "gp::EmptyState",
+     "box": [
+      808.0,
+      549.55,
+      760.0,
+      409.2
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      32.0,
+      974.75,
+      760.0,
+      374.06
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      808.0,
+      974.75,
+      760.0,
+      292.12
+     ]
+    },
+    {
+     "id": "AttachmentCard",
+     "key": "gp::AttachmentCard",
+     "box": [
+      32.0,
+      1364.81,
+      760.0,
+      237.75
+     ]
+    },
+    {
+     "id": "PresenceDot",
+     "key": "gp::PresenceDot",
+     "box": [
+      808.0,
+      1364.81,
+      760.0,
+      66.95
+     ]
+    },
+    {
+     "id": "LabelChip",
+     "key": "gp::LabelChip",
+     "box": [
+      32.0,
+      1618.56,
+      760.0,
+      77.75
+     ]
+    },
+    {
+     "id": "PriorityBadge",
+     "key": "gp::PriorityBadge",
+     "box": [
+      808.0,
+      1618.56,
+      760.0,
+      75.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/surfaces-light-mobile.png",
+   "kind": "family",
+   "family": "surfaces",
+   "title": "03 \u00b7 Surfaces & Feedback",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 2580,
+   "bytes": 193026,
+   "pixelsSha256": "5bc55ab9b2a2d22e7ed5eee8983a92a724ed9fd2faacda202a5f39f66cdcd3a6",
+   "components": [
+    "Card",
+    "CardHeader",
+    "Divider",
+    "EmptyState",
+    "Callout",
+    "Toast",
+    "AttachmentCard",
+    "PresenceDot",
+    "LabelChip",
+    "PriorityBadge"
+   ],
+   "cells": [
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      423.3
+     ]
+    },
+    {
+     "id": "CardHeader",
+     "key": "gp::CardHeader",
+     "box": [
+      16.0,
+      609.08,
+      358.0,
+      135.8
+     ]
+    },
+    {
+     "id": "Divider",
+     "key": "gp::Divider",
+     "box": [
+      16.0,
+      756.88,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "id": "EmptyState",
+     "key": "gp::EmptyState",
+     "box": [
+      16.0,
+      889.88,
+      358.0,
+      425.75
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      16.0,
+      1327.62,
+      358.0,
+      410.11
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      16.0,
+      1749.73,
+      358.0,
+      289.17
+     ]
+    },
+    {
+     "id": "AttachmentCard",
+     "key": "gp::AttachmentCard",
+     "box": [
+      16.0,
+      2050.91,
+      358.0,
+      234.8
+     ]
+    },
+    {
+     "id": "PresenceDot",
+     "key": "gp::PresenceDot",
+     "box": [
+      16.0,
+      2297.7,
+      358.0,
+      64.0
+     ]
+    },
+    {
+     "id": "LabelChip",
+     "key": "gp::LabelChip",
+     "box": [
+      16.0,
+      2373.7,
+      358.0,
+      104.8
+     ]
+    },
+    {
+     "id": "PriorityBadge",
+     "key": "gp::PriorityBadge",
+     "box": [
+      16.0,
+      2490.5,
+      358.0,
+      72.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/surfaces-dark-desktop.png",
+   "kind": "family",
+   "family": "surfaces",
+   "title": "03 \u00b7 Surfaces & Feedback",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1729,
+   "bytes": 203558,
+   "pixelsSha256": "a8535ce295392ee7d237def5a994e1e4c8390dd0e70ed692d1199a50031d893a",
+   "components": [
+    "Card",
+    "CardHeader",
+    "Divider",
+    "EmptyState",
+    "Callout",
+    "Toast",
+    "AttachmentCard",
+    "PresenceDot",
+    "LabelChip",
+    "PriorityBadge"
+   ],
+   "cells": [
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      388.75
+     ]
+    },
+    {
+     "id": "CardHeader",
+     "key": "gp::CardHeader",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      138.75
+     ]
+    },
+    {
+     "id": "Divider",
+     "key": "gp::Divider",
+     "box": [
+      32.0,
+      549.55,
+      760.0,
+      123.95
+     ]
+    },
+    {
+     "id": "EmptyState",
+     "key": "gp::EmptyState",
+     "box": [
+      808.0,
+      549.55,
+      760.0,
+      409.2
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      32.0,
+      974.75,
+      760.0,
+      374.06
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      808.0,
+      974.75,
+      760.0,
+      292.12
+     ]
+    },
+    {
+     "id": "AttachmentCard",
+     "key": "gp::AttachmentCard",
+     "box": [
+      32.0,
+      1364.81,
+      760.0,
+      237.75
+     ]
+    },
+    {
+     "id": "PresenceDot",
+     "key": "gp::PresenceDot",
+     "box": [
+      808.0,
+      1364.81,
+      760.0,
+      66.95
+     ]
+    },
+    {
+     "id": "LabelChip",
+     "key": "gp::LabelChip",
+     "box": [
+      32.0,
+      1618.56,
+      760.0,
+      77.75
+     ]
+    },
+    {
+     "id": "PriorityBadge",
+     "key": "gp::PriorityBadge",
+     "box": [
+      808.0,
+      1618.56,
+      760.0,
+      75.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/surfaces-dark-mobile.png",
+   "kind": "family",
+   "family": "surfaces",
+   "title": "03 \u00b7 Surfaces & Feedback",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 2580,
+   "bytes": 193916,
+   "pixelsSha256": "11775e372f38d791a92fd061222aa7bd4a26ae5e2663211f2771454222c6324f",
+   "components": [
+    "Card",
+    "CardHeader",
+    "Divider",
+    "EmptyState",
+    "Callout",
+    "Toast",
+    "AttachmentCard",
+    "PresenceDot",
+    "LabelChip",
+    "PriorityBadge"
+   ],
+   "cells": [
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      423.3
+     ]
+    },
+    {
+     "id": "CardHeader",
+     "key": "gp::CardHeader",
+     "box": [
+      16.0,
+      609.08,
+      358.0,
+      135.8
+     ]
+    },
+    {
+     "id": "Divider",
+     "key": "gp::Divider",
+     "box": [
+      16.0,
+      756.88,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "id": "EmptyState",
+     "key": "gp::EmptyState",
+     "box": [
+      16.0,
+      889.88,
+      358.0,
+      425.75
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      16.0,
+      1327.62,
+      358.0,
+      410.11
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      16.0,
+      1749.73,
+      358.0,
+      289.17
+     ]
+    },
+    {
+     "id": "AttachmentCard",
+     "key": "gp::AttachmentCard",
+     "box": [
+      16.0,
+      2050.91,
+      358.0,
+      234.8
+     ]
+    },
+    {
+     "id": "PresenceDot",
+     "key": "gp::PresenceDot",
+     "box": [
+      16.0,
+      2297.7,
+      358.0,
+      64.0
+     ]
+    },
+    {
+     "id": "LabelChip",
+     "key": "gp::LabelChip",
+     "box": [
+      16.0,
+      2373.7,
+      358.0,
+      104.8
+     ]
+    },
+    {
+     "id": "PriorityBadge",
+     "key": "gp::PriorityBadge",
+     "box": [
+      16.0,
+      2490.5,
+      358.0,
+      72.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/data-chat-light-desktop.png",
+   "kind": "family",
+   "family": "data-chat",
+   "title": "04 \u00b7 Data & Chat",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1476,
+   "bytes": 165475,
+   "pixelsSha256": "a9530a033e612ccdbca8461a1d6b52007553f0b0019c90df5d8d1516eb9d734f",
+   "components": [
+    "Avatar",
+    "AvatarStack",
+    "RoomRow",
+    "NavItem",
+    "RailItem",
+    "UserRow",
+    "MessageBubble",
+    "Composer",
+    "ChatHeader",
+    "DayDivider",
+    "TypingIndicator"
+   ],
+   "cells": [
+    {
+     "id": "Avatar",
+     "key": "gp::Avatar",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      117.75
+     ]
+    },
+    {
+     "id": "AvatarStack",
+     "key": "gp::AvatarStack",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      85.75
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      278.55,
+      760.0,
+      147.75
+     ]
+    },
+    {
+     "id": "NavItem",
+     "key": "gp::NavItem",
+     "box": [
+      808.0,
+      278.55,
+      760.0,
+      179.75
+     ]
+    },
+    {
+     "id": "RailItem",
+     "key": "gp::RailItem",
+     "box": [
+      32.0,
+      474.3,
+      760.0,
+      97.75
+     ]
+    },
+    {
+     "id": "UserRow",
+     "key": "gp::UserRow",
+     "box": [
+      808.0,
+      474.3,
+      760.0,
+      152.25
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      32.0,
+      642.55,
+      760.0,
+      592.73
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      808.0,
+      642.55,
+      760.0,
+      167.2
+     ]
+    },
+    {
+     "id": "ChatHeader",
+     "key": "gp::ChatHeader",
+     "box": [
+      32.0,
+      1251.28,
+      760.0,
+      104.75
+     ]
+    },
+    {
+     "id": "DayDivider",
+     "key": "gp::DayDivider",
+     "box": [
+      808.0,
+      1251.28,
+      760.0,
+      69.5
+     ]
+    },
+    {
+     "id": "TypingIndicator",
+     "key": "gp::TypingIndicator",
+     "box": [
+      32.0,
+      1372.03,
+      760.0,
+      71.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/data-chat-light-mobile.png",
+   "kind": "family",
+   "family": "data-chat",
+   "title": "04 \u00b7 Data & Chat",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 2185,
+   "bytes": 152890,
+   "pixelsSha256": "31ca5d3e862822ce080657d7d19b2714166a1b4482095f0acd50dcc6087b4589",
+   "components": [
+    "Avatar",
+    "AvatarStack",
+    "RoomRow",
+    "NavItem",
+    "RailItem",
+    "UserRow",
+    "MessageBubble",
+    "Composer",
+    "ChatHeader",
+    "DayDivider",
+    "TypingIndicator"
+   ],
+   "cells": [
+    {
+     "id": "Avatar",
+     "key": "gp::Avatar",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      114.8
+     ]
+    },
+    {
+     "id": "AvatarStack",
+     "key": "gp::AvatarStack",
+     "box": [
+      16.0,
+      288.05,
+      358.0,
+      82.8
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      16.0,
+      382.84,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "id": "NavItem",
+     "key": "gp::NavItem",
+     "box": [
+      16.0,
+      575.64,
+      358.0,
+      232.8
+     ]
+    },
+    {
+     "id": "RailItem",
+     "key": "gp::RailItem",
+     "box": [
+      16.0,
+      820.44,
+      358.0,
+      94.8
+     ]
+    },
+    {
+     "id": "UserRow",
+     "key": "gp::UserRow",
+     "box": [
+      16.0,
+      927.23,
+      358.0,
+      149.3
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      16.0,
+      1088.53,
+      358.0,
+      630.28
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      16.0,
+      1730.81,
+      358.0,
+      164.25
+     ]
+    },
+    {
+     "id": "ChatHeader",
+     "key": "gp::ChatHeader",
+     "box": [
+      16.0,
+      1907.06,
+      358.0,
+      101.8
+     ]
+    },
+    {
+     "id": "DayDivider",
+     "key": "gp::DayDivider",
+     "box": [
+      16.0,
+      2020.86,
+      358.0,
+      66.55
+     ]
+    },
+    {
+     "id": "TypingIndicator",
+     "key": "gp::TypingIndicator",
+     "box": [
+      16.0,
+      2099.41,
+      358.0,
+      68.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/data-chat-dark-desktop.png",
+   "kind": "family",
+   "family": "data-chat",
+   "title": "04 \u00b7 Data & Chat",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1476,
+   "bytes": 164775,
+   "pixelsSha256": "1f6721c0f6a804b2a042fe5cf3062fcb901f5247c661bb4a51fdeec7ee487d7c",
+   "components": [
+    "Avatar",
+    "AvatarStack",
+    "RoomRow",
+    "NavItem",
+    "RailItem",
+    "UserRow",
+    "MessageBubble",
+    "Composer",
+    "ChatHeader",
+    "DayDivider",
+    "TypingIndicator"
+   ],
+   "cells": [
+    {
+     "id": "Avatar",
+     "key": "gp::Avatar",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      117.75
+     ]
+    },
+    {
+     "id": "AvatarStack",
+     "key": "gp::AvatarStack",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      85.75
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      278.55,
+      760.0,
+      147.75
+     ]
+    },
+    {
+     "id": "NavItem",
+     "key": "gp::NavItem",
+     "box": [
+      808.0,
+      278.55,
+      760.0,
+      179.75
+     ]
+    },
+    {
+     "id": "RailItem",
+     "key": "gp::RailItem",
+     "box": [
+      32.0,
+      474.3,
+      760.0,
+      97.75
+     ]
+    },
+    {
+     "id": "UserRow",
+     "key": "gp::UserRow",
+     "box": [
+      808.0,
+      474.3,
+      760.0,
+      152.25
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      32.0,
+      642.55,
+      760.0,
+      592.73
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      808.0,
+      642.55,
+      760.0,
+      167.2
+     ]
+    },
+    {
+     "id": "ChatHeader",
+     "key": "gp::ChatHeader",
+     "box": [
+      32.0,
+      1251.28,
+      760.0,
+      104.75
+     ]
+    },
+    {
+     "id": "DayDivider",
+     "key": "gp::DayDivider",
+     "box": [
+      808.0,
+      1251.28,
+      760.0,
+      69.5
+     ]
+    },
+    {
+     "id": "TypingIndicator",
+     "key": "gp::TypingIndicator",
+     "box": [
+      32.0,
+      1372.03,
+      760.0,
+      71.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/data-chat-dark-mobile.png",
+   "kind": "family",
+   "family": "data-chat",
+   "title": "04 \u00b7 Data & Chat",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 2185,
+   "bytes": 152769,
+   "pixelsSha256": "a68aeca256947be71a1a30881d3607c519e549bafd19da41c004e05ab28f203b",
+   "components": [
+    "Avatar",
+    "AvatarStack",
+    "RoomRow",
+    "NavItem",
+    "RailItem",
+    "UserRow",
+    "MessageBubble",
+    "Composer",
+    "ChatHeader",
+    "DayDivider",
+    "TypingIndicator"
+   ],
+   "cells": [
+    {
+     "id": "Avatar",
+     "key": "gp::Avatar",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      114.8
+     ]
+    },
+    {
+     "id": "AvatarStack",
+     "key": "gp::AvatarStack",
+     "box": [
+      16.0,
+      288.05,
+      358.0,
+      82.8
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      16.0,
+      382.84,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "id": "NavItem",
+     "key": "gp::NavItem",
+     "box": [
+      16.0,
+      575.64,
+      358.0,
+      232.8
+     ]
+    },
+    {
+     "id": "RailItem",
+     "key": "gp::RailItem",
+     "box": [
+      16.0,
+      820.44,
+      358.0,
+      94.8
+     ]
+    },
+    {
+     "id": "UserRow",
+     "key": "gp::UserRow",
+     "box": [
+      16.0,
+      927.23,
+      358.0,
+      149.3
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      16.0,
+      1088.53,
+      358.0,
+      630.28
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      16.0,
+      1730.81,
+      358.0,
+      164.25
+     ]
+    },
+    {
+     "id": "ChatHeader",
+     "key": "gp::ChatHeader",
+     "box": [
+      16.0,
+      1907.06,
+      358.0,
+      101.8
+     ]
+    },
+    {
+     "id": "DayDivider",
+     "key": "gp::DayDivider",
+     "box": [
+      16.0,
+      2020.86,
+      358.0,
+      66.55
+     ]
+    },
+    {
+     "id": "TypingIndicator",
+     "key": "gp::TypingIndicator",
+     "box": [
+      16.0,
+      2099.41,
+      358.0,
+      68.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/layout-overlays-light-desktop.png",
+   "kind": "family",
+   "family": "layout-overlays",
+   "title": "05 \u00b7 Layout & Overlays",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1466,
+   "bytes": 195151,
+   "pixelsSha256": "fd8418c563cb1461de2506acb097736148c69551bde75c7862a146e03971b493",
+   "components": [
+    "PageHeader",
+    "DialogPanel",
+    "OverlayPanel",
+    "SearchResultRow",
+    "SettingsSection",
+    "SettingsRow"
+   ],
+   "cells": [
+    {
+     "id": "PageHeader",
+     "key": "gp::PageHeader",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      108.66
+     ]
+    },
+    {
+     "id": "DialogPanel",
+     "key": "gp::DialogPanel",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      638.64
+     ]
+    },
+    {
+     "id": "OverlayPanel",
+     "key": "gp::OverlayPanel",
+     "box": [
+      32.0,
+      799.44,
+      760.0,
+      286.75
+     ]
+    },
+    {
+     "id": "SearchResultRow",
+     "key": "gp::SearchResultRow",
+     "box": [
+      808.0,
+      799.44,
+      760.0,
+      180.75
+     ]
+    },
+    {
+     "id": "SettingsSection",
+     "key": "gp::SettingsSection",
+     "box": [
+      32.0,
+      1102.19,
+      760.0,
+      330.95
+     ]
+    },
+    {
+     "id": "SettingsRow",
+     "key": "gp::SettingsRow",
+     "box": [
+      808.0,
+      1102.19,
+      760.0,
+      216.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/layout-overlays-light-mobile.png",
+   "kind": "family",
+   "family": "layout-overlays",
+   "title": "05 \u00b7 Layout & Overlays",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 2103,
+   "bytes": 186665,
+   "pixelsSha256": "74f3a9e1abd7b62023fc732921385a1bbdc91c9a5e665fbce077d56021f02306",
+   "components": [
+    "PageHeader",
+    "DialogPanel",
+    "OverlayPanel",
+    "SearchResultRow",
+    "SettingsSection",
+    "SettingsRow"
+   ],
+   "cells": [
+    {
+     "id": "PageHeader",
+     "key": "gp::PageHeader",
+     "box": [
+      16.0,
+      155.03,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "id": "DialogPanel",
+     "key": "gp::DialogPanel",
+     "box": [
+      16.0,
+      288.03,
+      358.0,
+      671.69
+     ]
+    },
+    {
+     "id": "OverlayPanel",
+     "key": "gp::OverlayPanel",
+     "box": [
+      16.0,
+      971.72,
+      358.0,
+      321.3
+     ]
+    },
+    {
+     "id": "SearchResultRow",
+     "key": "gp::SearchResultRow",
+     "box": [
+      16.0,
+      1305.02,
+      358.0,
+      215.3
+     ]
+    },
+    {
+     "id": "SettingsSection",
+     "key": "gp::SettingsSection",
+     "box": [
+      16.0,
+      1532.31,
+      358.0,
+      328.0
+     ]
+    },
+    {
+     "id": "SettingsRow",
+     "key": "gp::SettingsRow",
+     "box": [
+      16.0,
+      1872.31,
+      358.0,
+      213.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/layout-overlays-dark-desktop.png",
+   "kind": "family",
+   "family": "layout-overlays",
+   "title": "05 \u00b7 Layout & Overlays",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 1466,
+   "bytes": 196268,
+   "pixelsSha256": "2027c29e486da0323685f6ce4aa69ea5f158e56b2452b85fcced9110a94926bf",
+   "components": [
+    "PageHeader",
+    "DialogPanel",
+    "OverlayPanel",
+    "SearchResultRow",
+    "SettingsSection",
+    "SettingsRow"
+   ],
+   "cells": [
+    {
+     "id": "PageHeader",
+     "key": "gp::PageHeader",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      108.66
+     ]
+    },
+    {
+     "id": "DialogPanel",
+     "key": "gp::DialogPanel",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      638.64
+     ]
+    },
+    {
+     "id": "OverlayPanel",
+     "key": "gp::OverlayPanel",
+     "box": [
+      32.0,
+      799.44,
+      760.0,
+      286.75
+     ]
+    },
+    {
+     "id": "SearchResultRow",
+     "key": "gp::SearchResultRow",
+     "box": [
+      808.0,
+      799.44,
+      760.0,
+      180.75
+     ]
+    },
+    {
+     "id": "SettingsSection",
+     "key": "gp::SettingsSection",
+     "box": [
+      32.0,
+      1102.19,
+      760.0,
+      330.95
+     ]
+    },
+    {
+     "id": "SettingsRow",
+     "key": "gp::SettingsRow",
+     "box": [
+      808.0,
+      1102.19,
+      760.0,
+      216.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/layout-overlays-dark-mobile.png",
+   "kind": "family",
+   "family": "layout-overlays",
+   "title": "05 \u00b7 Layout & Overlays",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 2090,
+   "bytes": 187466,
+   "pixelsSha256": "5850ac9e62373f2a65b86c6a5b963d66b5d262050ebe1c13e165b4222c75ff50",
+   "components": [
+    "PageHeader",
+    "DialogPanel",
+    "OverlayPanel",
+    "SearchResultRow",
+    "SettingsSection",
+    "SettingsRow"
+   ],
+   "cells": [
+    {
+     "id": "PageHeader",
+     "key": "gp::PageHeader",
+     "box": [
+      16.0,
+      142.5,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "id": "DialogPanel",
+     "key": "gp::DialogPanel",
+     "box": [
+      16.0,
+      275.5,
+      358.0,
+      671.69
+     ]
+    },
+    {
+     "id": "OverlayPanel",
+     "key": "gp::OverlayPanel",
+     "box": [
+      16.0,
+      959.19,
+      358.0,
+      321.3
+     ]
+    },
+    {
+     "id": "SearchResultRow",
+     "key": "gp::SearchResultRow",
+     "box": [
+      16.0,
+      1292.48,
+      358.0,
+      215.3
+     ]
+    },
+    {
+     "id": "SettingsSection",
+     "key": "gp::SettingsSection",
+     "box": [
+      16.0,
+      1519.78,
+      358.0,
+      328.0
+     ]
+    },
+    {
+     "id": "SettingsRow",
+     "key": "gp::SettingsRow",
+     "box": [
+      16.0,
+      1859.78,
+      358.0,
+      213.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/composites-light-desktop.png",
+   "kind": "family",
+   "family": "composites",
+   "title": "06 \u00b7 Composites & Rich Primitives",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2644,
+   "bytes": 356749,
+   "pixelsSha256": "3d95c52141338c9f973ef2b1b66f11516856b53cb68c37266efcdbfb3c5b45dc",
+   "components": [
+    "Comment",
+    "VoteRail",
+    "ForumPostCard",
+    "TaskCard",
+    "DocTreeRow",
+    "ThemeSwatchTile",
+    "RichContent",
+    "Tooltip",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Comment",
+     "key": "gp::Comment",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      478.7
+     ]
+    },
+    {
+     "id": "VoteRail",
+     "key": "gp::VoteRail",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      183.75
+     ]
+    },
+    {
+     "id": "ForumPostCard",
+     "key": "gp::ForumPostCard",
+     "box": [
+      32.0,
+      639.5,
+      760.0,
+      880.08
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      808.0,
+      639.5,
+      760.0,
+      621.75
+     ]
+    },
+    {
+     "id": "DocTreeRow",
+     "key": "gp::DocTreeRow",
+     "box": [
+      32.0,
+      1535.58,
+      760.0,
+      198.3
+     ]
+    },
+    {
+     "id": "ThemeSwatchTile",
+     "key": "gp::ThemeSwatchTile",
+     "box": [
+      808.0,
+      1535.58,
+      760.0,
+      341.75
+     ]
+    },
+    {
+     "id": "RichContent",
+     "key": "gp::RichContent",
+     "box": [
+      32.0,
+      1893.33,
+      760.0,
+      589.89
+     ]
+    },
+    {
+     "id": "Tooltip",
+     "key": "gp::Tooltip",
+     "box": [
+      808.0,
+      1893.33,
+      760.0,
+      203.75
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      32.0,
+      2499.22,
+      760.0,
+      112.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/composites-light-mobile.png",
+   "kind": "family",
+   "family": "composites",
+   "title": "06 \u00b7 Composites & Rich Primitives",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "mobile",
+   "width": 390,
+   "height": 4106,
+   "bytes": 329276,
+   "pixelsSha256": "23792ea3f68067a5c2ab5057c1945b6d8caae816dac433d1432794cab7870287",
+   "components": [
+    "Comment",
+    "VoteRail",
+    "ForumPostCard",
+    "TaskCard",
+    "DocTreeRow",
+    "ThemeSwatchTile",
+    "RichContent",
+    "Tooltip",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Comment",
+     "key": "gp::Comment",
+     "box": [
+      16.0,
+      198.98,
+      358.0,
+      550.75
+     ]
+    },
+    {
+     "id": "VoteRail",
+     "key": "gp::VoteRail",
+     "box": [
+      16.0,
+      761.73,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "id": "ForumPostCard",
+     "key": "gp::ForumPostCard",
+     "box": [
+      16.0,
+      954.53,
+      358.0,
+      970.05
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      16.0,
+      1936.58,
+      358.0,
+      610.8
+     ]
+    },
+    {
+     "id": "DocTreeRow",
+     "key": "gp::DocTreeRow",
+     "box": [
+      16.0,
+      2559.38,
+      358.0,
+      227.34
+     ]
+    },
+    {
+     "id": "ThemeSwatchTile",
+     "key": "gp::ThemeSwatchTile",
+     "box": [
+      16.0,
+      2798.72,
+      358.0,
+      338.8
+     ]
+    },
+    {
+     "id": "RichContent",
+     "key": "gp::RichContent",
+     "box": [
+      16.0,
+      3149.52,
+      358.0,
+      606.44
+     ]
+    },
+    {
+     "id": "Tooltip",
+     "key": "gp::Tooltip",
+     "box": [
+      16.0,
+      3767.95,
+      358.0,
+      200.8
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      16.0,
+      3980.75,
+      358.0,
+      109.25
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/composites-dark-desktop.png",
+   "kind": "family",
+   "family": "composites",
+   "title": "06 \u00b7 Composites & Rich Primitives",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2644,
+   "bytes": 348507,
+   "pixelsSha256": "793b64069ff790828ea32123bbc18460a9b5f4f84f1acf160f97587560c98d2f",
+   "components": [
+    "Comment",
+    "VoteRail",
+    "ForumPostCard",
+    "TaskCard",
+    "DocTreeRow",
+    "ThemeSwatchTile",
+    "RichContent",
+    "Tooltip",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Comment",
+     "key": "gp::Comment",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      478.7
+     ]
+    },
+    {
+     "id": "VoteRail",
+     "key": "gp::VoteRail",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      183.75
+     ]
+    },
+    {
+     "id": "ForumPostCard",
+     "key": "gp::ForumPostCard",
+     "box": [
+      32.0,
+      639.5,
+      760.0,
+      880.08
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      808.0,
+      639.5,
+      760.0,
+      621.75
+     ]
+    },
+    {
+     "id": "DocTreeRow",
+     "key": "gp::DocTreeRow",
+     "box": [
+      32.0,
+      1535.58,
+      760.0,
+      198.3
+     ]
+    },
+    {
+     "id": "ThemeSwatchTile",
+     "key": "gp::ThemeSwatchTile",
+     "box": [
+      808.0,
+      1535.58,
+      760.0,
+      341.75
+     ]
+    },
+    {
+     "id": "RichContent",
+     "key": "gp::RichContent",
+     "box": [
+      32.0,
+      1893.33,
+      760.0,
+      589.89
+     ]
+    },
+    {
+     "id": "Tooltip",
+     "key": "gp::Tooltip",
+     "box": [
+      808.0,
+      1893.33,
+      760.0,
+      203.75
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      32.0,
+      2499.22,
+      760.0,
+      112.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/composites-dark-mobile.png",
+   "kind": "family",
+   "family": "composites",
+   "title": "06 \u00b7 Composites & Rich Primitives",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "mobile",
+   "width": 390,
+   "height": 4106,
+   "bytes": 324766,
+   "pixelsSha256": "f0ce8bb62594252b18fa53ceebe67072e50babbb5a4065b775e6322b67ab2e21",
+   "components": [
+    "Comment",
+    "VoteRail",
+    "ForumPostCard",
+    "TaskCard",
+    "DocTreeRow",
+    "ThemeSwatchTile",
+    "RichContent",
+    "Tooltip",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Comment",
+     "key": "gp::Comment",
+     "box": [
+      16.0,
+      198.98,
+      358.0,
+      550.75
+     ]
+    },
+    {
+     "id": "VoteRail",
+     "key": "gp::VoteRail",
+     "box": [
+      16.0,
+      761.73,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "id": "ForumPostCard",
+     "key": "gp::ForumPostCard",
+     "box": [
+      16.0,
+      954.53,
+      358.0,
+      970.05
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      16.0,
+      1936.58,
+      358.0,
+      610.8
+     ]
+    },
+    {
+     "id": "DocTreeRow",
+     "key": "gp::DocTreeRow",
+     "box": [
+      16.0,
+      2559.38,
+      358.0,
+      227.34
+     ]
+    },
+    {
+     "id": "ThemeSwatchTile",
+     "key": "gp::ThemeSwatchTile",
+     "box": [
+      16.0,
+      2798.72,
+      358.0,
+      338.8
+     ]
+    },
+    {
+     "id": "RichContent",
+     "key": "gp::RichContent",
+     "box": [
+      16.0,
+      3149.52,
+      358.0,
+      606.44
+     ]
+    },
+    {
+     "id": "Tooltip",
+     "key": "gp::Tooltip",
+     "box": [
+      16.0,
+      3767.95,
+      358.0,
+      200.8
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      16.0,
+      3980.75,
+      358.0,
+      109.25
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/discord-light-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Discord \u00b7 Light",
+   "palette": "discord",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 321429,
+   "pixelsSha256": "0cfcc93a62a34246290774388f6423cf2fde7a8c3ee42d47118aab22e579ea75",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/discord-dark-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Discord \u00b7 Dark",
+   "palette": "discord",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 326501,
+   "pixelsSha256": "fd2595c64a5daab9c6c4c0746d203e556508f14e5bf756db3cae5438037137b1",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/slack-light-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Slack \u00b7 Light",
+   "palette": "slack",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 317345,
+   "pixelsSha256": "b329164113f1efb2bd63705c289487e472ac582a16c94ea75c58bb0ae0d6d2d5",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/slack-dark-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Slack \u00b7 Dark",
+   "palette": "slack",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 323425,
+   "pixelsSha256": "3cc076323a0570c58367ffe5bc2f80a477e5111b25efd49ba0d178160b02f43b",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/linear-light-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Linear \u00b7 Light",
+   "palette": "linear",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 319844,
+   "pixelsSha256": "4787be4ba574c33803bdbdbf0e9971637f14c4d7418298db4a8c7a5519fbe30d",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/linear-dark-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Linear \u00b7 Dark",
+   "palette": "linear",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 325020,
+   "pixelsSha256": "eb9dd6b748b6e4a8a4ff1b312b368f9864704cf1d760bb9a82e2ce8a78cce7f0",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/mono-light-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Mono \u00b7 Light",
+   "palette": "mono",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 307000,
+   "pixelsSha256": "f53986d49db8961dd730eda7cc7d458c3c9090418312a7cd362c43d3242420d4",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/mono-dark-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Mono \u00b7 Dark",
+   "palette": "mono",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2169,
+   "bytes": 308565,
+   "pixelsSha256": "4a82f8fdde54cdd72e743d6204d40f98bb4533f31033ef141e41cdaa143f0e76",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      245.09,
+      485.0,
+      226.59
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      245.09,
+      485.0,
+      180.59
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      245.09,
+      485.0,
+      84.59
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      487.69,
+      485.0,
+      409.88
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      487.69,
+      485.0,
+      397.66
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      487.69,
+      485.0,
+      285.78
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      913.56,
+      485.0,
+      403.09
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      913.56,
+      485.0,
+      589.05
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      913.56,
+      485.0,
+      168.42
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1518.61,
+      485.0,
+      150.59
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1518.61,
+      485.0,
+      618.34
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1518.61,
+      485.0,
+      113.67
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/notebook-light-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Notebook \u00b7 Light",
+   "palette": "notebook",
+   "mode": "light",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2167,
+   "bytes": 324584,
+   "pixelsSha256": "fe08508cc427b9fa3e7f4f4e31050191d6beb7b8f250dabb96773fd8ffd39d5d",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      240.89,
+      485.0,
+      223.75
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      240.89,
+      485.0,
+      177.75
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      240.89,
+      485.0,
+      81.75
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      480.64,
+      485.0,
+      407.5
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      480.64,
+      485.0,
+      393.56
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      480.64,
+      485.0,
+      292.12
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      904.14,
+      485.0,
+      411.75
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      904.14,
+      485.0,
+      592.73
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      904.14,
+      485.0,
+      167.2
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1512.88,
+      485.0,
+      147.75
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1512.88,
+      485.0,
+      621.75
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1512.88,
+      485.0,
+      112.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "design/golden/native/notebook-dark-desktop.png",
+   "kind": "theme-overview",
+   "family": null,
+   "title": "Notebook \u00b7 Dark",
+   "palette": "notebook",
+   "mode": "dark",
+   "context": "desktop",
+   "width": 1600,
+   "height": 2167,
+   "bytes": 324062,
+   "pixelsSha256": "5bca8361c9d6f238f4ea7f8050bd0b1d084b2734f20b80c6620696bb163e33c1",
+   "components": [
+    "Button",
+    "Badge",
+    "Spinner",
+    "Card",
+    "Callout",
+    "Toast",
+    "Field",
+    "MessageBubble",
+    "Composer",
+    "RoomRow",
+    "TaskCard",
+    "GradientMark"
+   ],
+   "cells": [
+    {
+     "id": "Button",
+     "key": "gp::Button",
+     "box": [
+      32.0,
+      240.89,
+      485.0,
+      223.75
+     ]
+    },
+    {
+     "id": "Badge",
+     "key": "gp::Badge",
+     "box": [
+      533.0,
+      240.89,
+      485.0,
+      177.75
+     ]
+    },
+    {
+     "id": "Spinner",
+     "key": "gp::Spinner",
+     "box": [
+      1034.0,
+      240.89,
+      485.0,
+      81.75
+     ]
+    },
+    {
+     "id": "Card",
+     "key": "gp::Card",
+     "box": [
+      32.0,
+      480.64,
+      485.0,
+      407.5
+     ]
+    },
+    {
+     "id": "Callout",
+     "key": "gp::Callout",
+     "box": [
+      533.0,
+      480.64,
+      485.0,
+      393.56
+     ]
+    },
+    {
+     "id": "Toast",
+     "key": "gp::Toast",
+     "box": [
+      1034.0,
+      480.64,
+      485.0,
+      292.12
+     ]
+    },
+    {
+     "id": "Field",
+     "key": "gp::Field",
+     "box": [
+      32.0,
+      904.14,
+      485.0,
+      411.75
+     ]
+    },
+    {
+     "id": "MessageBubble",
+     "key": "gp::MessageBubble",
+     "box": [
+      533.0,
+      904.14,
+      485.0,
+      592.73
+     ]
+    },
+    {
+     "id": "Composer",
+     "key": "gp::Composer",
+     "box": [
+      1034.0,
+      904.14,
+      485.0,
+      167.2
+     ]
+    },
+    {
+     "id": "RoomRow",
+     "key": "gp::RoomRow",
+     "box": [
+      32.0,
+      1512.88,
+      485.0,
+      147.75
+     ]
+    },
+    {
+     "id": "TaskCard",
+     "key": "gp::TaskCard",
+     "box": [
+      533.0,
+      1512.88,
+      485.0,
+      621.75
+     ]
+    },
+    {
+     "id": "GradientMark",
+     "key": "gp::GradientMark",
+     "box": [
+      1034.0,
+      1512.88,
+      485.0,
+      112.2
+     ]
+    }
+   ]
+  }
+ ],
+ "components": {
+  "Button": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::Button",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      181.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::Button",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      262.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::Button",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      181.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::Button",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      262.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Button.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Button",
+   "figcraftVariants": 7
+  },
+  "IconButton": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::IconButton",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      137.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::IconButton",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      436.05,
+      358.0,
+      134.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::IconButton",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      137.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::IconButton",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      436.05,
+      358.0,
+      134.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/IconButton.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "IconButton",
+   "figcraftVariants": 3
+  },
+  "Switch": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::Switch",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      173.25
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::Switch",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      170.3
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::Switch",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      173.25
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::Switch",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      170.3
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Switch.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Switch",
+   "figcraftVariants": 3
+  },
+  "Checkbox": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::Checkbox",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      72.5
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::Checkbox",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      356.08,
+      358.0,
+      69.55
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::Checkbox",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      72.5
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::Checkbox",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      356.08,
+      358.0,
+      69.55
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Checkbox.tsx; clients/web/src/components/chat/workspace/sidebar/InviteDialog.tsx; clients/web/src/components/settings/security/MfaCard.tsx; clients/web/src/components/projects/TaskDetailPanel.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Checkbox",
+   "figcraftVariants": 3
+  },
+  "Kbd": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::Kbd",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      706.05,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::Kbd",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1198.83,
+      358.0,
+      70.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::Kbd",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      706.05,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::Kbd",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1198.83,
+      358.0,
+      70.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Kbd.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Kbd",
+   "figcraftVariants": 2
+  },
+  "Badge": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::Badge",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      342.55,
+      760.0,
+      177.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::Badge",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      582.84,
+      358.0,
+      174.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::Badge",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      342.55,
+      760.0,
+      177.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::Badge",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      582.84,
+      358.0,
+      174.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Badge.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Badge",
+   "figcraftVariants": 8
+  },
+  "CountBadge": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::CountBadge",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      342.55,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::CountBadge",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      769.64,
+      358.0,
+      70.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::CountBadge",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      342.55,
+      760.0,
+      73.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::CountBadge",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      769.64,
+      358.0,
+      70.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Badge.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "CountBadge",
+   "figcraftVariants": 2
+  },
+  "Tabs": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::Tabs",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      334.05,
+      760.0,
+      96.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::Tabs",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      437.62,
+      358.0,
+      93.8
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::Tabs",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      334.05,
+      760.0,
+      96.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::Tabs",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      437.62,
+      358.0,
+      93.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Tabs.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+   "figcraftSet": "Tabs",
+   "figcraftVariants": 3
+  },
+  "SegmentedControl": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::SegmentedControl",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      334.05,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::SegmentedControl",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      543.42,
+      358.0,
+      130.8
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::SegmentedControl",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      334.05,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::SegmentedControl",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      543.42,
+      358.0,
+      130.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/SegmentedControl.tsx",
+   "nativeRef": "clients/rune/crates/chat-projects/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+   "figcraftSet": "SegmentedControl",
+   "figcraftVariants": 2
+  },
+  "Dropdown": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::Dropdown",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      483.8,
+      760.0,
+      233.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::Dropdown",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      686.22,
+      358.0,
+      230.8
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::Dropdown",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      483.8,
+      760.0,
+      233.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::Dropdown",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      686.22,
+      358.0,
+      230.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Dropdown.tsx",
+   "nativeRef": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-search/src/controller.rs; clients/rune/crates/chat-search/tests/view_headless.rs",
+   "figcraftSet": "Dropdown",
+   "figcraftVariants": 3
+  },
+  "Spinner": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::Spinner",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      536.3,
+      760.0,
+      81.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::Spinner",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      852.44,
+      358.0,
+      78.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::Spinner",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      536.3,
+      760.0,
+      81.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::Spinner",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      852.44,
+      358.0,
+      78.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Spinner.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+   "figcraftSet": "Spinner",
+   "figcraftVariants": 3
+  },
+  "Skeleton": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::Skeleton",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      536.3,
+      760.0,
+      153.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::Skeleton",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      943.23,
+      358.0,
+      150.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::Skeleton",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      536.3,
+      760.0,
+      153.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::Skeleton",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      943.23,
+      358.0,
+      150.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Skeleton.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+   "figcraftSet": "Skeleton",
+   "figcraftVariants": 3
+  },
+  "ProgressBar": {
+   "family": "controls",
+   "cells": [
+    {
+     "sheet": "controls-light-desktop.png",
+     "key": "gp::ProgressBar",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      706.05,
+      760.0,
+      83.75
+     ]
+    },
+    {
+     "sheet": "controls-light-mobile.png",
+     "key": "gp::ProgressBar",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1106.03,
+      358.0,
+      80.8
+     ]
+    },
+    {
+     "sheet": "controls-dark-desktop.png",
+     "key": "gp::ProgressBar",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      706.05,
+      760.0,
+      83.75
+     ]
+    },
+    {
+     "sheet": "controls-dark-mobile.png",
+     "key": "gp::ProgressBar",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1106.03,
+      358.0,
+      80.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/ProgressBar.tsx; clients/web/src/components/chat/workspace/composer/ComposerContext.tsx; clients/web/src/components/chat/workspace/messages/AttachmentCard.tsx; clients/web/src/components/projects/TaskDetailPanel.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "ProgressBar",
+   "figcraftVariants": 3
+  },
+  "Card": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::Card",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      388.75
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::Card",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      423.3
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::Card",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      388.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::Card",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      173.78,
+      358.0,
+      423.3
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Card.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+   "figcraftSet": "Card",
+   "figcraftVariants": 5
+  },
+  "CardHeader": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::CardHeader",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      138.75
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::CardHeader",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      609.08,
+      358.0,
+      135.8
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::CardHeader",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      138.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::CardHeader",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      609.08,
+      358.0,
+      135.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Card.tsx",
+   "nativeRef": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-settings/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+   "figcraftSet": "CardHeader",
+   "figcraftVariants": 2
+  },
+  "Divider": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::Divider",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      549.55,
+      760.0,
+      123.95
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::Divider",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      756.88,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::Divider",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      549.55,
+      760.0,
+      123.95
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::Divider",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      756.88,
+      358.0,
+      121.0
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Divider.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+   "figcraftSet": "Divider",
+   "figcraftVariants": 3
+  },
+  "EmptyState": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::EmptyState",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      549.55,
+      760.0,
+      409.2
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::EmptyState",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      889.88,
+      358.0,
+      425.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::EmptyState",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      549.55,
+      760.0,
+      409.2
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::EmptyState",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      889.88,
+      358.0,
+      425.75
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/EmptyState.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+   "figcraftSet": "EmptyState",
+   "figcraftVariants": 2
+  },
+  "Callout": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::Callout",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      974.75,
+      760.0,
+      374.06
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::Callout",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1327.62,
+      358.0,
+      410.11
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::Callout",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      974.75,
+      760.0,
+      374.06
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::Callout",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1327.62,
+      358.0,
+      410.11
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Callout.tsx; clients/web/src/components/auth/shared.tsx; clients/web/src/components/settings/security/ui.tsx; clients/web/src/components/chat/workspace/forum/ForumRoom.tsx; clients/web/src/components/projects/ProjectWorkspacePage.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+   "figcraftSet": "Callout",
+   "figcraftVariants": 4
+  },
+  "Toast": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::Toast",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      974.75,
+      760.0,
+      292.12
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::Toast",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1749.73,
+      358.0,
+      289.17
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::Toast",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      974.75,
+      760.0,
+      292.12
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::Toast",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1749.73,
+      358.0,
+      289.17
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Toast.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+   "figcraftSet": "Toast",
+   "figcraftVariants": 3
+  },
+  "Field": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::Field",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      483.8,
+      760.0,
+      411.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::Field",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      929.02,
+      358.0,
+      408.8
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::Field",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      483.8,
+      760.0,
+      411.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::Field",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      929.02,
+      358.0,
+      408.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/Input.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+   "figcraftSet": "Field",
+   "figcraftVariants": 4
+  },
+  "AttachmentCard": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::AttachmentCard",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1364.81,
+      760.0,
+      237.75
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::AttachmentCard",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2050.91,
+      358.0,
+      234.8
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::AttachmentCard",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1364.81,
+      760.0,
+      237.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::AttachmentCard",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2050.91,
+      358.0,
+      234.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Attachment.tsx; clients/web/src/components/chat/workspace/messages/AttachmentCard.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "AttachmentCard",
+   "figcraftVariants": 3
+  },
+  "PresenceDot": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::PresenceDot",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1364.81,
+      760.0,
+      66.95
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::PresenceDot",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2297.7,
+      358.0,
+      64.0
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::PresenceDot",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1364.81,
+      760.0,
+      66.95
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::PresenceDot",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2297.7,
+      358.0,
+      64.0
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/primitives/index.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+   "figcraftSet": "PresenceDot",
+   "figcraftVariants": 4
+  },
+  "Avatar": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::Avatar",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      117.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::Avatar",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      114.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::Avatar",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      117.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::Avatar",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      161.25,
+      358.0,
+      114.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Avatar.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/data.rs",
+   "figcraftSet": "Avatar",
+   "figcraftVariants": 4
+  },
+  "AvatarStack": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::AvatarStack",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      85.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::AvatarStack",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      288.05,
+      358.0,
+      82.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::AvatarStack",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      85.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::AvatarStack",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      288.05,
+      358.0,
+      82.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/projects/badges.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/data.rs",
+   "figcraftSet": "AvatarStack",
+   "figcraftVariants": 2
+  },
+  "RoomRow": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::RoomRow",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      278.55,
+      760.0,
+      147.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::RoomRow",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      382.84,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::RoomRow",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      278.55,
+      760.0,
+      147.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::RoomRow",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      382.84,
+      358.0,
+      180.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/chat/workspace/sidebar/SidebarRoomRow.tsx",
+   "nativeRef": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "RoomRow",
+   "figcraftVariants": 3
+  },
+  "NavItem": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::NavItem",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      278.55,
+      760.0,
+      179.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::NavItem",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      575.64,
+      358.0,
+      232.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::NavItem",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      278.55,
+      760.0,
+      179.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::NavItem",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      575.64,
+      358.0,
+      232.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/NavItem.tsx; clients/web/src/components/settings/dialog/SettingsNav.tsx; clients/web/src/components/projects/ProjectSidebar.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/data.rs",
+   "figcraftSet": "NavItem",
+   "figcraftVariants": 2
+  },
+  "RailItem": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::RailItem",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      474.3,
+      760.0,
+      97.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::RailItem",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      820.44,
+      358.0,
+      94.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::RailItem",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      474.3,
+      760.0,
+      97.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::RailItem",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      820.44,
+      358.0,
+      94.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/WorkspaceRail.tsx",
+   "nativeRef": "clients/rune/src/app/view/shell.rs",
+   "figcraftSet": "RailItem",
+   "figcraftVariants": 2
+  },
+  "UserRow": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::UserRow",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      474.3,
+      760.0,
+      152.25
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::UserRow",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      927.23,
+      358.0,
+      149.3
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::UserRow",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      474.3,
+      760.0,
+      152.25
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::UserRow",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      927.23,
+      358.0,
+      149.3
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/sidebar/SidebarFooter.tsx; clients/web/src/components/settings/ProfileMenu.tsx",
+   "nativeRef": "clients/rune/src/app/view/sidebar.rs",
+   "figcraftSet": "UserRow",
+   "figcraftVariants": 3
+  },
+  "SearchField": {
+   "family": "inputs-navigation",
+   "cells": [
+    {
+     "sheet": "inputs-navigation-light-desktop.png",
+     "key": "gp::SearchField",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      911.55,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-light-mobile.png",
+     "key": "gp::SearchField",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1349.81,
+      358.0,
+      130.8
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-desktop.png",
+     "key": "gp::SearchField",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      911.55,
+      760.0,
+      133.75
+     ]
+    },
+    {
+     "sheet": "inputs-navigation-dark-mobile.png",
+     "key": "gp::SearchField",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1349.81,
+      358.0,
+      130.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/GlobalSearch.tsx; clients/web/src/components/chat/SearchOverlay.tsx",
+   "nativeRef": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-search/src/view.rs",
+   "figcraftSet": "SearchField",
+   "figcraftVariants": 2
+  },
+  "LabelChip": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::LabelChip",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1618.56,
+      760.0,
+      77.75
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::LabelChip",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2373.7,
+      358.0,
+      104.8
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::LabelChip",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1618.56,
+      760.0,
+      77.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::LabelChip",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2373.7,
+      358.0,
+      104.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/projects/badges.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/data.rs",
+   "figcraftSet": "LabelChip",
+   "figcraftVariants": 3
+  },
+  "PriorityBadge": {
+   "family": "surfaces",
+   "cells": [
+    {
+     "sheet": "surfaces-light-desktop.png",
+     "key": "gp::PriorityBadge",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1618.56,
+      760.0,
+      75.75
+     ]
+    },
+    {
+     "sheet": "surfaces-light-mobile.png",
+     "key": "gp::PriorityBadge",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2490.5,
+      358.0,
+      72.8
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-desktop.png",
+     "key": "gp::PriorityBadge",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1618.56,
+      760.0,
+      75.75
+     ]
+    },
+    {
+     "sheet": "surfaces-dark-mobile.png",
+     "key": "gp::PriorityBadge",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2490.5,
+      358.0,
+      72.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/projects/badges.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/data.rs",
+   "figcraftSet": "PriorityBadge",
+   "figcraftVariants": 4
+  },
+  "MessageBubble": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::MessageBubble",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      642.55,
+      760.0,
+      592.73
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::MessageBubble",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1088.53,
+      358.0,
+      630.28
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::MessageBubble",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      642.55,
+      760.0,
+      592.73
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::MessageBubble",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1088.53,
+      358.0,
+      630.28
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/MessageBubble.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "MessageBubble",
+   "figcraftVariants": 4
+  },
+  "Composer": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::Composer",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      642.55,
+      760.0,
+      167.2
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::Composer",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1730.81,
+      358.0,
+      164.25
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::Composer",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      642.55,
+      760.0,
+      167.2
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::Composer",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1730.81,
+      358.0,
+      164.25
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/chat/Composer.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+   "figcraftSet": "Composer",
+   "figcraftVariants": 2
+  },
+  "ChatHeader": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::ChatHeader",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1251.28,
+      760.0,
+      104.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::ChatHeader",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1907.06,
+      358.0,
+      101.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::ChatHeader",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1251.28,
+      760.0,
+      104.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::ChatHeader",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1907.06,
+      358.0,
+      101.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/ChatHeader.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+   "figcraftSet": "ChatHeader",
+   "figcraftVariants": 2
+  },
+  "DayDivider": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::DayDivider",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1251.28,
+      760.0,
+      69.5
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::DayDivider",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2020.86,
+      358.0,
+      66.55
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::DayDivider",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1251.28,
+      760.0,
+      69.5
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::DayDivider",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2020.86,
+      358.0,
+      66.55
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/messages/MessageRow.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "DayDivider",
+   "figcraftVariants": 2
+  },
+  "TypingIndicator": {
+   "family": "data-chat",
+   "cells": [
+    {
+     "sheet": "data-chat-light-desktop.png",
+     "key": "gp::TypingIndicator",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1372.03,
+      760.0,
+      71.75
+     ]
+    },
+    {
+     "sheet": "data-chat-light-mobile.png",
+     "key": "gp::TypingIndicator",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2099.41,
+      358.0,
+      68.8
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-desktop.png",
+     "key": "gp::TypingIndicator",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1372.03,
+      760.0,
+      71.75
+     ]
+    },
+    {
+     "sheet": "data-chat-dark-mobile.png",
+     "key": "gp::TypingIndicator",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2099.41,
+      358.0,
+      68.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/MessageList.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs",
+   "figcraftSet": "TypingIndicator",
+   "figcraftVariants": 1
+  },
+  "PageHeader": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::PageHeader",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      108.66
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::PageHeader",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      155.03,
+      358.0,
+      121.0
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::PageHeader",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      108.66
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::PageHeader",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      142.5,
+      358.0,
+      121.0
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/PageHeader.tsx; clients/web/src/components/projects/ProjectsHome.tsx; clients/web/src/components/settings/personal/shared.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "PageHeader",
+   "figcraftVariants": 2
+  },
+  "DialogPanel": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::DialogPanel",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      638.64
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::DialogPanel",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      288.03,
+      358.0,
+      671.69
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::DialogPanel",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      638.64
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::DialogPanel",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      275.5,
+      358.0,
+      671.69
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Dialog.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "DialogPanel",
+   "figcraftVariants": 2
+  },
+  "OverlayPanel": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::OverlayPanel",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      799.44,
+      760.0,
+      286.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::OverlayPanel",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      971.72,
+      358.0,
+      321.3
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::OverlayPanel",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      799.44,
+      760.0,
+      286.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::OverlayPanel",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      959.19,
+      358.0,
+      321.3
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/SearchOverlay.tsx; clients/web/src/components/chat/GlobalSearch.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "OverlayPanel",
+   "figcraftVariants": 2
+  },
+  "SearchResultRow": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::SearchResultRow",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      799.44,
+      760.0,
+      180.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::SearchResultRow",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1305.02,
+      358.0,
+      215.3
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::SearchResultRow",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      799.44,
+      760.0,
+      180.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::SearchResultRow",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1292.48,
+      358.0,
+      215.3
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/search/SearchResults.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "SearchResultRow",
+   "figcraftVariants": 2
+  },
+  "SettingsSection": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::SettingsSection",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1102.19,
+      760.0,
+      330.95
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::SettingsSection",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1532.31,
+      358.0,
+      328.0
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::SettingsSection",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1102.19,
+      760.0,
+      330.95
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::SettingsSection",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1519.78,
+      358.0,
+      328.0
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/settings/dialog/SettingsNav.tsx; clients/web/src/components/chat/SettingsDialog.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "SettingsSection",
+   "figcraftVariants": 2
+  },
+  "SettingsRow": {
+   "family": "layout-overlays",
+   "cells": [
+    {
+     "sheet": "layout-overlays-light-desktop.png",
+     "key": "gp::SettingsRow",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1102.19,
+      760.0,
+      216.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-light-mobile.png",
+     "key": "gp::SettingsRow",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1872.31,
+      358.0,
+      213.8
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-desktop.png",
+     "key": "gp::SettingsRow",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1102.19,
+      760.0,
+      216.75
+     ]
+    },
+    {
+     "sheet": "layout-overlays-dark-mobile.png",
+     "key": "gp::SettingsRow",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1859.78,
+      358.0,
+      213.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/settings/personal/shared.tsx",
+   "nativeRef": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+   "figcraftSet": "SettingsRow",
+   "figcraftVariants": 2
+  },
+  "Comment": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::Comment",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      478.7
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::Comment",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      198.98,
+      358.0,
+      550.75
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::Comment",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      144.8,
+      760.0,
+      478.7
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::Comment",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      198.98,
+      358.0,
+      550.75
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/forum/CommentNode.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+   "figcraftSet": "Comment",
+   "figcraftVariants": 4
+  },
+  "DocTreeRow": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::DocTreeRow",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1535.58,
+      760.0,
+      198.3
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::DocTreeRow",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2559.38,
+      358.0,
+      227.34
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::DocTreeRow",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1535.58,
+      760.0,
+      198.3
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::DocTreeRow",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2559.38,
+      358.0,
+      227.34
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/docs/DocsNav.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+   "figcraftSet": "DocTreeRow",
+   "figcraftVariants": 4
+  },
+  "ForumPostCard": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::ForumPostCard",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      639.5,
+      760.0,
+      880.08
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::ForumPostCard",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      954.53,
+      358.0,
+      970.05
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::ForumPostCard",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      639.5,
+      760.0,
+      880.08
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::ForumPostCard",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      954.53,
+      358.0,
+      970.05
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/forum/PostCard.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+   "figcraftSet": "ForumPostCard",
+   "figcraftVariants": 4
+  },
+  "TaskCard": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::TaskCard",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      639.5,
+      760.0,
+      621.75
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::TaskCard",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1936.58,
+      358.0,
+      610.8
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::TaskCard",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      639.5,
+      760.0,
+      621.75
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::TaskCard",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      1936.58,
+      358.0,
+      610.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/projects/TaskBoard.tsx",
+   "nativeRef": "clients/rune/crates/chat-projects/src/view.rs",
+   "figcraftSet": "TaskCard",
+   "figcraftVariants": 4
+  },
+  "ThemeSwatchTile": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::ThemeSwatchTile",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1535.58,
+      760.0,
+      341.75
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::ThemeSwatchTile",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2798.72,
+      358.0,
+      338.8
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::ThemeSwatchTile",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1535.58,
+      760.0,
+      341.75
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::ThemeSwatchTile",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      2798.72,
+      358.0,
+      338.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/settings/controls/ThemeSection.tsx",
+   "nativeRef": "clients/rune/crates/chat-settings/src/view.rs",
+   "figcraftSet": "ThemeSwatchTile",
+   "figcraftVariants": 4
+  },
+  "VoteRail": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::VoteRail",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      183.75
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::VoteRail",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      761.73,
+      358.0,
+      180.8
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::VoteRail",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      144.8,
+      760.0,
+      183.75
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::VoteRail",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      761.73,
+      358.0,
+      180.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/workspace/forum/VoteControl.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+   "figcraftSet": "VoteRail",
+   "figcraftVariants": 3
+  },
+  "RichContent": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::RichContent",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1893.33,
+      760.0,
+      589.89
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::RichContent",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3149.52,
+      358.0,
+      606.44
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::RichContent",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      1893.33,
+      760.0,
+      589.89
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::RichContent",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3149.52,
+      358.0,
+      606.44
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/chat/RichContent.tsx",
+   "nativeRef": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+   "figcraftSet": "RichContent",
+   "figcraftVariants": 6
+  },
+  "Tooltip": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::Tooltip",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1893.33,
+      760.0,
+      203.75
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::Tooltip",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3767.95,
+      358.0,
+      200.8
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::Tooltip",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      808.0,
+      1893.33,
+      760.0,
+      203.75
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::Tooltip",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3767.95,
+      358.0,
+      200.8
+     ]
+    }
+   ],
+   "themeOverviewSheets": [],
+   "webRef": "clients/web/src/components/ui/Tooltip.tsx",
+   "nativeRef": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+   "figcraftSet": "Tooltip",
+   "figcraftVariants": 4
+  },
+  "GradientMark": {
+   "family": "composites",
+   "cells": [
+    {
+     "sheet": "composites-light-desktop.png",
+     "key": "gp::GradientMark",
+     "context": "desktop",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      2499.22,
+      760.0,
+      112.2
+     ]
+    },
+    {
+     "sheet": "composites-light-mobile.png",
+     "key": "gp::GradientMark",
+     "context": "mobile",
+     "mode": "light",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3980.75,
+      358.0,
+      109.25
+     ]
+    },
+    {
+     "sheet": "composites-dark-desktop.png",
+     "key": "gp::GradientMark",
+     "context": "desktop",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      32.0,
+      2499.22,
+      760.0,
+      112.2
+     ]
+    },
+    {
+     "sheet": "composites-dark-mobile.png",
+     "key": "gp::GradientMark",
+     "context": "mobile",
+     "mode": "dark",
+     "palette": "notebook",
+     "box": [
+      16.0,
+      3980.75,
+      358.0,
+      109.25
+     ]
+    }
+   ],
+   "themeOverviewSheets": [
+    "discord-light-desktop.png",
+    "discord-dark-desktop.png",
+    "slack-light-desktop.png",
+    "slack-dark-desktop.png",
+    "linear-light-desktop.png",
+    "linear-dark-desktop.png",
+    "mono-light-desktop.png",
+    "mono-dark-desktop.png",
+    "notebook-light-desktop.png",
+    "notebook-dark-desktop.png"
+   ],
+   "webRef": "clients/web/src/components/ui/GradientMark.tsx",
+   "nativeRef": "clients/rune/crates/chat-auth/src/ui.rs; clients/rune/crates/chat-settings/src/view.rs",
+   "figcraftSet": "GradientMark",
+   "figcraftVariants": 2
+  }
+ },
+ "totals": {
+  "components": 51,
+  "sheets": 34,
+  "cells": 324,
+  "bytes": 7569654
+ }
+}

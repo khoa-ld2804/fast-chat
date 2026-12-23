@@ -1,0 +1,2868 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-22",
+  "owner": "design-system",
+  "description": "Tool-agnostic component spec + implementation/design parity manifest for Fast Chat (web, Rune desktop/mobile, Penpot Notebook, FigCraft migration).",
+  "statusVocabulary": {
+    "pass": [
+      "exact",
+      "mapped"
+    ],
+    "blocking": [
+      "partial",
+      "unused",
+      "missing"
+    ],
+    "definitions": {
+      "exact": "Same named component with matching variants/states/spec on this surface.",
+      "mapped": "Alias or composed implementation mapped to the canonical spec; visual/behavioral parity accepted (tracked P2 normalization).",
+      "partial": "Surface has an implementation but is missing variants/states/responsive coverage or is not shared.",
+      "unused": "Implemented in Rune kit but zero active call sites (TODO(native)).",
+      "missing": "No counterpart on this surface."
+    }
+  },
+  "acceptance": {
+    "rule": "Before any alpha/parity claim: every canonical component must be exact or mapped on ALL THREE implementation surfaces (web, desktop, mobile) AND FigCraft design coverage exact/mapped (or explicit signed exemption in manifest). Penpot Notebook is legacy/superseded informational reference and does not block alpha.",
+    "designFirst": "Update design/component-manifest.json + FigCraft + docs before code; every screen uses only manifest components and no ad-hoc variants.",
+    "traceability": "Design change updates manifest + FigCraft first; code change updates mapped refs/status + validation run in same change.",
+    "allThreeSurfaces": "allThreeImplementationSurfaces counts components exact/mapped on web + desktop + mobile simultaneously.",
+    "visualSignoff": "Automated parity gates pass 51/51 on web+desktop+mobile and FigCraft 51/51. Golden screenshot diff matrix (8 themes x desktop/mobile) and human visual sign-off are still pending and are required before an alpha visual-quality claim (not for structural parity)."
+  },
+  "sources": {
+    "nativeKit": "clients/rune/crates/chat-ui/src/kit/mod.rs (CATALOG) + kit/*.rs; Style/tokens in chat-ui/src/theme.rs",
+    "web": "clients/web/src/components/ui/**, components/chat/**, components/settings/**, components/docs/**, components/projects/**; tokens/rules in skills/chat-design/SKILL.md + clients/web/src/styles/*",
+    "penpot": "LEGACY: Penpot Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0), page 04 · Notebook — Foundations & Components; superseded by FigCraft; fallback /tmp/opencode/penpot-fallback/Fast-Chat-Notebook-Native.penpot",
+    "figcraft": "design/figcraft/FastChat-Notebook.figcraft + design/figcraft/component-catalog.json (51 sets / 158 variants; verified)"
+  },
+  "counts": {
+    "canonicalComponents": 51,
+    "runeKitCatalog": 51,
+    "runeKitTodoNative": 0,
+    "addedCanonicalNonKit": 0,
+    "penpot": {
+      "masters": 28,
+      "variants": 73,
+      "variantFamilies": 12,
+      "variantFamilyVariants": 57,
+      "singles": 16,
+      "page": "04 · Notebook — Foundations & Components",
+      "legacy": true,
+      "blockingForAlpha": false,
+      "supersededBy": "design.figcraft"
+    },
+    "figcraft": {
+      "artifactSets": 51,
+      "artifactVariants": 158,
+      "canonicalCoveredSets": 51,
+      "canonicalCoveredVariants": 158,
+      "obsoleteExtraSets": [],
+      "obsoleteExtraVariants": 0,
+      "verifiedAgainst": "design/figcraft/component-catalog.json"
+    },
+    "surfaces": {
+      "web": {
+        "exact": 31,
+        "mapped": 20
+      },
+      "desktop": {
+        "exact": 49,
+        "mapped": 2
+      },
+      "mobile": {
+        "exact": 49,
+        "mapped": 2
+      },
+      "design.penpot": {
+        "exact": 23,
+        "missing": 23,
+        "partial": 1,
+        "mapped": 4
+      },
+      "design.figcraft": {
+        "exact": 51,
+        "mapped": 0,
+        "partial": 0,
+        "missing": 0
+      }
+    },
+    "passing": {
+      "web": 51,
+      "desktop": 51,
+      "mobile": 51,
+      "allThreeImplementationSurfaces": 51,
+      "figcraft": 51
+    },
+    "unusedKitComponents": 0,
+    "staleTodoNative": [],
+    "c3Adopted": {
+      "exact": 22,
+      "mapped": 2,
+      "remainingUnused": []
+    },
+    "c9Closed": {
+      "Dropdown": "mapped (search menu primitives + headless tests)",
+      "Tooltip": "exact (production .help attach)"
+    },
+    "visualReview": {
+      "automated": "verified: kit_api/kit_gallery, tooltip .help assertions, dropdown headless keyboard/Escape/outside tests; golden_parity.rs: catalog coverage (51/51), exact Rune-vs-web CSS token parity for all 10 themes (260 color tokens), all-10-themes x 51-component desktop(1600)/mobile(390) layout+overflow+overlap gate, deterministic headless pixel diff of 24 Notebook family sheets + 10 theme overview sheets (golden_parity.py verify: 34/34 pixel-identical, 324 cells, 7.47 MB)",
+      "golden": "verified: clients/rune/crates/chat-ui/tests/golden_parity.rs + scripts/golden_parity.py; committed goldens under design/golden/native/ (34 lossless PNGs, 7.47 MB) indexed by design/golden/golden-manifest.json + native/README.md. Full-catalog pixel goldens: all 51 components x key variants/states x Notebook light/dark x desktop 1600/mobile 390 (6 family sheets x 4) + 10 theme overview desktop sheets (Discord/Slack/Linear/Mono/Notebook x light/dark). Non-Notebook themes: full 51-component layout/overflow gate + CSS token parity + rendered overview specimens, not full-catalog per-theme pixel goldens; hover/press/motion frames not captured",
+      "humanSignoff": "pending: human visual review across 10 themes + desktop/mobile responsive not yet signed off (golden sheets are deterministic rendered parity evidence, not human aesthetic approval)",
+      "goldenEvidence": {
+        "gate": "cargo test -p chat-ui --test golden_parity",
+        "generator": "cargo test -p chat-ui --test golden_parity -- --ignored generate_goldens && python3 scripts/golden_parity.py build",
+        "index": "design/golden/golden-manifest.json",
+        "readme": "design/golden/native/README.md",
+        "sheets": 34,
+        "cells": 324,
+        "bytes": 7471036,
+        "verifiedAt": "2026-12-22"
+      },
+      "blockingForAutomatedGate": false,
+      "blockingForAlphaVisualSignoff": true
+    }
+  },
+  "components": [
+    {
+      "id": "Button",
+      "canonical": "Button",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Primary/Secondary/Subtle/Ghost/Danger × Sm/Md/Lg, loading, disabled, leading icon, full width",
+        "screens": "Auth, Settings, Chat composer, Projects, Forum, Search, Dialogs",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Button.tsx",
+          "notes": "5 tones × sm/md/lg"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Button",
+            "variants": 5,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Button",
+            "variants": 7,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "IconButton",
+      "canonical": "IconButton",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Ghost/Subtle/Danger, active, custom size",
+        "screens": "Rail, Chat header, Sidebar, Composer tools, Attachment download",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/IconButton.tsx",
+          "notes": "ghost/subtle/danger + active, sm/md"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / IconButton",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "IconButton",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Switch",
+      "canonical": "Switch",
+      "category": "input",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "on/off, switch_row with label + description",
+        "screens": "Settings toggles, Projects watch toggle",
+        "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Switch.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Switch",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Switch",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Checkbox",
+      "canonical": "Checkbox",
+      "category": "input",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "checked/unchecked",
+        "screens": "Auth remember-me, task checklist, filter lists",
+        "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Checkbox.tsx; clients/web/src/components/chat/workspace/sidebar/InviteDialog.tsx; clients/web/src/components/settings/security/MfaCard.tsx; clients/web/src/components/projects/TaskDetailPanel.tsx",
+          "notes": "Shared components/ui/Checkbox (checked/unchecked/indeterminate, accent/success tone); inline checkbox rows migrated"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Checkbox",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Checkbox",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Kbd",
+      "canonical": "Kbd",
+      "category": "input",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "keycap label",
+        "screens": "Sidebar search hint, Dropdown shortcuts, Search overlay footer",
+        "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Kbd.tsx",
+          "notes": "Kbd + KbdGroup"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Kbd",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Kbd",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Badge",
+      "canonical": "Badge",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Tone × soft/solid/dot",
+        "screens": "Status pills, forum tags, project labels, notifications",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Badge.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Badge",
+            "variants": 6,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Badge",
+            "variants": 8,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "CountBadge",
+      "canonical": "CountBadge",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "accent/muted",
+        "screens": "Sidebar unread counts, mobile room rows",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Badge.tsx",
+          "notes": "CountBadge co-located with Badge"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "CountBadge",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Tabs",
+      "canonical": "Tabs",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "active/inactive, optional mono count",
+        "screens": "Room tabs (Overview/Members/Pins), Forum tabs",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Tabs.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:102 (`kit::tabs`)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Forum sort tabs; stale TODO(native) doc marker at kit/controls.rs:499 should be removed."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:102 (`kit::tabs`)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Forum sort tabs; stale TODO(native) doc marker at kit/controls.rs:499 should be removed."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Tabs",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "SegmentedControl",
+      "canonical": "SegmentedControl",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "segment_item + segmented_track, display helper",
+        "screens": "Display filter (All/Unread/Mentions), Search scopes, Settings reductions",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/SegmentedControl.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "mapped",
+          "ref": "clients/rune/crates/chat-projects/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "primitives active: chat-projects/src/view.rs:261,474,489,504,795,805,1318,1329,1351,3017,3027; chat-settings/src/view.rs:522; canonical `segmented_control` wrapper (kit/controls.rs:570) has 0 call sites",
+          "tested": "production Projects/Settings call sites + kit_api/kit_gallery",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Canonical mapped via active `segment_item` + `segmented_track` primitives (desktop Projects/Settings); dead `segmented_control` wrapper + `Segment` removed in C9, stale TODO(native) cleared."
+        },
+        "mobile": {
+          "status": "mapped",
+          "ref": "clients/rune/crates/chat-projects/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "primitives active: chat-projects/src/view.rs:261,474,489,504,795,805,1318,1329,1351,3017,3027; chat-settings/src/view.rs:522; canonical `segmented_control` wrapper (kit/controls.rs:570) has 0 call sites",
+          "tested": "production Projects/Settings call sites + kit_api/kit_gallery",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Canonical mapped via active `segment_item` + `segmented_track` primitives (desktop Projects/Settings); dead `segmented_control` wrapper + `Segment` removed in C9, stale TODO(native) cleared."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / SegmentedControl",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "SegmentedControl",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Dropdown",
+      "canonical": "Dropdown",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "menu_panel + menu_item with icon/shortcut/tone/disabled/highlight",
+        "screens": "Room overflow menu, Settings selects, Search filter menus",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Dropdown.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "mapped",
+          "ref": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-search/src/controller.rs; clients/rune/crates/chat-search/tests/view_headless.rs",
+          "usage": "interactive match-mode filter: trigger chat-search/src/view.rs:195; menu :268 using kit::menu_item (:250) + kit::menu_panel (:268); state/actions controller.rs:71,146,250,632; keyboard/outside/Escape tests chat-search/tests/view_headless.rs:405",
+          "tested": "clients/rune/crates/chat-search/tests/view_headless.rs:405 + kit_api/kit_gallery",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Mapped via canonical menu_panel/menu_item primitives (generic `kit::dropdown` wrapper is display-only specimen in gallery). Real menu open/select/close + focus restore verified in headless view tests."
+        },
+        "mobile": {
+          "status": "mapped",
+          "ref": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-search/src/controller.rs; clients/rune/crates/chat-search/tests/view_headless.rs",
+          "usage": "interactive match-mode filter: trigger chat-search/src/view.rs:195; menu :268 using kit::menu_item (:250) + kit::menu_panel (:268); state/actions controller.rs:71,146,250,632; keyboard/outside/Escape tests chat-search/tests/view_headless.rs:405",
+          "tested": "clients/rune/crates/chat-search/tests/view_headless.rs:405 + kit_api/kit_gallery",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Mapped via canonical menu_panel/menu_item primitives (generic `kit::dropdown` wrapper is display-only specimen in gallery). Real menu open/select/close + focus restore verified in headless view tests."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Dropdown",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Spinner",
+      "canonical": "Spinner",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "size/color",
+        "screens": "Button loading, Auth restoring",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Spinner.tsx",
+          "notes": "re-exported by chat/primitives"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/controls.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Spinner",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Skeleton",
+      "canonical": "Skeleton",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "block, skeleton_row",
+        "screens": "Loading lists in Chat, Projects, Forum, Docs",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Skeleton.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:266,783; chat-search/src/view.rs:553,659; forum/view.rs:398-400; documents/view.rs:528-531; chat-projects/src/view.rs:564-565",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Skeleton + SkeletonRow loading states."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:266,783; chat-search/src/view.rs:553,659; forum/view.rs:398-400; documents/view.rs:528-531; chat-projects/src/view.rs:564-565",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Skeleton + SkeletonRow loading states."
+        },
+        "design": {
+          "penpot": {
+            "status": "partial",
+            "master": "Notebook / SkeletonRow",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). Only SkeletonRow master exists; generic block skeleton missing",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Skeleton",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "ProgressBar",
+      "canonical": "ProgressBar",
+      "category": "control",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "fraction + Tone",
+        "screens": "Password strength, upload progress",
+        "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/ProgressBar.tsx; clients/web/src/components/chat/workspace/composer/ComposerContext.tsx; clients/web/src/components/chat/workspace/messages/AttachmentCard.tsx; clients/web/src/components/projects/TaskDetailPanel.tsx",
+          "notes": "Shared ProgressBar with accent/success/warning/danger tones, xs–lg sizes and accessible progressbar semantics"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1377",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Composer/upload progress."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1377",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop + compact share kit; Sm/Md/Lg size props; compact keeps ≥44px touch targets",
+          "notes": "Composer/upload progress."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "ProgressBar",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Card",
+      "canonical": "Card",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Elevated/Outlined/Inset × None/Sm/Md/Lg padding",
+        "screens": "Auth panel, Projects overview, Docs cards, Settings groups",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Card.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Card",
+            "variants": 5,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "CardHeader",
+      "canonical": "CardHeader",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "title, description, trailing action",
+        "screens": "Project cards, Auth panel headers, Channel panel",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Card.tsx",
+          "notes": "CardHeader co-located with Card"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-settings/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "usage": "production call sites: chat-search/src/view.rs:432; chat-settings/src/view.rs:692,1025,1063,1096,1149,1401,1415,1422,1433,1492,1684,1916; forum/view.rs:629; documents/view.rs:412",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Card/section headers across search, settings, forum, docs."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-settings/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "usage": "production call sites: chat-search/src/view.rs:432; chat-settings/src/view.rs:692,1025,1063,1096,1149,1401,1415,1422,1433,1492,1684,1916; forum/view.rs:629; documents/view.rs:412",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Card/section headers across search, settings, forum, docs."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "CardHeader",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Divider",
+      "canonical": "Divider",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "hairline, labelled, vertical",
+        "screens": "Settings sections, Search overlay footer, Chat header, Sidebar",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Divider.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Divider",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "EmptyState",
+      "canonical": "EmptyState",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Sm/Md, icon tile, title, description, action",
+        "screens": "No room selected, empty Projects/Forum/Docs/Search results",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/EmptyState.tsx",
+          "notes": "chat/EmptyStateView.tsx wraps for chat"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / EmptyState",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "EmptyState",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Callout",
+      "canonical": "Callout",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Tone, optional title, dashed on paper for neutral/warning",
+        "screens": "Auth error banners, sync warnings, docs blockquotes, pinned notices",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Callout.tsx; clients/web/src/components/auth/shared.tsx; clients/web/src/components/settings/security/ui.tsx; clients/web/src/components/chat/workspace/forum/ForumRoom.tsx; clients/web/src/components/projects/ProjectWorkspacePage.tsx",
+          "notes": "Shared Callout with neutral/warning/danger/success tones, optional title/icon/actions and Notebook dashed neutral/warning borders"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Callout",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Toast",
+      "canonical": "Toast",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Tone notice/error/success, dismissible",
+        "screens": "Copy-link / save / error toasts in Chat, Projects, Settings",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Toast.tsx",
+          "notes": "Toast + ToastStack; chat/primitives re-exports Toast"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:352,695,705; chat-search/src/view.rs:495,505,510; forum/view.rs:250,281; documents/view.rs:585,749,785,821; chat-settings/src/view.rs:429",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Banners/result toasts across messaging, search, forum, docs, settings."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-search/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:352,695,705; chat-search/src/view.rs:495,505,510; forum/view.rs:250,281; documents/view.rs:585,749,785,821; chat-settings/src/view.rs:429",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Banners/result toasts across messaging, search, forum, docs, settings."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Toast",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Toast",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Field",
+      "canonical": "Field",
+      "category": "input",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Default/Focused/Error/Disabled, label, hint, error, required",
+        "screens": "Auth login/register/reset/profile, Settings workspace fields, Forum/Docs forms",
+        "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/ui/Input.tsx",
+          "notes": "Alias Field→Input; label/hint/error wrappers feature-local"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/surfaces.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop + compact share kit; label above control; compact full-width row, 44px min height"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Field",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Field",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "AttachmentCard",
+      "canonical": "AttachmentCard",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Ready/Pending/Failed",
+        "screens": "Chat composer attachments, Forum/Docs file cards",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Attachment.tsx; clients/web/src/components/chat/workspace/messages/AttachmentCard.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1244,1358",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Message attachment cards + composer chips."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1244,1358",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Message attachment cards + composer chips."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / AttachmentCard",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "AttachmentCard",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "PresenceDot",
+      "canonical": "PresenceDot",
+      "category": "surface",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Online/Away/Busy/Offline",
+        "screens": "Avatars, member lists, user row",
+        "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/chat/primitives/index.tsx",
+          "notes": "also used by ui/Avatar"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:142; chat-settings/src/view.rs:873",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Connection presence + settings member rows."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:142; chat-settings/src/view.rs:873",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop grid/panel ≤ 720-960px; compact single column 12-16px gutter; same variants",
+          "notes": "Connection presence + settings member rows."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "PresenceDot",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Avatar",
+      "canonical": "Avatar",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Xs/Sm/Md/Lg/Xl, presence, ring",
+        "screens": "Chat messages, sidebar user, member lists, search results",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Avatar.tsx",
+          "notes": "chat/primitives wraps/re-exports"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "design": {
+          "penpot": {
+            "status": "mapped",
+            "master": "Notebook / Avatar",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). Notebook master is single variant; size/presence/ring resolved via props, FigCraft carries variants",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Avatar",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "AvatarStack",
+      "canonical": "AvatarStack",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "initials + overflow count",
+        "screens": "Thread participants, Forum post authors, Project assignees",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/projects/badges.tsx",
+          "notes": "Projects-scoped, not shared in ui or chat/primitives"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "AvatarStack",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "RoomRow",
+      "canonical": "RoomRow",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "active/unread/muted, glyph icon",
+        "screens": "Sidebar rooms & DMs, mobile room list",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/workspace/sidebar/SidebarRoomRow.tsx",
+          "notes": "SidebarRoomRow"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:236; chat-messaging/src/view.rs:396",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Sidebar/mobile room rows."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:236; chat-messaging/src/view.rs:396",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Sidebar/mobile room rows."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / RoomRow",
+            "variants": 7,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "RoomRow",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "NavItem",
+      "canonical": "NavItem",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "active/inactive",
+        "screens": "Sidebar navigation, mobile bottom nav",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/NavItem.tsx; clients/web/src/components/settings/dialog/SettingsNav.tsx; clients/web/src/components/projects/ProjectSidebar.tsx",
+          "notes": "Shared NavItem (active/inactive, accent/surface active tone, icon/trailing slots, button or anchor)"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "NavItem",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "RailItem",
+      "canonical": "RailItem",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "active/inactive workspace/tool wells",
+        "screens": "Desktop workspace rail",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/WorkspaceRail.tsx",
+          "notes": "rail buttons inline in WorkspaceRail"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/shell.rs",
+          "usage": "production call sites: src/app/view/shell.rs:117,122,132",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Desktop workspace rail items."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/shell.rs",
+          "usage": "production call sites: src/app/view/shell.rs:117,122,132",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Desktop workspace rail items."
+        },
+        "design": {
+          "penpot": {
+            "status": "mapped",
+            "master": "Notebook / WorkspaceRailItem",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). Alias WorkspaceRailItem",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "RailItem",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "UserRow",
+      "canonical": "UserRow",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "presence + status",
+        "screens": "Sidebar footer account row, member panels",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/workspace/sidebar/SidebarFooter.tsx; clients/web/src/components/settings/ProfileMenu.tsx",
+          "notes": "hand-rolled user footer/profile menu"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:280",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Sidebar/user footer rows."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:280",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Sidebar/user footer rows."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "UserRow",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "SearchField",
+      "canonical": "SearchField",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "placeholder, optional shortcut keycap",
+        "screens": "Sidebar search trigger, mobile search entry",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/GlobalSearch.tsx; clients/web/src/components/chat/SearchOverlay.tsx",
+          "notes": "search inputs inline in overlays"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-search/src/view.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:71 (`kit::search_field`); chat-search/src/view.rs:389 (`kit::search_field_input`)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Helpers `search_field` / `search_field_input` in kit/data.rs:317,348; shell + search overlay inputs."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/src/app/view/sidebar.rs; clients/rune/crates/chat-search/src/view.rs",
+          "usage": "production call sites: src/app/view/sidebar.rs:71 (`kit::search_field`); chat-search/src/view.rs:389 (`kit::search_field_input`)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props",
+          "notes": "Helpers `search_field` / `search_field_input` in kit/data.rs:317,348; shell + search overlay inputs."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / SearchField",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "SearchField",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "LabelChip",
+      "canonical": "LabelChip",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Tone × selected",
+        "screens": "Project task labels, Forum tags, filters",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/projects/badges.tsx",
+          "notes": "Projects-scoped LabelChip"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "LabelChip",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "PriorityBadge",
+      "canonical": "PriorityBadge",
+      "category": "data",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Low/Medium/High/Urgent",
+        "screens": "Projects task cards/list rows/detail panel",
+        "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/projects/badges.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/data.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop sidebar 240-296px vs compact full-width row; truncation + same active/state props"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / PriorityBadge",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "PriorityBadge",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "MessageBubble",
+      "canonical": "MessageBubble",
+      "category": "chat",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "own/other, compact, pinned, edited, reply, reactions, thread, pending/failed/deleted, dashed on Notebook",
+        "screens": "Chat transcript (desktop + mobile)",
+        "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/MessageBubble.tsx",
+          "notes": "chat/workspace/messages/MessageRow.tsx composes"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1182,1335",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Kit accessor/key helper for reply preview threaded through message rows (kit/chat.rs)."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:1182,1335",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Kit accessor/key helper for reply preview threaded through message rows (kit/chat.rs)."
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / MessageBubble",
+            "variants": 6,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "MessageBubble",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Composer",
+      "canonical": "Composer",
+      "category": "chat",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "editor + hint + tools + counter + send",
+        "screens": "Chat composer (desktop + mobile)",
+        "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/Composer.tsx",
+          "notes": "feature component; toolbar/context split in workspace/composer/"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Composer",
+            "variants": 6,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Composer",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "ChatHeader",
+      "canonical": "ChatHeader",
+      "category": "chat",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "glyph, title, topic, actions",
+        "screens": "Chat pane header, mobile chat header",
+        "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/ChatHeader.tsx",
+          "notes": ""
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/chat.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "mapped",
+            "master": "Notebook / ChannelHeader",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). Alias ChannelHeader",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "ChatHeader",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "DayDivider",
+      "canonical": "DayDivider",
+      "category": "chat",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "mono uppercase label",
+        "screens": "Chat transcript day separators",
+        "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/workspace/messages/MessageRow.tsx",
+          "notes": "inline day divider"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:928",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Transcript day separators."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:928",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Transcript day separators."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "DayDivider",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "TypingIndicator",
+      "canonical": "TypingIndicator",
+      "category": "chat",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "label",
+        "screens": "Chat transcript presence",
+        "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/MessageList.tsx",
+          "notes": "inline typing dots"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:590",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Typing row in transcript."
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs",
+          "usage": "production call sites: chat-messaging/src/view.rs:590",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px; compact 12px gutter; same bubble/state variants",
+          "notes": "Typing row in transcript."
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "TypingIndicator",
+            "variants": 1,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "PageHeader",
+      "canonical": "PageHeader",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "title, subtitle, actions",
+        "screens": "Projects, Documents/Forum, Settings, Auth headers",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/PageHeader.tsx; clients/web/src/components/projects/ProjectsHome.tsx; clients/web/src/components/settings/personal/shared.tsx",
+          "notes": "Shared PageHeader with title, subtitle and actions slots (sm settings/panel + md canonical page sizes)"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "PageHeader",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "DialogPanel",
+      "canonical": "DialogPanel",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Md (480) / Lg (640) + header/body/footer",
+        "screens": "Settings dialog, task detail dialog, confirm/quick-create dialogs",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/ui/Dialog.tsx",
+          "notes": "Alias Dialog→DialogPanel; sizes/wrappers differ"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "mapped",
+            "master": "Notebook / DialogBase",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). Alias DialogBase",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "DialogPanel",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "OverlayPanel",
+      "canonical": "OverlayPanel",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "custom width surface_0 panel",
+        "screens": "Global search overlay, mobile sheets, auth modal surfaces",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/SearchOverlay.tsx; clients/web/src/components/chat/GlobalSearch.tsx",
+          "notes": "overlay containers feature-local"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "OverlayPanel",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "SearchResultRow",
+      "canonical": "SearchResultRow",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "active/inactive",
+        "screens": "Global search overlay results",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/workspace/search/SearchResults.tsx",
+          "notes": "inline rows"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "SearchResultRow",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "SettingsSection",
+      "canonical": "SettingsSection",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "section eyebrow + rows card",
+        "screens": "Settings appearance/notifications/privacy/security panels",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/settings/dialog/SettingsNav.tsx; clients/web/src/components/chat/SettingsDialog.tsx",
+          "notes": "section shells assembled in SettingsDialog"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "SettingsSection",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "SettingsRow",
+      "canonical": "SettingsRow",
+      "category": "layout",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "description, trailing control, danger, clickable",
+        "screens": "Settings rows, project property rows",
+        "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/settings/personal/shared.tsx",
+          "notes": "exported SettingRow"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-ui/src/kit/layout.rs",
+          "usage": "shared-kit active (desktop + mobile targets)",
+          "tested": "kit_api + view call sites",
+          "responsive": "Desktop centered Md 480/Lg 640 panel or two-pane; compact full-width sheet; stacked rows"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / SettingsRow",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "SettingsRow",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Comment",
+      "canonical": "Comment",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "TopLevel/Nested/DepthCapped/Best/Collapsed/Deleted, depth indent, vote rail, actions, resolved",
+        "screens": "Forum thread replies, Docs comments",
+        "responsive": "Desktop thread column (~720px max); compact stacked reply rows, actions collapse to overflow"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/chat/workspace/forum/CommentNode.tsx",
+          "notes": "exported CommentNode; forum-scoped"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum thread comment nodes.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:959",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop thread column (~720px max); compact stacked reply rows, actions collapse to overflow"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum thread comment nodes.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:959",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop thread column (~720px max); compact stacked reply rows, actions collapse to overflow"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / Comment",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Comment",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "DocTreeRow",
+      "canonical": "DocTreeRow",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Active/Inactive/Nested/Proto, depth indent, icon, badge",
+        "screens": "Docs navigation tree",
+        "responsive": "Desktop 240-280px docs tree; compact full-width drawer rows with depth indent"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/docs/DocsNav.tsx",
+          "notes": "tree rows inline in DocsNav"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "notes": "Docs navigation tree rows.",
+          "usage": "production call sites: chat-forum-docs/src/documents/view.rs:327,362",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 240-280px docs tree; compact full-width drawer rows with depth indent"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "notes": "Docs navigation tree rows.",
+          "usage": "production call sites: chat-forum-docs/src/documents/view.rs:327,362",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 240-280px docs tree; compact full-width drawer rows with depth indent"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / DocTreeRow",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "DocTreeRow",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "ForumPostCard",
+      "canonical": "ForumPostCard",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Open/Resolved/Pinned, unread, deleted, compact, tags, author avatar + vote rail + comment count",
+        "screens": "Forum channel post feed cards",
+        "responsive": "Desktop 2-col card grid; compact single-column cards, vote rail compact horizontal"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/chat/workspace/forum/PostCard.tsx",
+          "notes": "exported ForumPostCard"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum feed post cards.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:570",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 2-col card grid; compact single-column cards, vote rail compact horizontal"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum feed post cards.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:570",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 2-col card grid; compact single-column cards, vote rail compact horizontal"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / ForumPostCard",
+            "variants": 3,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "ForumPostCard",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "TaskCard",
+      "canonical": "TaskCard",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Default/Selected/Dragging/Completed, priority, labels, assignee stack, due/meta",
+        "screens": "Projects board/list task cards",
+        "responsive": "Desktop board columns 296px; compact stacked cards with overflow menu (no move buttons)"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/projects/TaskBoard.tsx",
+          "notes": "board/list cards inline; see TaskList.tsx"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-projects/src/view.rs",
+          "notes": "Projects board/list task cards.",
+          "usage": "production call sites: chat-projects/src/view.rs:1963-1999 (call at 1969)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop board columns 296px; compact stacked cards with overflow menu (no move buttons)"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-projects/src/view.rs",
+          "notes": "Projects board/list task cards.",
+          "usage": "production call sites: chat-projects/src/view.rs:1963-1999 (call at 1969)",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop board columns 296px; compact stacked cards with overflow menu (no move buttons)"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / TaskCard",
+            "variants": 4,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "TaskCard",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "ThemeSwatchTile",
+      "canonical": "ThemeSwatchTile",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "selected/unselected, light/dark preview, palette name",
+        "screens": "Settings appearance theme swatches",
+        "responsive": "Desktop 3-col theme tile grid; compact 2-col grid; same selected/preview props"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/settings/controls/ThemeSection.tsx",
+          "notes": "swatch tiles inline"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-settings/src/view.rs",
+          "notes": "Settings appearance theme swatches.",
+          "usage": "production call sites: chat-settings/src/view.rs:972-986",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 3-col theme tile grid; compact 2-col grid; same selected/preview props"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-settings/src/view.rs",
+          "notes": "Settings appearance theme swatches.",
+          "usage": "production call sites: chat-settings/src/view.rs:972-986",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop 3-col theme tile grid; compact 2-col grid; same selected/preview props"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / ThemeSwatchTile",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "ThemeSwatchTile",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "VoteRail",
+      "canonical": "VoteRail",
+      "category": "composite",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Neutral/Up/Down, vertical rail, compact horizontal score pill",
+        "screens": "Forum post/comment voting rail, footer vote control",
+        "responsive": "Desktop vertical rail on card; compact horizontal score pill in footer"
+      },
+      "surfaces": {
+        "web": {
+          "status": "mapped",
+          "ref": "clients/web/src/components/chat/workspace/forum/VoteControl.tsx",
+          "notes": "VoteControl; vote rail layout in PostCard.tsx"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum post/comment vote rail.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:615,662",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop vertical rail on card; compact horizontal score pill in footer"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/forum/view.rs",
+          "notes": "Forum post/comment vote rail.",
+          "usage": "production call sites: chat-forum-docs/src/forum/view.rs:615,662",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop vertical rail on card; compact horizontal score pill in footer"
+        },
+        "design": {
+          "penpot": {
+            "status": "exact",
+            "master": "Notebook / VoteRail",
+            "variants": 1,
+            "ref": "penpot:Chat Design System (b3563a75-f2e8-801a-8009-1bf4b860dfe0) / 04 · Notebook — Foundations & Components",
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha).",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "VoteRail",
+            "variants": 3,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "RichContent",
+      "canonical": "RichContent",
+      "category": "web-primitive",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "paragraph/heading/bold/italic/code/link/mention/quote/list/attachment/image/rule, code blocks, on-accent",
+        "screens": "Chat messages, forum posts, docs excerpts",
+        "responsive": "Desktop transcript max ~720px, docs prose; compact 12px gutter, code blocks scroll horizontally"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/chat/RichContent.tsx",
+          "notes": "markdown renderer shared by chat/forum"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "notes": "Docs markdown renderer through RichContent/RichBlock.",
+          "usage": "production call sites: chat-forum-docs/src/documents/view.rs:223",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px, docs prose; compact 12px gutter, code blocks scroll horizontally"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-forum-docs/src/documents/view.rs",
+          "notes": "Docs markdown renderer through RichContent/RichBlock.",
+          "usage": "production call sites: chat-forum-docs/src/documents/view.rs:223",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Desktop transcript max ~720px, docs prose; compact 12px gutter, code blocks scroll horizontally"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master; rendered content handled inside bubbles/posts",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "RichContent",
+            "variants": 6,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "Tooltip",
+      "canonical": "Tooltip",
+      "category": "web-primitive",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "Label/Panel, side Top/Bottom/Left/Right, delay, shortcut, native help attach + anchored overlay",
+        "screens": "Hover/focus hints (title bar, icon buttons, metadata)",
+        "responsive": "Desktop hover/focus tooltip, side Top/Bottom/Left/Right; compact anchored/native-help, same variants"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/Tooltip.tsx",
+          "notes": "web-only primitive"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+          "notes": "Help assertions: chat-messaging/src/view.rs:1915,1942 (ElementInfo.help) and chat-projects/src/view.rs:3650-3654,3761; kit attach-once test chat-ui/tests/kit_api.rs:406 (trigger.help). Native hover/focus help + anchored Panel variants landed in kit/tooltip.rs.",
+          "usage": "production .help via Tooltip::attach: chat-messaging/src/view.rs:624,635,645,666,1673,1681; forum/view.rs:73-75; documents/view.rs:555-557; chat-projects/src/view.rs:1199,1271,1286,2501",
+          "tested": "clients/rune/crates/chat-ui/tests/kit_api.rs:406; view tests chat-messaging/src/view.rs:1915,1942 and chat-projects/src/view.rs:3650-3654,3761; kit_gallery.rs",
+          "responsive": "Desktop hover/focus tooltip, side Top/Bottom/Left/Right; compact anchored/native-help, same variants"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-messaging/src/view.rs; clients/rune/crates/chat-forum-docs/src/forum/view.rs; clients/rune/crates/chat-forum-docs/src/documents/view.rs; clients/rune/crates/chat-projects/src/view.rs",
+          "notes": "Help assertions: chat-messaging/src/view.rs:1915,1942 (ElementInfo.help) and chat-projects/src/view.rs:3650-3654,3761; kit attach-once test chat-ui/tests/kit_api.rs:406 (trigger.help). Native hover/focus help + anchored Panel variants landed in kit/tooltip.rs.",
+          "usage": "production .help via Tooltip::attach: chat-messaging/src/view.rs:624,635,645,666,1673,1681; forum/view.rs:73-75; documents/view.rs:555-557; chat-projects/src/view.rs:1199,1271,1286,2501",
+          "tested": "clients/rune/crates/chat-ui/tests/kit_api.rs:406; view tests chat-messaging/src/view.rs:1915,1942 and chat-projects/src/view.rs:3650-3654,3761; kit_gallery.rs",
+          "responsive": "Desktop hover/focus tooltip, side Top/Bottom/Left/Right; compact anchored/native-help, same variants"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master/state specimen",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "Tooltip",
+            "variants": 4,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    },
+    {
+      "id": "GradientMark",
+      "canonical": "GradientMark",
+      "category": "web-primitive",
+      "source": "rune-kit",
+      "spec": {
+        "variants": "inline pixel mark, optional hairline rule",
+        "screens": "Brand mark in headers/dialogs",
+        "responsive": "Inline pixel mark + optional hairline rule; identical desktop/compact"
+      },
+      "surfaces": {
+        "web": {
+          "status": "exact",
+          "ref": "clients/web/src/components/ui/GradientMark.tsx",
+          "notes": "web-only brand primitive"
+        },
+        "desktop": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-auth/src/ui.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "notes": "Brand mark in auth card + settings header.",
+          "usage": "production call sites: chat-auth/src/ui.rs:239; chat-settings/src/view.rs:386",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Inline pixel mark + optional hairline rule; identical desktop/compact"
+        },
+        "mobile": {
+          "status": "exact",
+          "ref": "clients/rune/crates/chat-auth/src/ui.rs; clients/rune/crates/chat-settings/src/view.rs",
+          "notes": "Brand mark in auth card + settings header.",
+          "usage": "production call sites: chat-auth/src/ui.rs:239; chat-settings/src/view.rs:386",
+          "tested": "production view call sites + clients/rune/crates/chat-ui/tests/{kit_api,kit_gallery}.rs",
+          "responsive": "Inline pixel mark + optional hairline rule; identical desktop/compact"
+        },
+        "design": {
+          "penpot": {
+            "status": "missing",
+            "master": null,
+            "variants": 0,
+            "ref": null,
+            "notes": "LEGACY Penpot Notebook (superseded by FigCraft; exempt, non-blocking alpha). No Notebook master; legacy library has Gradient Mark page only",
+            "legacy": true,
+            "supersededBy": "design.figcraft",
+            "blockingForAlpha": false
+          },
+          "figcraft": {
+            "status": "exact",
+            "set": "GradientMark",
+            "variants": 2,
+            "ref": "design/figcraft/FastChat-Notebook.figcraft · native set (component-catalog.json)",
+            "notes": "Verified against design/figcraft/component-catalog.json (51 sets / 158 variants)"
+          }
+        }
+      }
+    }
+  ],
+  "closureQueue": [
+    {
+      "id": "C5",
+      "owner": "design",
+      "priority": "P3",
+      "status": "exempt-legacy",
+      "blockingForAlpha": false,
+      "surfaces": [
+        "design.penpot"
+      ],
+      "ids": [
+        "CountBadge",
+        "Tabs",
+        "Dropdown",
+        "Spinner",
+        "Skeleton",
+        "ProgressBar",
+        "Card",
+        "CardHeader",
+        "Divider",
+        "Callout",
+        "PresenceDot",
+        "AvatarStack",
+        "NavItem",
+        "UserRow",
+        "LabelChip",
+        "DayDivider",
+        "TypingIndicator",
+        "PageHeader",
+        "OverlayPanel",
+        "SearchResultRow",
+        "SettingsSection",
+        "RichContent",
+        "Tooltip",
+        "GradientMark"
+      ],
+      "action": "Penpot Notebook missing masters (23) + Skeleton partial: EXEMPT / non-blocking alpha. Penpot library is superseded by FigCraft migration (51 native sets/158 variants); keep statuses unchanged as legacy historical evidence, do not expand Penpot for alpha."
+    },
+    {
+      "id": "C6",
+      "owner": "design",
+      "priority": "P3",
+      "status": "exempt-legacy",
+      "blockingForAlpha": false,
+      "surfaces": [
+        "design.penpot"
+      ],
+      "ids": [
+        "Skeleton"
+      ],
+      "action": "Skeleton generic block master vs SkeletonRow partial: EXEMPT / non-blocking alpha (covered by FigCraft Skeleton set; legacy Penpot frozen)."
+    }
+  ],
+  "penpotLegacy": {
+    "status": "legacy-superseded",
+    "supersededBy": "design.figcraft",
+    "blockingForAlpha": false,
+    "reason": "Penpot Notebook library is historical reference; FigCraft migration (51 sets / 158 variants) is the active design source. C5/C6 exempt from alpha gate per coordination update."
+  },
+  "closedClosure": [
+    {
+      "id": "C9",
+      "owner": "native integration/view worker + design-system",
+      "closed": "2026-12-22",
+      "action": "Closed: Tooltip adopted production-exact via Tooltip::attach -> native .help (4 files, 12 attach sites: messaging 624,635,645,666,1673,1681; forum 73-75; documents 555-557; projects 1199,1271,1286,2501; kit attach test kit_api.rs:406; help view assertions). Dropdown mapped via real interactive search match-mode menu (search/view.rs:195 trigger, :268 menu_panel, :250 menu_item; controller.rs:71,146,250,632; headless tests view_headless.rs:405 covers open/focus/select/Escape/outside). Dead `segmented_control` wrapper + `Segment` removed; SegmentedControl remains mapped via Projects/Settings primitives. All TODO(native) markers cleared; CATALOG 51; gallery tests 11 pass. Remaining non-gate item: human golden visual signoff."
+    },
+    {
+      "id": "C3/C8",
+      "owner": "native integration/view worker (3 workers)",
+      "closed": "2026-12-22",
+      "action": "Production adoption landed for 22/24 previously unused kit components: 21 exact with production call sites (MessageBubble, DayDivider, TypingIndicator, AttachmentCard, PresenceDot, RoomRow, RailItem, UserRow, SearchField, Toast, Skeleton, CardHeader, ProgressBar, Tabs, TaskCard, ThemeSwatchTile, GradientMark, VoteRail, ForumPostCard, Comment, RichContent, DocTreeRow) + SegmentedControl mapped via active segment_item/segmented_track primitives in Projects/Settings. Helpers added: ReplyPreview.key/MessageBubble accessors (kit/chat.rs), search_field_input (kit/data.rs)."
+    },
+    {
+      "id": "C1",
+      "owner": "web",
+      "closed": "2026-12-22",
+      "action": "Web shared primitives extracted: Callout.tsx, Checkbox.tsx, NavItem.tsx, PageHeader.tsx, ProgressBar.tsx added under clients/web/src/components/ui/ and adopted; web 51/51 exact/mapped (0 partial/missing)."
+    },
+    {
+      "id": "C4",
+      "owner": "native",
+      "closed": "2026-12-22",
+      "action": "9 previously missing kit components landed in Rune: CATALOG 51 entries; Comment/VoteRail/ForumPostCard (forum.rs), TaskCard (projects.rs), DocTreeRow (docs.rs), ThemeSwatchTile + GradientMark (appearance.rs), RichContent (rich.rs), Tooltip (tooltip.rs), with variants/states + kit_api/kit_gallery tests. Classified `unused` on desktop/mobile until production-wired under C3."
+    },
+    {
+      "id": "C7",
+      "owner": "design",
+      "closed": "2026-12-22",
+      "action": "FigCraft rebuild landed at design/figcraft/: 51 native component sets / 158 variants (42 prior kit + 9 new), 0 obsolete sets; component-catalog.json verified against manifest; all 51 canonical components exact on design.figcraft."
+    }
+  ]
+}

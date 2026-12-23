@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# x86_64-w64-mingw32-gcc drop-in backed by `zig cc` for cargo/cc-rs.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/zig-windows-cc.sh" "$@"

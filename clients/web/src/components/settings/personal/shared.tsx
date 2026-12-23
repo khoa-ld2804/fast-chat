@@ -1,4 +1,5 @@
 import { Slot, component$, type JSXChildren, type QRL } from "@qwik.dev/core";
+import { PageHeader } from "~/components/ui/PageHeader";
 import { Switch } from "~/components/ui/Switch";
 import { cx } from "~/components/ui/cx";
 
@@ -19,21 +20,19 @@ export const PersonalHeader = component$<{
   description: string;
   meta?: string;
 }>((props) => (
-  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-    <div class="min-w-0">
-      <h2 class="m-0 font-display text-[19px] leading-tight font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-        {props.title}
-      </h2>
-      <p class="mt-1 max-w-[58ch] text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-        {props.description}
-      </p>
-    </div>
-    {props.meta ? (
-      <span class="mt-0.5 shrink-0 font-mono text-[10.5px] text-[var(--text-tertiary)]">
-        {props.meta}
-      </span>
-    ) : null}
-  </header>
+  <PageHeader
+    as="h2"
+    size="sm"
+    title={props.title}
+    subtitle={props.description}
+    actions={
+      props.meta ? (
+        <span class="mt-0.5 font-mono text-[10.5px] text-[var(--text-tertiary)]">
+          {props.meta}
+        </span>
+      ) : undefined
+    }
+  />
 ));
 
 /** Square-chrome settings card (big-round feature card, never a pill). */

@@ -4,6 +4,8 @@ import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Avatar } from "~/components/ui/Avatar";
 import { Button } from "~/components/ui/Button";
+import { Callout } from "~/components/ui/Callout";
+import { PageHeader } from "~/components/ui/PageHeader";
 import type { Project } from "~/core/projects/types.ts";
 import { sortProjectsForHome } from "~/core/projects/selectors.ts";
 import { VisibilityChip } from "./badges";
@@ -103,20 +105,18 @@ export const ProjectsHome = component$<ProjectsHomeProps>((props) => {
 
       <main class="min-h-0 flex-1 overflow-y-auto">
         <div class="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 py-5 sm:px-6 sm:py-7">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="font-display text-[19px] leading-tight font-semibold tracking-[-0.02em]">
-                {archivedFilter === "archived" ? "Archived projects" : "Your projects"}
-              </h2>
-              <p class="mt-1 text-[12.5px] text-[var(--text-secondary)]">
-                Turn chat decisions into tracked work with your team.
-              </p>
-            </div>
-            <Button size="sm" onClick$={() => props.onCreate$()}>
-              <Icon name="plus" size={14} />
-              New project
-            </Button>
-          </div>
+          <PageHeader
+            as="h2"
+            size="sm"
+            title={archivedFilter === "archived" ? "Archived projects" : "Your projects"}
+            subtitle="Turn chat decisions into tracked work with your team."
+            actions={
+              <Button size="sm" onClick$={() => props.onCreate$()}>
+                <Icon name="plus" size={14} />
+                New project
+              </Button>
+            }
+          />
 
           <div role="tablist" aria-label="Project status" class="inline-flex w-fit items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--surface-1)] p-1">
             <button
@@ -148,18 +148,22 @@ export const ProjectsHome = component$<ProjectsHomeProps>((props) => {
           </div>
 
           {props.error ? (
-            <div
+            <Callout
+              tone="neutral"
+              icon="alert-circle"
               role="alert"
-              class="flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-1)] px-4 py-3 text-[13px]"
+              actions={
+                props.onRetry$ ? (
+                  <Button size="sm" variant="secondary" onClick$={() => props.onRetry$?.()}>
+                    Retry
+                  </Button>
+                ) : null
+              }
             >
-              <Icon name="alert-circle" size={15} class="text-[var(--danger)]" />
-              <span class="min-w-0 flex-1 text-[var(--text-secondary)]">{props.error}</span>
-              {props.onRetry$ ? (
-                <Button size="sm" variant="secondary" onClick$={() => props.onRetry$?.()}>
-                  Retry
-                </Button>
-              ) : null}
-            </div>
+              <span class="min-w-0 flex-1 text-[12.5px] text-[var(--text-secondary)]">
+                {props.error}
+              </span>
+            </Callout>
           ) : null}
 
           {props.loading && visible.length === 0 ? (

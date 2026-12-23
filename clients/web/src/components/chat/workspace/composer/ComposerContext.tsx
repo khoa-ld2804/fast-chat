@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { ProgressBar } from "~/components/ui/ProgressBar";
 import { cx, type ChatAttachment, type ChatReplyRef } from "../../primitives";
 
 export interface ComposerReplyContextProps {
@@ -146,19 +147,14 @@ export const ComposerAttachmentChip = component$<ComposerAttachmentChipProps>((p
           </button>
         </div>
         {uploading && !failed && (
-          <div
-            class="absolute inset-x-0 bottom-0 h-[3px] bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]"
-            role="progressbar"
-            aria-label={`Uploading ${attached.name}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pct}
-          >
-            <div
-              class="h-full bg-[var(--accent)] transition-[width] duration-150"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
+          <ProgressBar
+            value={pct}
+            size="sm"
+            label={`Uploading ${attached.name}`}
+            track="accent"
+            rounded="none"
+            class="absolute inset-x-0 bottom-0"
+          />
         )}
       </div>
     </div>

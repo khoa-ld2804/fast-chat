@@ -1,0 +1,216 @@
+[workspace]
+members = [
+    ".",
+    "crates/chat-proto",
+    "crates/chat-core",
+    "crates/chat-platform",
+    "crates/chat-ui",
+    "crates/chat-auth",
+    "crates/chat-messaging",
+    "crates/chat-search",
+    "crates/chat-forum-docs",
+    "crates/chat-projects",
+    "crates/chat-settings",
+    "crates/chat-markdown",
+    "crates/chat-cache",
+    "crates/chat-alloc-probe",
+]
+# A root package plus workspace members otherwise makes bare `cargo test`
+# select only the root package; include every member so `cargo test` from
+# `clients/rune` runs the whole foundation suite.
+default-members = [
+    ".",
+    "crates/chat-proto",
+    "crates/chat-core",
+    "crates/chat-platform",
+    "crates/chat-ui",
+    "crates/chat-auth",
+    "crates/chat-messaging",
+    "crates/chat-search",
+    "crates/chat-forum-docs",
+    "crates/chat-projects",
+    "crates/chat-settings",
+    "crates/chat-markdown",
+    "crates/chat-cache",
+    "crates/chat-alloc-probe",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+# rfd 0.18 (desktop file picker) requires 1.92; Rune's pinned toolchain is 1.99.1.
+rust-version = "1.92"
+license = "MIT"
+
+[workspace.dependencies]
+chat-proto = { path = "crates/chat-proto" }
+chat-core = { path = "crates/chat-core" }
+chat-platform = { path = "crates/chat-platform" }
+chat-ui = { path = "crates/chat-ui" }
+chat-auth = { path = "crates/chat-auth" }
+chat-messaging = { path = "crates/chat-messaging" }
+chat-search = { path = "crates/chat-search" }
+chat-forum-docs = { path = "crates/chat-forum-docs" }
+chat-projects = { path = "crates/chat-projects" }
+chat-settings = { path = "crates/chat-settings" }
+chat-markdown = { path = "crates/chat-markdown" }
+chat-cache = { path = "crates/chat-cache" }
+chat-alloc-probe = { path = "crates/chat-alloc-probe" }
+
+# Pinned Rune revision (pre-release API). Keep this rev in sync with the
+# Rune spike/examples; do not use a floating branch.
+rune = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, features = [
+    "full-runtime",
+    "text-edit",
+    "icons",
+    "accessibility",
+    "cpu-boot",
+    # First-class virtualized lists (`El::virtual_rows*`) for long chat/forum/lists.
+    "virtual-list",
+    # Full paint shader path (rounded corners, borders, shadows, gradients,
+    # icons, text). Without it Rune boots Uber::FlatCore (rect + glyph only).
+    "uber-shaders",
+] }
+rune-notify = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8" }
+# Direct hook target for the Linux rule-based word segmenter (no system ICU dlopen).
+rune-text-types = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false }
+# Windows `win-setup` self-extracting overlay / `--uninstall` entrypoint.
+rune-update = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, features = ["win-install"] }
+
+prost = "0.14.6"
+prost-types = "0.14.6"
+tonic = { version = "0.14.11", default-features = false, features = ["codegen", "channel", "transport", "tls-ring", "tls-native-roots"] }
+tonic-prost = "0.14.11"
+tonic-prost-build = "0.14.11"
+protox = "0.10.0"
+
+tokio = { version = "1.48", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-native-roots"] }
+futures-util = "0.3.31"
+bytes = "1.10"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = { version = "1.17", features = ["v4"] }
+url = "2.5"
+tracing = "0.1"
+
+[package]
+name = "chat-rune"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Fast Chat native client (Rune, desktop + mobile from one Rust codebase)"
+
+[lib]
+name = "chat_rune"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+chat-core.workspace = true
+chat-cache.workspace = true
+chat-platform.workspace = true
+chat-ui.workspace = true
+chat-auth.workspace = true
+chat-messaging.workspace = true
+chat-search.workspace = true
+chat-forum-docs.workspace = true
+chat-projects.workspace = true
+chat-settings.workspace = true
+prost-types.workspace = true
+rune.workspace = true
+rune-text-types.workspace = true
+tokio.workspace = true
+chat-alloc-probe = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rune-update = { workspace = true }
+
+# Target-specific Rune features stay off other platforms so feature unification
+# does not drag desktop-only subsystems into mobile (or vice versa). Resolver 2
+# unions these with the workspace `rune` dependency only on matching targets.
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+# Linux/BSD desktop: X11 windows, clipboard/drag-drop fallback, X11 shortcuts.
+rune = { workspace = true, features = ["x11"] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+# macOS/iOS: Rune's direct Metal backend (no wgpu fallback exists). Without this
+# Rune compiles its no-op GPU backend on Apple targets.
+rune = { workspace = true, features = ["metal-backend"] }
+
+# Platform metadata consumed by `rune bundle` (desktop) and `rune android build`
+# (mobile). Values are defaults; scripts pass per-OS overrides where needed.
+[package.metadata.rune.bundle]
+name = "Fast Chat"
+id = "dev.fastchat.rune"
+schemes = ["fastchat"]
+min_macos = "13.0"
+copyright = "Fast Chat"
+icon = "assets/icons/fastchat.png"
+resources = [
+  "LICENSE:licenses/LICENSE",
+  "NOTICE:licenses/NOTICE",
+  "assets/fonts/OFL-BricolageGrotesque.txt:licenses/OFL-BricolageGrotesque.txt",
+  "assets/fonts/OFL-Caveat.txt:licenses/OFL-Caveat.txt",
+  "assets/fonts/OFL-Geist.txt:licenses/OFL-Geist.txt",
+  "assets/fonts/OFL-NotoColorEmoji.txt:licenses/OFL-NotoColorEmoji.txt",
+  "assets/fonts/Apache-2.0-DroidSansFallback.txt:licenses/Apache-2.0-DroidSansFallback.txt",
+  "assets/fonts/OFL-PatrickHand.txt:licenses/OFL-PatrickHand.txt",
+]
+
+[features]
+# Desktop/CI agent tooling (`--snap`, `--list-scenes`, `--tree`) is opt-in so
+# release/package builds stay lean (no devtools/headless/json/static-html).
+# Dev/headless commands pass `--features desktop-tools`; release builds need
+# `rune/tooling` (not just `devtools`, which only enables argument parsing
+# under `debug_assertions`) so headless flags skip windowing.
+# Mobile builds pass `--no-default-features --features mobile-render` to stay
+# on the same lean base plus the full uber shader path required by rounded
+# surfaces, shadows, gradients, icons and text.
+default = []
+desktop-tools = ["rune/devtools", "rune/tooling"]
+mobile-render = ["rune/uber-shaders"]
+# Exact global allocation counters + per-frame/exit summary (env FASTCHAT_ALLOC_TRACE=1).
+alloc-trace = ["dep:chat-alloc-probe"]
+
+[package.metadata.rune.android]
+manifest = "mobile/android/AndroidManifest.xml"
+lib_name = "chat_rune"
+# Adaptive launcher icon resources (mipmap-anydpi-v26 + drawable vector foreground).
+res = "mobile/android/res"
+
+[dev-dependencies]
+uuid.workspace = true
+serde_json.workspace = true
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+codegen-units = 32
+
+[profile.dev.package."*"]
+debug = false
+codegen-units = 16
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+debug = false
+incremental = false
+overflow-checks = false
+
+# Linux memory: keep Rune's system-ICU `dlopen` path out of the binary
+# (`vendor/rune-text`, one-line gate in `segmenter/unix.rs::icu`).
+[patch."https://github.com/anomalyco/rune"]
+rune-text = { path = "vendor/rune-text" }
+# Linux memory: grow glyph atlas CPU rows in 256 KiB steps instead of
+# power-of-two doubling (4 MiB page capacity for ~300 KiB of used rows).
+rune-text-raster = { path = "vendor/rune-text-raster" }
+# Linux memory: CPU Wayland frame pool uses two 4 MiB slots instead of three,
+# keeping double buffering while saving one resident staging slot.
+rune-host = { path = "vendor/rune-host" }

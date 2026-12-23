@@ -1,0 +1,731 @@
+//! `text-wrap-style: pretty` as Chromium wraps it (Blink's `ScoreLineBreaker`,
+//! `third_party/blink/renderer/core/layout/inline/score_line_breaker.cc`): lines break greedily,
+//! then a paragraph whose last line is one word shorter than a third of the line is broken again
+//! over its last four lines (fewer when it has fewer), scoring each line by the square of the
+//! room it leaves and penalising a break before the last word. The line count stays the greedy
+//! one, so a text's height never moves. Pages that set it, as OpenCode's Desktop does on every
+//! element, move a lone last word down with the one before it.
+
+use std::cell::{Cell, RefCell, RefMut};
+use std::ops::Range;
+
+use rune_core::fx::{FxBuildHasher, FxHashMap};
+use rune_core::rest_hooks::{hash_usable_cap, register_thread_rest_hook, register_thread_trim_hook};
+use rune_unicode::{LineBreakOptions, line_break_boundaries};
+
+use crate::engine::{BreakReason, BrokenParagraph, InlineBoxKind, LineView, PositionedItem};
+
+/// Merges OS-delegated Southeast Asian (`th`, `lo`, `km`, `my`) dictionary break opportunities
+/// into `breaks` on Windows (`icu.dll`), Apple (`libicucore.A.dylib`), Android (`libicu.so`),
+/// and Linux/BSD (`libicuuc.so`). ASCII and non-SEA spans return immediately with zero
+/// allocations.
+#[cfg(any(target_os = "windows", target_vendor = "apple", target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))]
+fn merge_os_sea_line_breaks(
+    slice: &str,
+    span_start: usize,
+    span_end: usize,
+    no_wrap_ranges: &[(usize, usize)],
+    breaks: &mut Vec<usize>,
+) {
+    if slice.is_ascii() {
+        return;
+    }
+    let sea_runs: Vec<(usize, usize)> = crate::segmenter::complex_script_runs(slice)
+        .into_iter()
+        .filter_map(|(s, e, lang)| {
+            (matches!(lang, "th" | "lo" | "km" | "my") && slice[s..e].chars().nth(1).is_some())
+                .then_some((s, e))
+        })
+        .collect();
+    if sea_runs.is_empty() {
+        return;
+    }
+    let before = breaks.len();
+    let mut analyzer = crate::engine::Analyzer::new();
+    let mut analysis = crate::engine::Analysis::default();
+    for (rs, re) in sea_runs {
+        let run = &slice[rs..re];
+        analyzer.analyze(
+            run,
+            crate::engine::BaseDirection::Auto,
+            crate::engine::AnalysisMode::default(),
+            crate::engine::LineBreakConfig::default(),
+            &[],
+            &mut analysis,
+        );
+        for ((rel, _), info) in run.char_indices().zip(analysis.char_info()) {
+            if rel > 0 && info.is_soft_wrap_before() {
+                let b = span_start + rs + rel;
+                if b > span_start
+                    && b < span_end
+                    && !no_wrap_ranges.iter().any(|&(s, e)| s < b && b < e)
+                {
+                    breaks.push(b);
+                }
+            }
+        }
+    }
+    if breaks.len() > before {
+        rune_core::sort::sort_usize(breaks);
+        breaks.dedup();
+    }
+}
+
+/// Fills `breaks` with interior soft-break byte offsets in `text[span]`, excluding any inside
+/// `no_wrap_ranges`.
+///
+/// On Windows, Apple (macOS/iOS), Android, and Linux/BSD, merges OS-delegated Southeast Asian
+/// (`th`, `lo`, `km`, `my`) dictionary break opportunities into the rule-based break list.
+fn line_breaks_into(
+    text: &str,
+    span: Range<usize>,
+    no_wrap_ranges: &[(usize, usize)],
+    breaks: &mut Vec<usize>,
+) {
+    breaks.clear();
+    let slice = &text[span.clone()];
+    breaks.extend(
+        line_break_boundaries(slice, LineBreakOptions::default())
+            .map(|b| span.start + b)
+            .filter(|&b| b > span.start && b < span.end && !no_wrap_ranges.iter().any(|&(s, e)| s < b && b < e)),
+    );
+    #[cfg(any(target_os = "windows", target_vendor = "apple", target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))]
+    merge_os_sea_line_breaks(slice, span.start, span.end, no_wrap_ranges, breaks);
+}
+
+#[cfg(test)]
+fn line_breaks(text: &str, span: Range<usize>, no_wrap_ranges: &[(usize, usize)]) -> Vec<usize> {
+    let mut breaks = Vec::new();
+    line_breaks_into(text, span, no_wrap_ranges, &mut breaks);
+    breaks
+}
+
+pub use rune_text_types::spec::{pretty_wrap, set_pretty_wrap};
+
+/// Blink's `kMaxLinesForOptimal`: only a paragraph's last lines are broken again.
+const MAX_LINES: usize = 4;
+/// `kOrphansPenalty`, on a break before the last word (CSS px squared, as the line scores).
+const ORPHANS_PENALTY: f32 = 10_000.0;
+/// `kScoreOverfull`.
+const OVERFULL: f32 = 1e12;
+/// `kLastLinePenaltyMultiplier`.
+const LAST_LINE_PENALTY: f32 = 4.0;
+/// `LayoutUnit::AddEpsilon`: a line fits up to 1/64 px past its width.
+const EPSILON: f32 = 1.0 / 64.0;
+/// Maximum element capacity retained per buffer in [`PrettyScratch`] after each call.
+const MAX_RETAINED_CAP: usize = 1_024;
+/// Warm element capacity retained per buffer in [`PrettyScratch`] during active trim passes.
+const ACTIVE_TRIM_CAP: usize = 256;
+
+/// A break opportunity: where the next line would start and where this one would end (before
+/// the spaces it hangs), in CSS px from the start of the stretch, and the byte it breaks before.
+#[derive(Clone, Copy)]
+struct Candidate {
+    at: usize,
+    no_break: f32,
+    if_break: f32,
+    penalty: f32,
+}
+
+#[derive(Clone, Copy)]
+struct BoxInfo {
+    index: usize,
+    keep_with_prev: bool,
+    keep_with_next: bool,
+    transparent_zero: bool,
+}
+
+struct PrettyCtx<'a> {
+    layout: &'a BrokenParagraph,
+    text: &'a str,
+    no_wrap_ranges: &'a [(usize, usize)],
+    font_size: f32,
+    scale: f32,
+    max_width: f32,
+}
+
+struct PrettyScratch {
+    breaks: Vec<usize>,
+    clusters: Vec<(usize, f32, f32, bool)>,
+    cands: Vec<Candidate>,
+    scores: Vec<(f32, usize, usize)>,
+    boxes: FxHashMap<u64, BoxInfo>,
+    out: Vec<((usize, usize), f32)>,
+}
+
+impl PrettyScratch {
+    const fn new() -> Self {
+        Self {
+            breaks: Vec::new(),
+            clusters: Vec::new(),
+            cands: Vec::new(),
+            scores: Vec::new(),
+            boxes: FxHashMap::with_hasher(FxBuildHasher),
+            out: Vec::new(),
+        }
+    }
+
+    fn clear(&mut self) {
+        self.breaks.clear();
+        self.clusters.clear();
+        self.cands.clear();
+        self.scores.clear();
+        self.boxes.clear();
+        self.out.clear();
+    }
+
+    fn trim_to(&mut self, max_cap: usize) {
+        trim_vec(&mut self.breaks, max_cap);
+        trim_vec(&mut self.clusters, max_cap);
+        trim_vec(&mut self.cands, max_cap);
+        trim_vec(&mut self.scores, max_cap);
+        trim_map(&mut self.boxes, max_cap);
+        trim_vec(&mut self.out, max_cap);
+    }
+
+    fn clear_all(&mut self) {
+        *self = Self::new();
+    }
+}
+
+#[inline]
+fn trim_vec<T>(vec: &mut Vec<T>, max_cap: usize) {
+    vec.clear();
+    if vec.capacity() > max_cap {
+        *vec = Vec::new();
+    }
+}
+
+#[inline]
+fn trim_map<K, V>(map: &mut FxHashMap<K, V>, max_cap: usize) {
+    map.clear();
+    if map.capacity() > hash_usable_cap(max_cap) {
+        *map = FxHashMap::with_hasher(FxBuildHasher);
+    }
+}
+
+rune_core::tls::thread_local! {
+    static PRETTY_SCRATCH: RefCell<PrettyScratch> = const { RefCell::new(PrettyScratch::new()) };
+    static PRETTY_HOOKS_REGISTERED: Cell<bool> = const { Cell::new(false) };
+}
+
+fn clear_pretty_scratch() {
+    PRETTY_SCRATCH
+        .try_with(|cell| {
+            if let Ok(mut scratch) = cell.try_borrow_mut() {
+                scratch.clear_all();
+            }
+        })
+        .ok();
+}
+
+fn trim_pretty_scratch_active() {
+    PRETTY_SCRATCH
+        .try_with(|cell| {
+            if let Ok(mut scratch) = cell.try_borrow_mut() {
+                scratch.trim_to(ACTIVE_TRIM_CAP);
+            }
+        })
+        .ok();
+}
+
+fn with_pretty_scratch<R>(f: impl FnOnce(&mut PrettyScratch) -> R) -> R {
+    struct ScratchGuard<'a>(RefMut<'a, PrettyScratch>);
+    impl Drop for ScratchGuard<'_> {
+        fn drop(&mut self) {
+            self.0.trim_to(MAX_RETAINED_CAP);
+        }
+    }
+    if !PRETTY_HOOKS_REGISTERED.try_with(|c| c.replace(true)).unwrap_or(true) {
+        register_thread_rest_hook(clear_pretty_scratch);
+        register_thread_trim_hook(trim_pretty_scratch_active);
+    }
+    let mut f = Some(f);
+    if let Ok(res) = PRETTY_SCRATCH.try_with(|cell| {
+        let run = f.take().expect("pretty scratch closure consumed once");
+        match cell.try_borrow_mut() {
+            Ok(guard) => {
+                let mut scoped = ScratchGuard(guard);
+                scoped.0.clear();
+                run(&mut scoped.0)
+            }
+            Err(_) => run(&mut PrettyScratch::new()),
+        }
+    }) {
+        return res;
+    }
+    f.expect("pretty scratch closure consumed once")(&mut PrettyScratch::new())
+}
+
+/// Passes the room each line of a paragraph's last stretch gets to break as Chromium's pretty
+/// wrapping does to `f`: `((paragraph, line in it), room)` in device px, backed by thread-local
+/// scratch storage. Empty when every greedy line stands. `layout` is broken greedily at
+/// `max_width` (device px) and unindented; `font_size` is its style's, in points.
+pub(super) fn with_caps<R>(
+    layout: &BrokenParagraph,
+    text: &str,
+    no_wrap_ranges: &[(usize, usize)],
+    font_size: f32,
+    scale: f32,
+    max_width: f32,
+    f: impl FnOnce(&[((usize, usize), f32)]) -> R,
+) -> R {
+    let line_count = layout.len();
+    if line_count < 2 {
+        return f(&[]);
+    }
+    let ctx = PrettyCtx { layout, text, no_wrap_ranges, font_size, scale, max_width };
+    let (mut start, mut para) = (0, 0);
+    let first_hit = loop {
+        if start >= line_count {
+            return f(&[]);
+        }
+        let end = paragraph_end(layout, start, line_count);
+        if let Some(cont_px) = eligible_cont_px(&ctx, start, end) {
+            break (start, end, para, cont_px);
+        }
+        para += 1;
+        start = end + 1;
+    };
+    with_pretty_scratch(|scratch| {
+        let mut boxes_loaded = false;
+        let (first_start, first_end, mut para, first_cont_px) = first_hit;
+        if let Some((rooms, len)) = paragraph(&ctx, first_start, first_end, first_cont_px, &mut boxes_loaded, scratch) {
+            scratch.out.extend(rooms[..len].iter().map(|&(line, room)| ((para, line), room)));
+        }
+        para += 1;
+        let mut start = first_end + 1;
+        while start < line_count {
+            let end = paragraph_end(layout, start, line_count);
+            if let Some(cont_px) = eligible_cont_px(&ctx, start, end) {
+                if let Some((rooms, len)) = paragraph(&ctx, start, end, cont_px, &mut boxes_loaded, scratch) {
+                    scratch.out.extend(rooms[..len].iter().map(|&(line, room)| ((para, line), room)));
+                }
+            }
+            para += 1;
+            start = end + 1;
+        }
+        f(&scratch.out)
+    })
+}
+
+#[inline]
+fn paragraph_end(layout: &BrokenParagraph, start: usize, line_count: usize) -> usize {
+    let mut end = start;
+    while end + 1 < line_count && layout.get(end).is_some_and(|l| l.break_reason() != BreakReason::Explicit) {
+        end += 1;
+    }
+    end
+}
+
+#[inline]
+fn is_sliceable(line: LineView<'_>, text_len: usize) -> bool {
+    let r = line.text_range();
+    r.start <= r.end && r.end <= text_len
+}
+
+/// Inline boxes (a pill's chip, a link's icon) take room in a line: records each in-flow box's
+/// metadata by id into `boxes`. Leaves `boxes` unallocated when `layout` has no in-flow boxes.
+fn load_boxes(layout: &BrokenParagraph, boxes: &mut FxHashMap<u64, BoxInfo>) {
+    for b in layout.inline_boxes() {
+        if b.kind != InlineBoxKind::InFlow {
+            continue;
+        }
+        boxes.entry(b.id).or_insert(BoxInfo {
+            index: b.index,
+            keep_with_prev: b.keep_with_prev,
+            keep_with_next: b.keep_with_next,
+            transparent_zero: b.transparent_break && b.width == 0.0,
+        });
+    }
+}
+
+/// `range` of `text` without the spaces and line break that end it.
+fn trimmed(text: &str, range: Range<usize>) -> Range<usize> {
+    let s = &text[range.clone()];
+    range.start..range.start + s.trim_end().len()
+}
+
+/// Returns the continuation-line indent (device px) when `layout[start..=end]` satisfies all
+/// `ShouldOptimize` and eligibility preconditions, testing the cheap last-line width and isolate
+/// gates before scanning earlier lines' runs.
+fn eligible_cont_px(ctx: &PrettyCtx<'_>, start: usize, end: usize) -> Option<f32> {
+    if end <= start {
+        return None;
+    }
+    let first = ctx.layout.get(start)?;
+    let second = ctx.layout.get(start + 1)?;
+    let last = ctx.layout.get(end)?;
+    let m0 = first.metrics();
+    let m1 = second.metrics();
+    let m = last.metrics();
+    let cont_px = m1.indent + (m1.inline_min_coord - m0.inline_min_coord).max(0.0);
+    // `ShouldOptimize`: a last line shorter than a third of its available line width, with no
+    // break inside it. Keep `<=` / `>=` verbatim so `NaN` behavior stays identical.
+    let last_room = (ctx.max_width - cont_px).max(0.0);
+    if last_room <= 0.0 || m.advance - m.hanging_advance >= last_room / 3.0 {
+        return None;
+    }
+    if last.break_reason() == BreakReason::Emergency {
+        return None;
+    }
+    let text_len = ctx.text.len();
+    let last_range = last.text_range();
+    if last_range.start > last_range.end || last_range.end > text_len {
+        return None;
+    }
+    // Nor when the last line holds an isolate (`unicode-bidi: isolate`, as Desktop sets on inline
+    // code): Chromium then keeps the greedy lines. Measured in official Desktop on Windows, 1x: a
+    // paragraph whose last word is inline code keeps `… for` / `session.renamed.`; the same words
+    // as plain text, or in a plain `<span>`, move `for` down; an isolate on an earlier line doesn't
+    // stop it.
+    if ctx.text[last_range].chars().any(|c| ('\u{2066}'..='\u{2069}').contains(&c)) {
+        return None;
+    }
+    // A line that holds no text (only an inline box) reports an empty range at `usize::MAX`:
+    // nothing here can slice such a line, so keep the greedy breaks. A word broken inside to fit
+    // (`wrap_anywhere`'s overflow-wrap) also keeps the greedy lines: Blink turns the score breaker
+    // off once a line overflows and breaks again (`RetryAfterOverflow`).
+    for idx in start..end {
+        let line = ctx.layout.get(idx)?;
+        if !is_sliceable(line, text_len) || line.break_reason() == BreakReason::Emergency {
+            return None;
+        }
+    }
+    for idx in start..=end {
+        let line = ctx.layout.get(idx)?;
+        if line.runs().any(|r| r.is_rtl()) {
+            return None;
+        }
+    }
+    Some(cont_px)
+}
+
+fn filter_breaks_for_boxes(text: &str, boxes: &FxHashMap<u64, BoxInfo>, breaks: &mut Vec<usize>) {
+    if boxes.is_empty() || breaks.is_empty() {
+        return;
+    }
+    let is_hws = |ch: char| {
+        matches!(
+            ch,
+            ' ' | '\t' | '\u{00A0}' | '\u{1680}' | '\u{2000}'..='\u{200A}'
+                | '\u{202F}' | '\u{205F}' | '\u{3000}'
+        )
+    };
+    breaks.retain(|&b| {
+        !boxes.values().any(|info| {
+            let idx = info.index;
+            let forbid_prev = info.keep_with_prev && b <= idx && {
+                let mut prev_ws = idx;
+                if prev_ws <= text.len() && text.is_char_boundary(prev_ws) {
+                    for ch in text[..prev_ws].chars().rev() {
+                        if is_hws(ch) {
+                            prev_ws -= ch.len_utf8();
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                b >= prev_ws
+            };
+            let forbid_next = info.keep_with_next && b > idx && {
+                let mut after_ws = idx;
+                if after_ws <= text.len() && text.is_char_boundary(after_ws) {
+                    for ch in text[after_ws..].chars() {
+                        if is_hws(ch) {
+                            after_ws += ch.len_utf8();
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                b <= after_ws
+            };
+            forbid_prev || forbid_next
+        })
+    });
+}
+
+/// The line breaks one paragraph's lines take instead, as `(line in the paragraph, room)`.
+fn paragraph(
+    ctx: &PrettyCtx<'_>,
+    start: usize,
+    end: usize,
+    cont_px: f32,
+    boxes_loaded: &mut bool,
+    scratch: &mut PrettyScratch,
+) -> Option<([(usize, f32); MAX_LINES - 1], usize)> {
+    let n = end - start + 1;
+    let first = n.saturating_sub(MAX_LINES);
+    let window_start = start + first;
+    let window_len = n - first;
+    let first_line = ctx.layout.get(window_start)?;
+    let last = ctx.layout.get(end)?;
+    let last_words = trimmed(ctx.text, last.text_range());
+    let span = first_line.text_range().start..last_words.end;
+    line_breaks_into(ctx.text, span.clone(), ctx.no_wrap_ranges, &mut scratch.breaks);
+    if !*boxes_loaded {
+        load_boxes(ctx.layout, &mut scratch.boxes);
+        *boxes_loaded = true;
+    }
+    filter_breaks_for_boxes(ctx.text, &scratch.boxes, &mut scratch.breaks);
+    if scratch.breaks.iter().any(|&b| b > last_words.start && b < last_words.end) {
+        return None;
+    }
+    // Each cluster's byte, x from the stretch's start and advance, and whether it's a space. An
+    // inline box is a cluster at its byte, before the text that follows it there.
+    scratch.clusters.clear();
+    let mut x = 0.0;
+    for line_idx in window_start..=end {
+        let line = ctx.layout.get(line_idx)?;
+        for item in line.items() {
+            match item {
+                PositionedItem::GlyphRun(g) => {
+                    for c in g.clusters() {
+                        let advance = c.advance();
+                        scratch.clusters.push((
+                            c.text_range().start,
+                            x,
+                            advance,
+                            c.is_space_or_nbsp() || c.is_hard_line_break(),
+                        ));
+                        x += advance;
+                    }
+                }
+                PositionedItem::InlineBox(b) => {
+                    let info = scratch.boxes.get(&b.id).copied();
+                    if info.is_some_and(|i| i.transparent_zero && !i.keep_with_prev && !i.keep_with_next) {
+                        continue;
+                    }
+                    let at = info.map_or(0, |i| i.index);
+                    scratch.clusters.push((at, x, b.width, false));
+                    x += b.width;
+                }
+            }
+        }
+    }
+    // Where a line ending before cluster `i` ends: after the last cluster that isn't a space.
+    let clusters = &scratch.clusters;
+    let end_before = |i: usize| clusters[..i].iter().rfind(|c| !c.3).map_or(0.0, |c| c.1 + c.2);
+    let css = |px: f32| px / ctx.scale;
+    scratch.cands.clear();
+    scratch.cands.push(Candidate { at: span.start, no_break: 0.0, if_break: 0.0, penalty: 0.0 });
+    for &b in &scratch.breaks {
+        // The first cluster at the break's byte: a box there starts the next line.
+        let i = clusters.partition_point(|c| c.0 < b);
+        if clusters.get(i).is_none_or(|c| c.0 != b) {
+            continue;
+        }
+        scratch.cands.push(Candidate {
+            at: b,
+            no_break: css(clusters[i].1),
+            if_break: css(end_before(i)),
+            penalty: 0.0,
+        });
+    }
+    let end_x = css(end_before(clusters.len()));
+    scratch.cands.push(Candidate { at: span.end, no_break: end_x, if_break: end_x, penalty: 0.0 });
+    // `Optimize`: at least three opportunities, and a penalty on the one before the last word.
+    if scratch.cands.len() < 5 {
+        return None;
+    }
+    let orphan = scratch.cands.len() - 2;
+    scratch.cands[orphan].penalty += ORPHANS_PENALTY;
+    let width = css(ctx.max_width);
+    let cont_indent = css(cont_px);
+    let first_indent = if first == 0 { css(first_line.metrics().indent) } else { cont_indent };
+    if first_indent >= width || cont_indent >= width {
+        return None;
+    }
+    let fit = width + EPSILON;
+    // `SetupParameters` for unjustified text: twice the width times the font size per hyphen, and
+    // twice that per line.
+    let line_penalty = width * ctx.font_size * 4.0;
+    let chosen = optimal(
+        &scratch.cands,
+        fit,
+        first_indent,
+        cont_indent,
+        line_penalty,
+        window_len,
+        &mut scratch.scores,
+    )?;
+    let greedy = (window_start + 1..=end).filter_map(|idx| ctx.layout.get(idx).map(|l| l.text_range().start));
+    if chosen[..window_len - 1].iter().map(|&i| scratch.cands[i].at).eq(greedy) {
+        return None;
+    }
+    // Each line but the last gets the room its words take, and a little more, so the greedy
+    // breaker ends it where the scores did.
+    let mut rooms = [(0, 0.0); MAX_LINES - 1];
+    let mut from = 0;
+    for (k, &b) in chosen[..window_len - 1].iter().enumerate() {
+        rooms[k] = (first + k, (scratch.cands[b].if_break - scratch.cands[from].no_break) * ctx.scale + 0.5);
+        from = b;
+    }
+    Some((rooms, window_len - 1))
+}
+
+/// `ComputeScores` and `ComputeBreakPoints`: the candidates the lines end at, in order,
+/// returning `None` when the optimal path length differs from `expected_lines` (`<= MAX_LINES`).
+fn optimal(
+    cands: &[Candidate],
+    fit: f32,
+    first_indent: f32,
+    cont_indent: f32,
+    line_penalty: f32,
+    expected_lines: usize,
+    scores: &mut Vec<(f32, usize, usize)>,
+) -> Option<[usize; MAX_LINES]> {
+    // (score, the candidate the line starts at, lines so far)
+    scores.clear();
+    scores.push((0.0, 0, 0));
+    let mut active = 1;
+    let cont_fit = fit - cont_indent;
+    for end in 1..cands.len() {
+        let last = end == cands.len() - 1;
+        let (mut best, mut best_prev, mut best_hope) = (f32::MAX, 0, 0.0f32);
+        // Line 0 may have a different available width (`fit - first_indent`) than continuation
+        // lines (`fit - cont_indent`), so score start 0 directly without letting it advance `active`/`best_hope`.
+        {
+            let delta = (fit - first_indent) - cands[end].if_break;
+            let (width_score, extra) = if delta < 0.0 {
+                (OVERFULL, 0.0)
+            } else if last {
+                (0.0, LAST_LINE_PENALTY * cands[0].penalty)
+            } else {
+                (delta * delta, 0.0)
+            };
+            let score = scores[0].0 + width_score + extra;
+            if score <= best {
+                best = score;
+                best_prev = 0;
+            }
+        }
+        let start_edge = cands[end].if_break - cont_fit;
+        let mut start = active;
+        while start < end {
+            let cur = start;
+            start += 1;
+            let start_score = scores[cur].0;
+            if start_score + best_hope >= best {
+                continue;
+            }
+            let delta = cands[cur].no_break - start_edge;
+            let (mut width_score, mut extra) = (0.0, 0.0);
+            if delta < 0.0 {
+                width_score = OVERFULL;
+                active = cur + 1;
+            } else {
+                if last {
+                    extra = LAST_LINE_PENALTY * cands[cur].penalty;
+                } else {
+                    width_score = delta * delta;
+                }
+                best_hope = width_score;
+            }
+            let score = start_score + width_score + extra;
+            if score <= best {
+                best = score;
+                best_prev = cur;
+            }
+        }
+        scores.push((best + cands[end].penalty + line_penalty, best_prev, scores[best_prev].2 + 1));
+    }
+    // `scores[i].2` counts the lines on the path back to candidate 0: skip backtracking whenever
+    // the line count differs from `expected_lines` (always `<= MAX_LINES`).
+    let count = scores[cands.len() - 1].2;
+    if count != expected_lines || count > MAX_LINES {
+        return None;
+    }
+    let mut out = [0; MAX_LINES];
+    let mut k = count;
+    let mut i = cands.len() - 1;
+    while i > 0 {
+        k -= 1;
+        out[k] = i;
+        i = scores[i].1;
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+#[path = "pretty_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+mod scratch_tests {
+    use rune_core::rest_hooks::{run_thread_rest_hooks, run_thread_trim_hooks};
+
+    use super::{
+        ACTIVE_TRIM_CAP, BoxInfo, Candidate, MAX_RETAINED_CAP, PRETTY_SCRATCH, optimal,
+        with_pretty_scratch,
+    };
+
+    #[test]
+    fn pretty_scratch_reuses_trims_and_clears_on_hooks_and_reentry() {
+        run_thread_rest_hooks();
+        with_pretty_scratch(|s| {
+            s.breaks.reserve(64);
+            s.breaks.push(7);
+            s.clusters.reserve(64);
+            s.cands.reserve(64);
+            s.scores.reserve(64);
+            s.out.reserve(8);
+            s.boxes.insert(
+                1,
+                BoxInfo { index: 0, keep_with_prev: false, keep_with_next: false, transparent_zero: false },
+            );
+            with_pretty_scratch(|nested| {
+                assert!(nested.breaks.is_empty());
+                nested.breaks.push(99);
+            });
+            assert_eq!(s.breaks, [7]);
+        });
+        with_pretty_scratch(|s| {
+            assert!(s.breaks.is_empty());
+            assert!(s.boxes.is_empty());
+            assert!(s.breaks.capacity() >= 64);
+            s.breaks.reserve(ACTIVE_TRIM_CAP + 128);
+            s.clusters.reserve(MAX_RETAINED_CAP + 256);
+            s.boxes.reserve(MAX_RETAINED_CAP * 4);
+        });
+        PRETTY_SCRATCH.with(|cell| {
+            let s = cell.borrow();
+            assert!(s.breaks.capacity() > ACTIVE_TRIM_CAP);
+            assert_eq!(s.clusters.capacity(), 0);
+            assert_eq!(s.boxes.capacity(), 0);
+        });
+        run_thread_trim_hooks();
+        PRETTY_SCRATCH.with(|cell| {
+            let s = cell.borrow();
+            assert_eq!(s.breaks.capacity(), 0);
+            assert!(s.cands.capacity() >= 64);
+        });
+        run_thread_rest_hooks();
+        PRETTY_SCRATCH.with(|cell| {
+            let s = cell.borrow();
+            assert_eq!(s.breaks.capacity(), 0);
+            assert_eq!(s.clusters.capacity(), 0);
+            assert_eq!(s.cands.capacity(), 0);
+            assert_eq!(s.scores.capacity(), 0);
+            assert_eq!(s.boxes.capacity(), 0);
+            assert_eq!(s.out.capacity(), 0);
+        });
+    }
+
+    #[test]
+    fn optimal_filters_mismatched_line_count_and_preserves_tie_order() {
+        let cands = [
+            Candidate { at: 0, no_break: 0.0, if_break: 0.0, penalty: 0.0 },
+            Candidate { at: 4, no_break: 40.0, if_break: 30.0, penalty: 0.0 },
+            Candidate { at: 8, no_break: 80.0, if_break: 70.0, penalty: 0.0 },
+            Candidate { at: 12, no_break: 120.0, if_break: 110.0, penalty: 0.0 },
+            Candidate { at: 16, no_break: 150.0, if_break: 150.0, penalty: 0.0 },
+        ];
+        let mut scores = Vec::new();
+        assert!(optimal(&cands, 100.0, 0.0, 0.0, 0.0, 3, &mut scores).is_none());
+        let chosen = optimal(&cands, 100.0, 0.0, 0.0, 0.0, 2, &mut scores).expect("2-line path");
+        assert_eq!(&chosen[..2], &[2, 4]);
+        assert_eq!((scores[3].1, scores[3].2), (2, 2));
+    }
+}

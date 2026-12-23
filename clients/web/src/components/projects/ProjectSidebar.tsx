@@ -7,6 +7,7 @@ import {
   type QRL,
 } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { NavItem } from "~/components/ui/NavItem";
 import { cx } from "~/components/ui/cx";
 import type {
   CallerPermissions,
@@ -169,69 +170,54 @@ export const ProjectSidebar = component$<ProjectSidebarProps>((props) => {
       <nav aria-label="Project views" class="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         <ul class="flex flex-col gap-0.5">
           <li>
-            <button
-              type="button"
-              aria-current={props.activeSection === "all" ? "page" : undefined}
+            <NavItem
+              label="All tasks"
+              icon="check-square"
+              active={props.activeSection === "all"}
+              activeTone="surface"
               onClick$={() => {
                 props.onSelectView$("all");
                 props.onClose$?.();
               }}
-              class={cx(
-                "flex min-h-8 w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1 text-left text-[12.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                props.activeSection === "all"
-                  ? "bg-[var(--surface-2)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              <Icon name="check-square" size={14} class="text-[var(--text-tertiary)]" />
-              <span class="flex-1">All tasks</span>
-              <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">{totalOpen}</span>
-            </button>
+              trailing={
+                <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">{totalOpen}</span>
+              }
+            />
           </li>
           <li>
-            <button
-              type="button"
-              aria-current={props.activeSection === "my" ? "page" : undefined}
+            <NavItem
+              label="My Tasks"
+              icon="users"
+              active={props.activeSection === "my"}
+              activeTone="surface"
               onClick$={() => {
                 props.onSelectView$("my");
                 props.onClose$?.();
               }}
-              class={cx(
-                "flex min-h-8 w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1 text-left text-[12.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                props.activeSection === "my"
-                  ? "bg-[var(--surface-2)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              <Icon name="users" size={14} class="text-[var(--text-tertiary)]" />
-              <span class="flex-1">My Tasks</span>
-              {props.unreadCount > 0 ? (
-                <span
-                  aria-label={`${props.unreadCount} unread notifications`}
-                  class="size-1.5 rounded-full bg-[var(--accent)]"
-                />
-              ) : null}
-              <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">{myOpen}</span>
-            </button>
+              trailing={
+                <>
+                  {props.unreadCount > 0 ? (
+                    <span
+                      aria-label={`${props.unreadCount} unread notifications`}
+                      class="size-1.5 rounded-full bg-[var(--accent)]"
+                    />
+                  ) : null}
+                  <span class="font-mono text-[10.5px] text-[var(--text-tertiary)]">{myOpen}</span>
+                </>
+              }
+            />
           </li>
           <li>
-            <button
-              type="button"
-              aria-current={props.activeSection === "activity" ? "page" : undefined}
+            <NavItem
+              label="Activity"
+              icon="activity"
+              active={props.activeSection === "activity"}
+              activeTone="surface"
               onClick$={() => {
                 props.onSelectView$("activity");
                 props.onClose$?.();
               }}
-              class={cx(
-                "flex min-h-8 w-full items-center gap-2 rounded-[var(--radius-sm)] px-2 py-1 text-left text-[12.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                props.activeSection === "activity"
-                  ? "bg-[var(--surface-2)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              <Icon name="activity" size={14} class="text-[var(--text-tertiary)]" />
-              Activity
-            </button>
+            />
           </li>
         </ul>
 

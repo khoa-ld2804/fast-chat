@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Fast Chat bubble, authored on the 512-unit brand grid and scaled into
+         the 66dp adaptive-icon safe zone (content stays clear of any mask). -->
+    <group
+        android:pivotX="256"
+        android:pivotY="263"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
+        <path
+            android:fillColor="#7AA2FF"
+            android:pathData="M256,108C174,108 108,168 108,244c0,42 20,79 52,104l-18,60c-2,8 6,14 13,10l62,-38c12,3 26,5 39,5 82,0 148,-60 148,-141 0,-76 -66,-136 -148,-136Z" />
+        <path
+            android:fillColor="#F7F9FF"
+            android:pathData="M188,238h136c7,0 13,6 13,13s-6,13 -13,13H188c-7,0 -13,-6 -13,-13s6,-13 13,-13Zm0,-44h92c7,0 13,6 13,13s-6,13 -13,13h-92c-7,0 -13,-6 -13,-13s6,-13 13,-13Z" />
+    </group>
+</vector>

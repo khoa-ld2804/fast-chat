@@ -1,6 +1,6 @@
 # 14 — Capability Matrix (what Fast Chat actually supports today)
 
-Snapshot: **2026-12-19**, local-dev stack (`cmd/core` + `clients/web`). Describes what runs and what is
+Snapshot: **2026-12-19** for the local-dev stack (`cmd/core` + `clients/web`); native Rune and CI rows updated **2026-12-21**. Describes what runs and what is
 only designed, not the target roadmap. Contracts: `proto/chat/v1/chat.proto`, `events.proto`; behavior:
 docs/02, docs/04, docs/10, docs/12, docs/13.
 
@@ -31,9 +31,9 @@ Evidence keys: **RW** = live multi-user report `/tmp/opencode/realworld/tests.md
 | Precompiled protobuf bindings | Supported | Go (`gen/go/chat/v1/**`), Connect stubs, TS (`clients/web/src/gen/**`), events; no runtime codegen (`buf.gen*.yaml` checked in). |
 | Workspace rooms: group/text, DM, forum, document | Supported | Core `RoomKind` GROUP/DIRECT/FORUM/DOCUMENT; room create/list/get/join/leave and DM dedupe (RW 6, 20; `internal/chat/rooms.go`, `membership.go`). |
 | Voice rooms / calls | Gap | Qwik has mock/preview voice UI and seed (`components/chat/workspace/voice/*`, `core/chat/seed.ts`), but proto has no voice kind or signaling RPC; real mode maps `voice` → `GROUP` (`remote-bridge.ts:955`). Voice/video calls are v1 non-goals (README). |
-| Rune native client (desktop + mobile) | Specified-not-implemented | Docs/04/11 parity spec; docs/05 M5 explicitly pending/deferred; no `clients/rune` in tree. |
+| Rune native client (desktop + mobile) | Partial | `clients/rune` single Rust workspace (auth, messaging/upload, search, forum-docs, projects, settings, platform adapters) built against pinned Rune. Verified 2026-12-21: workspace tests/clippy exit 0, live Go core + Centrifugo e2e pass, Linux release bundle (`linux-dir`/`tar.gz`/`deb`), arm64-v8a release APK built + zipalign/apksigner/aapt2 checked. Not verified here: Windows/macOS/iOS builds, OS signing/store upload, emulator/device UI launch; push/passkey bridges are stubs (see `clients/rune/README.md`). |
 | PWA static shell | Partial | `clients/web/public/{sw.js,manifest.json,offline.html}`; static shell only, no API cache/web push; not exercised in RW. |
-| CI workflows | Gap | No `.github/workflows` in repo; CI split is planned in docs/09 §6a. |
+| CI workflows | Partial | `.github/workflows/rune.yml` (lint + Linux/Windows/macOS/Android/iOS jobs, mirrored at `clients/rune/ci/github-platform-matrix.yml`); static checks ran locally, GitHub-hosted runs not verified. Go core + Qwik web remain un-gated by this workflow. |
 
 ## 2. Auth, sessions, security
 
@@ -113,7 +113,7 @@ Evidence keys: **RW** = live multi-user report `/tmp/opencode/realworld/tests.md
 |---|---|---|
 | Push token register/unregister | Supported (storage only) | `internal/chat/push.go` stores/deletes per-user tokens (`PushService` wired in main); Go live e2e. No delivery pipeline. |
 | Push delivery / web push | Gap (post-v1) | Docs/05 M7 deferred; no APNs/FCM/web-push sender. |
-| Native Rune client | Specified-not-implemented | Docs/05 M5 pending; see §1. |
+| Native Rune client | Partial | Rune Rust desktop/mobile workspace implemented; Android arm64 APK and Linux packages built/verified; other host builds and push/passkey bridges not verified — see §1. |
 | Multi-node / scale-out / async WAL-tail indexer | Gap (deferred) | Single-node local dev; docs/05/07 scale-out deferred. |
 
 ## 9. Project management (IMPLEMENTED v1; PM0–PM1 scope as built)
@@ -140,7 +140,7 @@ Evidence keys: **RW** = live multi-user report `/tmp/opencode/realworld/tests.md
 5. Mentions render-only; 12 duplicate `ListRooms` calls on workspace switch; API `ListRooms` unfiltered mixes workspaces; `GetHistory` default window is oldest not latest; seeded DM labels relative to alex.
 6. Mobile 390 px composer toolbar clips ("Preview" cut, "List" wraps); toast overlay intercepts clicks; reaction picker stays open; own edited message misses badge.
 7. Room cap: alex has 493 memberships (loadtest data) > 200 cap → 429 `too_many_rooms`; cap itself enforced as designed.
-8. Deploy config hard-codes Tailscale Centrifugo WS URL; no CI workflows in repo.
+8. Deploy compose default Centrifugo WS URL was fixed to loopback `ws://127.0.0.1:58000/connection/websocket` (override with `CENTRIFUGO_WS_URL`; 2026-12-21); CI workflows now exist for Rune only (not Go core/Qwik).
 
 **Observed latency (RW §3):** API LoginEmail 68.7–128.3 ms; SendMessage 7–44 ms (edit 7 ms); CreateUpload 43.9 ms / CompleteUpload 17 ms; forum post 6–9 ms, comments 4–8 ms, votes 8 ms; document update 3–33 ms; SearchMessages 38.7 ms. Browser: UI login 3.0–3.2 s; workspace switch 1.7–1.8 s (12 ListRooms); reload 2.2–2.4 s; send→own row 33 ms; WS delivery 39 ms; edit propagation <1 s; doc save UI ~1.5 s wait.
 

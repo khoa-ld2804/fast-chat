@@ -1,5 +1,6 @@
 import { $, component$, type QRL, useSignal } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { NavItem } from "~/components/ui/NavItem";
 import { cx, focusRing } from "~/components/ui/cx";
 import {
   groupSettingsSections,
@@ -76,34 +77,17 @@ export const SettingsNav = component$<SettingsNavProps>((props) => {
               {group.items.map((item) => {
                 const isActive = props.activeId === item.id;
                 return (
-                  <button
+                  <NavItem
                     key={item.id}
-                    type="button"
-                    aria-current={isActive ? "page" : undefined}
+                    label={item.label}
+                    icon={item.icon}
+                    active={isActive}
                     data-settings-section={item.id}
+                    class="max-sm:w-auto"
                     onMouseEnter$={() => preloadSectionPanel(item.id)}
                     onFocus$={() => preloadSectionPanel(item.id)}
                     onClick$={() => props.onSelect$(item.id)}
-                    class={cx(
-                      "flex min-h-8 w-full shrink-0 items-center gap-2 rounded-[var(--radius-sm)] px-2.5 py-1 text-left text-[12.5px] leading-tight transition-colors duration-150 max-sm:w-auto",
-                      focusRing,
-                      isActive
-                        ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
-                    )}
-                  >
-                    <Icon
-                      name={item.icon}
-                      size={14}
-                      class={cx(
-                        "shrink-0",
-                        isActive
-                          ? "text-[var(--accent-text)]"
-                          : "text-[var(--text-tertiary)]",
-                      )}
-                    />
-                    <span class="truncate">{item.label}</span>
-                  </button>
+                  />
                 );
               })}
             </div>

@@ -8,16 +8,9 @@ import {
   useConstant,
   useStore,
   useVisibleTask$,
-  type QRL,
 } from "@qwik.dev/core";
 import { getMockApi } from "~/data/api/qwik";
 import { isRemoteMode } from "~/data/api/remote-config";
-import { ChatApiError } from "~/core/api/errors";
-import type {
-  ForumComment as ApiComment,
-  ForumPost as ApiPost,
-} from "~/core/api/types";
-import { getUser } from "~/lib/mock/users";
 import { getForumCommentLoader } from "./comment-loader";
 import {
   ackCreateComment,
@@ -30,7 +23,6 @@ import {
   beginCreateComment,
   beginCreatePost,
   clearForumError,
-  emptyCommentThread,
   failCreateComment,
   failCreatePost,
   rollbackVote,
@@ -38,8 +30,6 @@ import {
   setForumSort,
   toggleForumCollapse,
   type ForumComment,
-  type ForumCommentThread,
-  type ForumError,
   type ForumPost,
   type ForumPostSort,
   type ForumRoomView,
@@ -55,229 +45,32 @@ import {
   forumStorageKey,
   loadForumState,
   restoreForumState,
-  saveForumState,
 } from "./storage";
+import type {
+  ForumCommentInput,
+  ForumPostInput,
+  ForumRoomController,
+} from "./qwik-types";
+import {
+  buildRemoteForumState,
+  fetchRemoteForum,
+  forumErrorFrom,
+  mapApiComment,
+  mapApiPost,
+} from "./qwik-remote";
+import {
+  cloneState,
+  later,
+  loadRemotePostComments,
+  syncForum,
+} from "./qwik-sync";
 
-export interface ForumPostInput {
-  title: string;
-  bodyMarkdown?: string;
-  tags?: string[];
-}
-
-export interface ForumCommentInput {
-  postId: string;
-  parentId?: string | null;
-  bodyMarkdown: string;
-}
-
-export interface ForumRoomActions {
-  onSetSort$: QRL<(sort: ForumPostSort) => void>;
-  onCreatePost$: QRL<(input: ForumPostInput) => void>;
-  onDeletePost$: QRL<(postId: string) => void>;
-  onSetVote$: QRL<
-    (
-      targetType: ForumTargetType,
-      postId: string,
-      targetId: string,
-      value: ForumVoteValue,
-    ) => void
-  >;
-  onToggleReaction$: QRL<
-    (targetType: ForumTargetType, postId: string, targetId: string, emoji: string) => void
-  >;
-  onCreateComment$: QRL<(input: ForumCommentInput) => void>;
-  onDeleteComment$: QRL<(postId: string, commentId: string) => void>;
-  onLoadComments$: QRL<(postId: string) => void>;
-  onToggleCollapse$: QRL<(commentId: string) => void>;
-  onClearError$: QRL<() => void>;
-  onReset$: QRL<() => void>;
-}
-
-export interface ForumRoomController {
-  view: ForumRoomView;
-  actions: ForumRoomActions;
-}
-
-
-/* ------------------------- remote backend bridge ------------------------ */
-function authorName(authorId: string): string {
-  try {
-    return getUser(authorId).name;
-  } catch {
-    return authorId;
-  }
-}
-
-function timeLabel(iso: string): string {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return "";
-  const d = new Date(t);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function mapApiPost(p: ApiPost): ForumPost {
-  return {
-    id: p.id,
-    roomId: p.roomId,
-    authorId: p.authorId,
-    authorName: authorName(p.authorId),
-    title: p.title,
-    bodyMarkdown: p.body,
-    tags: p.tags,
-    createdAt: p.createdAt,
-    createdAtLabel: timeLabel(p.createdAt),
-    score: p.score,
-    pinned: p.pinned,
-    deletedAt: p.deletedAt ?? null,
-    reactions: [],
-    commentCount: p.commentCount,
-  };
-}
-
-function mapApiComment(c: ApiComment): ForumComment {
-  return {
-    id: c.id,
-    postId: c.postId,
-    parentId: c.parentCommentId || null,
-    authorId: c.authorId,
-    authorName: authorName(c.authorId),
-    bodyMarkdown: c.body,
-    createdAt: c.createdAt,
-    createdAtLabel: timeLabel(c.createdAt),
-    score: c.score,
-    depth: c.depth,
-    deletedAt: c.deletedAt ?? null,
-    reactions: [],
-  };
-}
-
-function forumErrorFrom(error: unknown): ForumError {
-  if (error instanceof ChatApiError) {
-    const code: ForumError["code"] =
-      error.code === "permission_denied"
-        ? "permission_denied"
-        : error.code === "not_found"
-          ? "not_found"
-          : error.code === "failed_precondition"
-            ? "failed_precondition"
-            : error.code === "resource_exhausted"
-              ? "resource_exhausted"
-              : "invalid_argument";
-    return {
-      code,
-      reason: error.reason,
-      ...(error.field ? { field: error.field } : {}),
-      ...(error.limit !== undefined ? { limit: error.limit } : {}),
-      ...(error.retryable ? { retryable: true } : {}),
-    };
-  }
-  return { code: "failed_precondition", reason: "unavailable", retryable: true };
-}
-
-function buildRemoteForumState(current: ForumState, posts: ForumPost[]): ForumState {
-  const postsById: Record<string, ForumPost> = {};
-  for (const post of posts) postsById[post.id] = post;
-  const commentsByPost: Record<string, ForumCommentThread> = {};
-  for (const post of posts) {
-    const thread = current.commentsByPost[post.id];
-    if (thread) commentsByPost[post.id] = thread;
-  }
-  return {
-    ...current,
-    postsById,
-    commentsByPost,
-    error: null,
-    pendingPosts: [],
-    pendingComments: [],
-    pendingVotes: {},
-  };
-}
-
-function mergeRemoteComments(
-  current: ForumState,
-  postId: string,
-  list: readonly ApiComment[],
-): ForumState {
-  const thread = emptyCommentThread();
-  const existing = current.commentsByPost[postId];
-  const pendingIds = new Set(current.pendingComments.map((entry) => entry.entityId));
-  for (const raw of list) {
-    const comment = mapApiComment(raw);
-    thread.byId[comment.id] = comment;
-  }
-  if (existing) {
-    for (const [id, comment] of Object.entries(existing.byId)) {
-      if (pendingIds.has(id) && !thread.byId[id]) thread.byId[id] = comment;
-    }
-  }
-  for (const comment of Object.values(thread.byId)) {
-    if (comment.parentId && thread.byId[comment.parentId]) {
-      const siblings = (thread.childrenByParentId[comment.parentId] ??= []);
-      if (!siblings.includes(comment.id)) siblings.push(comment.id);
-    } else if (!comment.parentId && !thread.rootIds.includes(comment.id)) {
-      thread.rootIds.push(comment.id);
-    }
-  }
-  const myVotes: Record<string, ForumVoteValue> = { ...current.myVotes };
-  for (const raw of list) {
-    const key = `comment:${raw.id}`;
-    if (raw.deletedAt || raw.myVote === "none" || !raw.myVote) delete myVotes[key];
-    else myVotes[key] = raw.myVote === "down" ? "down" : "up";
-  }
-  return {
-    ...current,
-    commentsByPost: { ...current.commentsByPost, [postId]: thread },
-    myVotes,
-    error: null,
-  };
-}
-
-async function fetchRemoteForum(
-  api: ReturnType<typeof getMockApi>,
-  roomId: string,
-  sort: ForumPostSort,
-): Promise<ForumPost[]> {
-  const listed = await api.forum.listForumPosts({ roomId, sort, limit: 50 });
-  return listed.posts.map(mapApiPost);
-}
-
-function cloneState(state: ForumState): ForumState {
-  return JSON.parse(JSON.stringify(state)) as ForumState;
-}
-
-function syncForum(
-  state: ForumState,
-  view: ForumRoomView,
-  next: ForumState,
-  persist = true,
-): void {
-  Object.assign(state, next);
-  Object.assign(view, selectForumRoom(next));
-  if (persist) saveForumState(next.roomId, next);
-}
-
-function later(callback: () => void, delay: number): void {
-  if (typeof window === "undefined") return;
-  window.setTimeout(callback, delay);
-}
-
-function loadRemotePostComments(
-  state: ForumState,
-  viewStore: ForumRoomView,
-  postId: string,
-): Promise<void> {
-  if (!isRemoteMode() || !postId) return Promise.resolve();
-  const api = getMockApi();
-  return getForumCommentLoader(api)
-    .load(postId)
-    .then((comments) => {
-      const current = cloneState(state);
-      syncForum(state, viewStore, mergeRemoteComments(current, postId, comments));
-    })
-    .catch(() => {
-      /* comments stay lazy-loadable on retry */
-    });
-}
+export type {
+  ForumCommentInput,
+  ForumPostInput,
+  ForumRoomActions,
+  ForumRoomController,
+} from "./qwik-types";
 
 /** Per-forum-room Qwik controller (state + actions). */
 export function useForumRoom(
@@ -325,7 +118,9 @@ export function useForumRoom(
       feedInFlight = task;
     };
     const onRemoteInvalidate = (event: Event) => {
-      const detail = (event as CustomEvent<{ roomId?: string; postId?: string }>).detail;
+      const detail = (
+        event as CustomEvent<{ roomId?: string; postId?: string }>
+      ).detail;
       if (detail?.roomId && detail.roomId !== roomId) return;
       const postId = detail?.postId;
       if (postId) getForumCommentLoader(getMockApi()).invalidate(postId);
@@ -394,28 +189,53 @@ export function useForumRoom(
         })
         .then(({ post }) => {
           const current = cloneState(state);
-          if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
+          if (
+            !current.pendingPosts.some(
+              (entry) => entry.clientId === clientPostId,
+            )
+          )
+            return;
           const serverPost = mapApiPost(post);
-          syncForum(state, viewStore, ackCreatePost(current, clientPostId, serverPost));
+          syncForum(
+            state,
+            viewStore,
+            ackCreatePost(current, clientPostId, serverPost),
+          );
         })
         .catch((error: unknown) => {
           const current = cloneState(state);
-          if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
-          syncForum(state, viewStore, failCreatePost(current, clientPostId, forumErrorFrom(error)));
+          if (
+            !current.pendingPosts.some(
+              (entry) => entry.clientId === clientPostId,
+            )
+          )
+            return;
+          syncForum(
+            state,
+            viewStore,
+            failCreatePost(current, clientPostId, forumErrorFrom(error)),
+          );
         });
       return;
     }
 
     later(() => {
       const current = cloneState(state);
-      if (!current.pendingPosts.some((entry) => entry.clientId === clientPostId)) return;
+      if (
+        !current.pendingPosts.some((entry) => entry.clientId === clientPostId)
+      )
+        return;
       const pending = current.postsById[begun.id!];
       if (!pending) return;
       const serverPost: ForumPost = {
         ...pending,
         id: `p-${clientPostId}`,
       };
-      syncForum(state, viewStore, ackCreatePost(current, clientPostId, serverPost));
+      syncForum(
+        state,
+        viewStore,
+        ackCreatePost(current, clientPostId, serverPost),
+      );
     }, 220);
   });
 
@@ -436,7 +256,13 @@ export function useForumRoom(
       targetId: string,
       value: ForumVoteValue,
     ) => {
-      const next = applyVote(cloneState(state), targetType, postId, targetId, value);
+      const next = applyVote(
+        cloneState(state),
+        targetType,
+        postId,
+        targetId,
+        value,
+      );
       syncForum(state, viewStore, next);
       const key =
         targetType === "post" ? `post:${postId}` : `comment:${targetId}`;
@@ -457,7 +283,10 @@ export function useForumRoom(
                 ...settled.postsById[postId],
                 score: result.score,
               };
-            } else if (targetType === "comment" && settled.commentsByPost[postId]?.byId[targetId]) {
+            } else if (
+              targetType === "comment" &&
+              settled.commentsByPost[postId]?.byId[targetId]
+            ) {
               settled.commentsByPost[postId].byId[targetId] = {
                 ...settled.commentsByPost[postId].byId[targetId],
                 score: result.score,
@@ -482,7 +311,12 @@ export function useForumRoom(
   );
 
   const onToggleReaction$ = $(
-    (targetType: ForumTargetType, postId: string, targetId: string, emoji: string) => {
+    (
+      targetType: ForumTargetType,
+      postId: string,
+      targetId: string,
+      emoji: string,
+    ) => {
       const next = applyReactionToggle(
         cloneState(state),
         targetType,
@@ -519,7 +353,12 @@ export function useForumRoom(
         })
         .then(({ comment }) => {
           const current = cloneState(state);
-          if (!current.pendingComments.some((entry) => entry.clientId === clientCommentId)) return;
+          if (
+            !current.pendingComments.some(
+              (entry) => entry.clientId === clientCommentId,
+            )
+          )
+            return;
           getForumCommentLoader(getMockApi()).invalidate(input.postId);
           syncForum(
             state,
@@ -529,8 +368,17 @@ export function useForumRoom(
         })
         .catch((error: unknown) => {
           const current = cloneState(state);
-          if (!current.pendingComments.some((entry) => entry.clientId === clientCommentId)) return;
-          syncForum(state, viewStore, failCreateComment(current, clientCommentId, forumErrorFrom(error)));
+          if (
+            !current.pendingComments.some(
+              (entry) => entry.clientId === clientCommentId,
+            )
+          )
+            return;
+          syncForum(
+            state,
+            viewStore,
+            failCreateComment(current, clientCommentId, forumErrorFrom(error)),
+          );
         });
       return;
     }
@@ -538,7 +386,9 @@ export function useForumRoom(
     later(() => {
       const current = cloneState(state);
       if (
-        !current.pendingComments.some((entry) => entry.clientId === clientCommentId)
+        !current.pendingComments.some(
+          (entry) => entry.clientId === clientCommentId,
+        )
       ) {
         return;
       }
@@ -561,7 +411,10 @@ export function useForumRoom(
     syncForum(state, viewStore, next);
     if (isRemoteMode()) {
       void getMockApi()
-        .forum.deleteForumComment({ commentId, clientRequestId: createUuidV7() })
+        .forum.deleteForumComment({
+          commentId,
+          clientRequestId: createUuidV7(),
+        })
         .then(() => {
           getForumCommentLoader(getMockApi()).invalidate(postId);
         })

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# GCC linker driver that uses the toolchain's bundled ld.lld (ICF + GC
+# sections shrink Rune's resident code pages) while keeping GCC's startup
+# objects and runtime library search paths.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec gcc -B"$here/lld-bin" -fuse-ld=lld "$@"

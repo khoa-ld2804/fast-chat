@@ -1,0 +1,10 @@
+[package]
+name = "chat-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Rune UI foundation: Chat tokens/themes, component kit, legacy primitives and shell nav enums"
+
+[dependencies]
+rune.workspace = true

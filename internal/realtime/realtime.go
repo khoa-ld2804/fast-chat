@@ -274,6 +274,18 @@ func (s *Service) requireMember(ctx context.Context, uid, roomID string) error {
 	return nil
 }
 
+// GetRealtimeToken mints a short-lived Centrifugo connection token plus
+// per-channel subscription tokens after checking the caller's room/project
+// access.
+//
+// WHY per-channel tokens and one batch response:
+//   - Centrifugo authorizes each channel subscription separately; the browser
+//     must never be allowed to subscribe to an unjoined room or private project
+//     just because it received the connection token.
+//   - Minting tokens for all requested channels in one RPC avoids a token RPC
+//     per room during page load, and the explicit TTL bounds replay if a token
+//     leaks. The caller's membership checks are authoritative here; channel
+//     authorization is not merely advisory client-side filtering.
 func (s *Service) GetRealtimeToken(ctx context.Context, req *connect.Request[chatv1.GetRealtimeTokenRequest]) (*connect.Response[chatv1.GetRealtimeTokenResponse], error) {
 	uid, err := s.requireUser(ctx)
 	if err != nil {

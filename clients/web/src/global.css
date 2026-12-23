@@ -273,6 +273,22 @@ html:not(.dark) .msg-reply-text {
   opacity: 0.9;
 }
 
+.msg-bubble-wrap {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.msg-row[data-own="true"] .msg-bubble-wrap {
+  justify-content: flex-end;
+}
+
+html[data-messages] .msg-row .msg-bubble-wrap > .msg-bubble {
+  max-width: 100% !important;
+}
+
 .msg-bubble {
   --bubble-r: var(--radius-2xl);
   --bubble-tail: calc(var(--radius-md) + 1px);

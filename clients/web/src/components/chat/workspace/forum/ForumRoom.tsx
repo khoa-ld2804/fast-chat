@@ -5,6 +5,7 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
 import { Button } from "~/components/ui/Button";
+import { Callout } from "~/components/ui/Callout";
 import { Skeleton } from "~/components/ui/Skeleton";
 import { cx } from "~/components/ui/cx";
 import { useForumRoom } from "~/data/forum";
@@ -146,33 +147,30 @@ export const ForumRoomView = component$<ForumRoomViewProps>((props) => {
           />
 
           {view.error ? (
-            <div
+            <Callout
+              tone="danger"
+              icon="alert-circle"
               role="alert"
-              class="flex min-w-0 items-start justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--danger)] bg-[var(--danger-soft)] px-3 py-2.5"
+              class="min-w-0 gap-2"
+              actions={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  class="h-8 shrink-0"
+                  onClick$={actions.onClearError$}
+                >
+                  Dismiss
+                </Button>
+              }
             >
-              <span class="flex min-w-0 items-start gap-2">
-                <Icon
-                  name="alert-circle"
-                  size={14}
-                  class="mt-0.5 shrink-0 text-[var(--danger)]"
-                />
-                <span class="min-w-0 text-[12px] leading-snug break-words text-[var(--text-primary)]">
-                  {forumErrorMessage(view.error)}
-                  {view.error.code === "failed_precondition" &&
-                  view.error.retryable === false
-                    ? " Refresh the feed to catch up."
-                    : ""}
-                </span>
+              <span class="min-w-0 text-[12px] leading-snug break-words text-[var(--text-primary)]">
+                {forumErrorMessage(view.error)}
+                {view.error.code === "failed_precondition" &&
+                view.error.retryable === false
+                  ? " Refresh the feed to catch up."
+                  : ""}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                class="h-8 shrink-0"
-                onClick$={actions.onClearError$}
-              >
-                Dismiss
-              </Button>
-            </div>
+            </Callout>
           ) : null}
 
           <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-1">

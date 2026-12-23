@@ -25,6 +25,15 @@ export interface SequencerIngest {
   duplicate: boolean;
 }
 
+/**
+ * WHY sequence on the client instead of applying live events directly:
+ * Centrifugo delivery is best-effort and can duplicate, reorder, or skip events
+ * around reconnects/joins. Project events are contiguous per project (`seq`),
+ * so the sequencer only applies the next expected event, buffers a bounded
+ * future window, and signals `gap` so the controller calls SyncProject instead
+ * of showing out-of-order task state. Dupes are ignored; snapshots reset the
+ * cursor because old events are no longer relevant after a full snapshot.
+ */
 export class ProjectEventSequencer {
   private readonly projectId: string;
   private lastSeq: number;

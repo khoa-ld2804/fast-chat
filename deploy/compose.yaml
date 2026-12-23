@@ -84,7 +84,7 @@ services:
       PM_ENABLED: "true"
       CENTRIFUGO_API_URL: http://centrifugo:8000/api
       CENTRIFUGO_API_KEY: fastchat-dev-centrifugo-key
-      CENTRIFUGO_WS_URL: ws://100.117.199.126:58000/connection/websocket
+      CENTRIFUGO_WS_URL: ${CENTRIFUGO_WS_URL:-ws://127.0.0.1:58000/connection/websocket}
       CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET: fastchat-dev-centrifugo-hmac-secret
       CENTRIFUGO_TOKEN_TTL: 10m
       S3_ENDPOINT: http://rustfs:9000

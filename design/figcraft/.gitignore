@@ -1,0 +1,4 @@
+.work/
+.tool-cache/
+__pycache__/
+*.tmp

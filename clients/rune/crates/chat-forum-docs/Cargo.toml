@@ -1,0 +1,20 @@
+[package]
+name = "chat-forum-docs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Fast Chat native Forum + Documents domain: validation, optimistic state, RPC mapping, Markdown editor/preview, Rune views"
+
+[dependencies]
+chat-proto.workspace = true
+chat-core.workspace = true
+chat-ui.workspace = true
+chat-markdown.workspace = true
+chat-settings.workspace = true
+rune.workspace = true
+prost-types.workspace = true
+tonic.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

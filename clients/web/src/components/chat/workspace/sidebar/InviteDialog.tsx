@@ -2,6 +2,7 @@ import { $, component$, useSignal, useVisibleTask$, type QRL } from "@qwik.dev/c
 import { Icon } from "~/components/Icon";
 import { Avatar } from "~/components/ui/Avatar";
 import { Button } from "~/components/ui/Button";
+import { Checkbox } from "~/components/ui/Checkbox";
 import { Dialog } from "~/components/ui/Dialog";
 import { Input } from "~/components/ui/Input";
 import { cx } from "~/components/ui/cx";
@@ -167,32 +168,19 @@ export const InviteDialog = component$<InviteDialogProps>((props) => {
                 const checked = !!selected.value[user.id];
                 return (
                   <li key={user.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      onClick$={() => {
-                        selected.value = { ...selected.value, [user.id]: !checked };
+                    <Checkbox
+                      checked={checked}
+                      onChange$={(next) => {
+                        selected.value = { ...selected.value, [user.id]: next };
                         feedback.value = "";
                       }}
                       class={cx(
-                        "flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                        "flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 transition-colors duration-150",
                         checked
                           ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
                           : "border-[var(--border-subtle)] bg-[var(--surface-0)] hover:border-[var(--border-strong)]",
                       )}
                     >
-                      <span
-                        aria-hidden="true"
-                        class={cx(
-                          "flex size-4 shrink-0 items-center justify-center rounded-[4px] border",
-                          checked
-                            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--text-on-accent)]"
-                            : "border-[var(--border-strong)]",
-                        )}
-                      >
-                        {checked && <Icon name="check" size={11} />}
-                      </span>
                       <Avatar name={user.name} tone={user.tone} size={28} />
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-[12.5px] font-semibold text-[var(--text-primary)]">
@@ -202,7 +190,7 @@ export const InviteDialog = component$<InviteDialogProps>((props) => {
                           {user.handle ? `@${user.handle}` : user.role || "Member"}
                         </span>
                       </span>
-                    </button>
+                    </Checkbox>
                   </li>
                 );
               })}

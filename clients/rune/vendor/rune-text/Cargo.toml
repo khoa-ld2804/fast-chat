@@ -1,0 +1,89 @@
+# Vendored from anomalyco/rune rev 1b5291f3165a121b4a034940a6adf8142fccbda8
+# (crates/rune-text) with `segmenter/unix.rs`'s `icu()` gated off on Linux.
+# See LICENSE and the patch note at `icu()` for why.
+[package]
+name = "rune-text"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+description = "GPU-free text shaping, layout, font discovery, glyph rasterization, outline filling, and icon rendering for Rune."
+
+[features]
+default = ["text-full", "embedded-fonts", "icons", "png", "svg", "web-browser", "aat", "autohint", "tt-hinting", "rune-image/default"]
+text-full = [
+    "dep:libc",
+    "dep:procwatch",
+    "dep:rune-core",
+    "dep:rune-font",
+    "dep:rune-image",
+    "dep:rune-justify",
+    "dep:rune-motion",
+    "dep:rune-objc",
+    "dep:rune-paint",
+    "dep:rune-svg",
+    "dep:rune-text-fonts",
+    "dep:rune-text-raster",
+    "dep:rune-text-types",
+    "dep:rune-unicode",
+    "dep:rune-win32",
+    "rune-image/runtime",
+    "rune-text-types/full-raster",
+]
+text-system-core = [
+    "dep:libc",
+    "dep:rune-core",
+    "dep:rune-objc",
+    "dep:rune-win32",
+]
+lite-api = [
+    "dep:rune-core",
+    "dep:rune-image",
+    "dep:rune-motion",
+    "dep:rune-paint",
+    "dep:rune-shape",
+    "dep:rune-text-types",
+]
+text-system = ["text-system-core", "lite-api"]
+web-browser = ["text-full", "icons", "rune-image/web-browser", "rune-text-fonts/web-browser", "rune-text-raster/web-browser", "rune-text-types/web-browser", "dep:wasm-bindgen"]
+embedded-fonts = ["text-full", "embedded-sans", "embedded-mono"]
+embedded-sans = ["text-full", "rune-text-fonts/embedded-sans"]
+embedded-inter = ["embedded-sans"]
+embedded-mono = ["text-full", "rune-text-fonts/embedded-mono"]
+aat = ["text-full", "rune-font?/aat"]
+autohint = ["text-full", "rune-font?/autohint"]
+tt-hinting = ["text-full", "rune-font?/tt-hinting"]
+segmenter-dictionaries = []
+apple-private-apis = []
+png = ["text-full", "rune-image/png", "rune-text-raster/png"]
+icons = ["text-full", "rune-text-raster?/icons"]
+svg = ["text-full", "icons", "rune-image/svg", "rune-svg/svg", "rune-text-raster/svg"]
+woff2 = ["text-full", "rune-text-fonts/woff2"]
+autohint-shaping = ["text-full"]
+test-hooks = ["rune-text-fonts?/test-hooks"]
+
+[dependencies]
+procwatch = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-core = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-font = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-image = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-justify = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-motion = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-paint = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-shape = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-svg = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-text-fonts = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-text-raster = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", default-features = false, optional = true }
+rune-text-types = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+rune-unicode = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+wasm-bindgen = { version = "0.2", optional = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+rune-objc = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true, features = ["core-graphics", "core-text"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rune-win32 = { git = "https://github.com/anomalyco/rune", rev = "1b5291f3165a121b4a034940a6adf8142fccbda8", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2.191", optional = true }

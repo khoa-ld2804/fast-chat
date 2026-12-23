@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# ld.lld shim for GCC's `-fuse-ld=lld`: exec the toolchain's bundled LLD.
+set -euo pipefail
+sysroot="$(rustc --print sysroot)"
+target="$(rustc -vV | awk '/^host: /{print $2}')"
+exec "$sysroot/lib/rustlib/$target/bin/gcc-ld/ld.lld" "$@"

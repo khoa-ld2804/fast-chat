@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Fast Chat
+Comment=Fast Chat native client
+Exec=chat-rune %U
+Icon=dev.fastchat.rune
+Terminal=false
+StartupWMClass=dev.fastchat.rune
+Categories=Network;Chat;
+MimeType=x-scheme-handler/fastchat;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=New Window
+Exec=chat-rune

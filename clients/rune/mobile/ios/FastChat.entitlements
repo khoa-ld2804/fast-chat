@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Push Notifications capability (future; APNs registration is not wired
+         yet). Requires a paid Apple Developer Program team, an App ID with Push
+         Notifications enabled, and a provisioning profile carrying this
+         entitlement. NOT applied automatically by scripts/build-ios.sh; opt in
+         only via the push-entitlements flag or IOS_PUSH_ENTITLEMENTS=1. Remove
+         this key for simulator/local builds without push. -->
+    <key>aps-environment</key>
+    <string>development</string>
+</dict>
+</plist>

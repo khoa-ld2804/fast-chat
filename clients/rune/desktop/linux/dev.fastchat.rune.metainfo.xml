@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.fastchat.rune</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Fast Chat</name>
+  <summary>Lightweight, fast team chat client</summary>
+  <developer id="dev.fastchat">
+    <name>Fast Chat Contributors</name>
+  </developer>
+  <description>
+    <p>Native Rune desktop client for Fast Chat: rooms, messaging, search,
+    forum, documents and projects.</p>
+  </description>
+  <launchable type="desktop-id">dev.fastchat.rune.desktop</launchable>
+  <provides>
+    <binary>chat-rune</binary>
+  </provides>
+  <url type="homepage">https://github.com/khoa-ld2804/fast-chat</url>
+  <url type="bugtracker">https://github.com/khoa-ld2804/fast-chat/issues</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">moderate</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="0.0.1" date="2026-12-21">
+      <description>
+        <p>Initial native desktop and mobile client preview.</p>
+      </description>
+    </release>
+  </releases>
+  <keywords>
+    <keyword>chat</keyword>
+    <keyword>messaging</keyword>
+    <keyword>team</keyword>
+  </keywords>
+</component>

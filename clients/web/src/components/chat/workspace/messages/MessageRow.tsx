@@ -124,7 +124,6 @@ export const MessageRow = component$<MessageRowProps>((props) => {
   const menuOpen = useSignal(false);
   const menuUp = useSignal(false);
   const moreRef = useSignal<HTMLDivElement>();
-  const reveal = useSignal(false);
   const editing = useSignal(false);
   const editText = useSignal("");
   const copied = useSignal<"" | "text" | "link">("");
@@ -231,8 +230,11 @@ export const MessageRow = component$<MessageRowProps>((props) => {
   const actions = (
     <div
       class={cx(
-        "absolute -top-2.5 right-2 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] p-0.5 shadow-[var(--shadow-1)] transition-opacity duration-150 sm:right-3",
-        props.pickerOpen || menuOpen.value || reveal.value
+        "absolute -top-2.5 z-20 flex items-center gap-0.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface-1)] p-0.5 shadow-[var(--shadow-1)] transition-opacity duration-150",
+        isOwn
+          ? "right-full mr-2 max-sm:right-0 max-sm:-top-8 max-sm:mr-0"
+          : "left-full ml-2 max-sm:left-auto max-sm:-top-8 max-sm:right-0 max-sm:ml-0",
+        props.pickerOpen || menuOpen.value
           ? "pointer-events-auto opacity-100"
           : "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
       )}
@@ -256,7 +258,6 @@ export const MessageRow = component$<MessageRowProps>((props) => {
           label="More actions"
           expanded={menuOpen.value}
           onClick$={$(() => {
-            reveal.value = true;
             if (!menuOpen.value) {
               const rect = moreRef.value?.getBoundingClientRect();
               menuUp.value = Boolean(
@@ -446,11 +447,7 @@ export const MessageRow = component$<MessageRowProps>((props) => {
       data-own={isOwn ? "true" : "false"}
       data-team-side={props.teamSide}
       data-pinned={m.pinned ? "true" : undefined}
-      onClick$={() => {
-        if (!reveal.value) reveal.value = true;
-      }}
     >
-      {!editing.value && actions}
       <div class="msg-row-inner">
         {props.grouped ? (
           <div class="msg-avatar msg-avatar-grouped" aria-hidden="true">
@@ -476,7 +473,8 @@ export const MessageRow = component$<MessageRowProps>((props) => {
           {props.grouped && (m.pinned || m.edited) && (
             <div class="msg-meta msg-meta-grouped">{status}</div>
           )}
-          <div class={cx("msg-bubble", editing.value && "msg-bubble-editing")}>
+          <div class="msg-bubble-wrap">
+            <div class={cx("msg-bubble", editing.value && "msg-bubble-editing")}>
             {replyRef}
             {editing.value ? (
               <div
@@ -537,6 +535,8 @@ export const MessageRow = component$<MessageRowProps>((props) => {
                 )}
               </div>
             )}
+            </div>
+            {!editing.value && actions}
           </div>
           {attachments}
           {reactions}

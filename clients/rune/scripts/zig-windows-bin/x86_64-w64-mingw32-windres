@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# x86_64-w64-mingw32-windres drop-in backed by `zig rc`.
+set -euo pipefail
+if [ -n "${ZIG:-}" ] && [ -x "$ZIG" ]; then ZIG_BIN="$ZIG"
+elif command -v zig >/dev/null 2>&1; then ZIG_BIN="$(command -v zig)"
+elif [ -x "$HOME/.local/bin/zig" ]; then ZIG_BIN="$HOME/.local/bin/zig"
+else echo "zig-windows-windres: zig not found (set ZIG=/path/to/zig)" >&2; exit 1
+fi
+exec "$ZIG_BIN" rc "$@"

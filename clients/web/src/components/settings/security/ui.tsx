@@ -8,6 +8,7 @@ import {
 import { Icon, type IconName } from "~/components/Icon";
 import { Badge, type BadgeTone } from "~/components/ui/Badge";
 import { Button } from "~/components/ui/Button";
+import { Callout } from "~/components/ui/Callout";
 import { cx } from "~/components/ui/cx";
 import type { SecurityFeedback } from "./types";
 
@@ -127,7 +128,7 @@ export const SecurityRow = component$<{
   </div>
 ));
 
-/** Inline status icon + copy panel; used for explanations and preview hints. */
+/** Inline status panel; used for explanations and preview hints. */
 export const SecurityNote = component$<{
   tone?: "info" | "warning" | "danger" | "muted";
   icon?: IconName;
@@ -135,38 +136,26 @@ export const SecurityNote = component$<{
   class?: string;
 }>((props) => {
   const tone = props.tone ?? "info";
-  const tones: Record<NonNullable<typeof props.tone>, string> = {
-    info: "border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-secondary)]",
-    warning:
-      "border-[var(--warning)] bg-[var(--warning-soft)] text-[var(--warning)]",
-    danger:
-      "border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--danger)]",
-    muted:
-      "border-[var(--border-subtle)] bg-[var(--surface-inset)] text-[var(--text-tertiary)]",
-  };
   const icons: Record<NonNullable<typeof props.tone>, IconName> = {
     info: "info",
     warning: "alert-circle",
     danger: "alert-circle",
     muted: "info",
   };
+  const calloutTone =
+    tone === "warning" ? "warning" : tone === "danger" ? "danger" : "neutral";
   return (
-    <div
+    <Callout
+      tone={calloutTone}
+      icon={props.icon ?? icons[tone]}
       class={cx(
-        "flex items-start gap-2 rounded-[var(--radius-md)] border px-3 py-2.5 text-[12px] leading-relaxed",
-        tones[tone],
+        "gap-2 px-3 py-2.5 text-[12px]",
+        tone === "muted" && "text-[var(--text-tertiary)]",
         props.class,
       )}
     >
-      <Icon
-        name={props.icon ?? icons[tone]}
-        size={14}
-        class="mt-0.5 shrink-0"
-      />
-      <div class="min-w-0">
-        <Slot />
-      </div>
-    </div>
+      <Slot />
+    </Callout>
   );
 });
 

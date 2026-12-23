@@ -327,6 +327,10 @@ export function createRemoteRealtime(
   const roomChannel = (roomId: string) => `room:${roomId}`;
   const projectChannel = (projectId: string) => `project:${projectId}`;
 
+  // WHY one grant bundle with a skew window: avoids a token round-trip for
+  // every 100ms reconnect attempt, while refreshing before expiry so a network
+  // hiccup does not leave the client with an already-expired Centrifugo token.
+  // The in-flight promise single-flights concurrent subscription refreshes.
   const ensureGrant = async (
     neededRooms: string[],
     neededProjects: string[] = projects,

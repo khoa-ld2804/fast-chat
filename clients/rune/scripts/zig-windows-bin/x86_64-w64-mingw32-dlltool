@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# x86_64-w64-mingw32-dlltool drop-in backed by `zig dlltool`.
+# rustc invokes dlltool for `#[link(kind = "raw-dylib")]` on *-windows-gnu.
+set -euo pipefail
+if [ -n "${ZIG:-}" ] && [ -x "$ZIG" ]; then ZIG_BIN="$ZIG"
+elif command -v zig >/dev/null 2>&1; then ZIG_BIN="$(command -v zig)"
+elif [ -x "$HOME/.local/bin/zig" ]; then ZIG_BIN="$HOME/.local/bin/zig"
+else echo "zig-windows-dlltool: zig not found (set ZIG=/path/to/zig)" >&2; exit 1
+fi
+exec "$ZIG_BIN" dlltool "$@"

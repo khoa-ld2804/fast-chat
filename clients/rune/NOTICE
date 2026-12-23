@@ -1,0 +1,52 @@
+# Third-Party Notices
+
+Fast Chat native client (`chat-rune`) is distributed under the MIT License
+(see `LICENSE`). It embeds or derives from the third-party works below.
+
+## Bundled fonts
+
+The following typefaces are embedded in the binary (`src/lib.rs`, `assets/fonts/`)
+and licensed under the SIL Open Font License, Version 1.1. Full license texts
+ship in `assets/fonts/` and are installed as `licenses/` resources.
+
+- **Bricolage Grotesque** — Copyright 2022 The Bricolage Grotesque Project
+  Authors (https://github.com/ateliertriay/bricolage). `OFL-BricolageGrotesque.txt`
+- **Geist** and **Geist Mono** — Copyright 2024 The Geist Project Authors
+  (https://github.com/vercel/geist-font). `OFL-Geist.txt`
+- **Caveat** — Copyright 2014 The Caveat Project Authors
+  (https://github.com/googlefonts/caveat). `OFL-Caveat.txt`
+- **Patrick Hand** — Copyright (c) 2010-2012 Patrick Wagesreiter
+  (mail@patrickwagesreiter.at). `OFL-PatrickHand.txt`
+
+## Icons
+
+UI line-icon paths in `crates/chat-ui/src/icons.rs` mirror the Lucide icon set
+(https://lucide.dev), derived from Feather. They are used under the ISC
+License:
+
+```text
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part
+of Feather (MIT). All other copyright (c) for Lucide are held by Lucide
+Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
+
+## Rune
+
+The client is built on Rune (https://github.com/anomalyco/rune), pinned to git
+revision `1b5291f3165a121b4a034940a6adf8142fccbda8` and distributed under the
+MIT License. Rune's own `LICENSE` and `THIRD_PARTY_NOTICES.md` cover its
+embedded dependencies.

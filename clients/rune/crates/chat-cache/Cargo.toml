@@ -1,0 +1,17 @@
+[package]
+name = "chat-cache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Bounded local disk cache (redb) and compact ring buffers for Fast Chat native cold rooms"
+
+[dependencies]
+chat-proto.workspace = true
+prost.workspace = true
+redb = { version = "5.0.1", default-features = false, features = ["std"] }
+thiserror.workspace = true
+
+[[bench]]
+name = "cache_bench"
+harness = false

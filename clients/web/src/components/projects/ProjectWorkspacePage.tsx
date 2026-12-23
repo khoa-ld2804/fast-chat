@@ -10,6 +10,7 @@ import {
 } from "@qwik.dev/core";
 import { useLocation } from "@qwik.dev/router";
 import { Icon } from "~/components/Icon";
+import { Callout } from "~/components/ui/Callout";
 import { Toast } from "~/components/ui/Toast";
 import type { TaskFilter } from "~/core/projects/selectors.ts";
 import { parseProjectQuery, filterTasks, localDateIso } from "~/core/projects/selectors.ts";
@@ -488,12 +489,13 @@ export const ProjectWorkspacePage = component$<ProjectWorkspacePageProps>((props
           </div>
         </div>
         {snap.error ? (
-          <div
+          <Callout
+            tone="danger"
             role="alert"
-            class="fixed right-4 bottom-4 z-50 max-w-[360px] rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-1)] px-3 py-2.5 text-[12.5px] text-[var(--text-primary)] shadow-[var(--shadow-2)]"
+            class="fixed right-4 bottom-4 z-50 max-w-[360px] shadow-[var(--shadow-2)]"
           >
             {errorCopy(snap.error)}
-          </div>
+          </Callout>
         ) : null}
       </div>
     );

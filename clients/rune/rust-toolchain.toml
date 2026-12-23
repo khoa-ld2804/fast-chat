@@ -1,0 +1,4 @@
+[toolchain]
+# Matches Rune's pinned toolchain (workspace rust-version 1.92 is the MSRV floor).
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]

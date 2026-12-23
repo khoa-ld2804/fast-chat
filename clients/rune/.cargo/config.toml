@@ -1,0 +1,29 @@
+# Android release size flags for the aarch64 native library (chat-rune APK).
+# - ICF folds identical functions/data; gc-sections drops unreachable sections.
+# - Android packed relocations (API 23+, minSdk 26) shrink .rela.dyn.
+# - panic=abort in release means Rust never unwinds, so omit .eh_frame tables.
+[target.aarch64-linux-android]
+rustflags = [
+    "-C", "force-unwind-tables=no",
+    "-C", "link-arg=-Wl,--gc-sections",
+    "-C", "link-arg=-Wl,--icf=all",
+    "-C", "link-arg=-Wl,--pack-dyn-relocs=android",
+    "-C", "link-arg=-Wl,--build-id=none",
+]
+
+# Cross-compiling the Windows desktop binary from Linux/macOS uses Zig's bundled
+# MinGW-w64 headers/CRT + lld-link (see scripts/zig-windows-linker.sh and
+# README "Windows" build notes). Add scripts/zig-windows-bin to PATH for the
+# x86_64-w64-mingw32-{gcc,ar,dlltool,windres} shims. Windows CI uses MSVC.
+[target.x86_64-pc-windows-gnu]
+linker = "scripts/zig-windows-linker.sh"
+
+[env]
+CC_x86_64_pc_windows_gnu = { value = "scripts/zig-windows-cc.sh", relative = true }
+AR_x86_64_pc_windows_gnu = { value = "scripts/zig-windows-bin/x86_64-w64-mingw32-ar", relative = true }
+
+# Linux x86_64 desktop: bundled ld.lld (via GCC driver) with safe ICF + GC
+# sections trims resident code pages under the 40 MB RSS memory gate.
+[target.x86_64-unknown-linux-gnu]
+linker = "scripts/gcc-lld-link"
+rustflags = ["-C", "link-arg=-Wl,--icf=all", "-C", "link-arg=-Wl,--gc-sections", "-C", "llvm-args=--enable-machine-outliner=always"]

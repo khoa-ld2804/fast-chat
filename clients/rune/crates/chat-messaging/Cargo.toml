@@ -1,0 +1,20 @@
+[package]
+name = "chat-messaging"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chat-core.workspace = true
+chat-platform.workspace = true
+chat-ui.workspace = true
+chat-markdown.workspace = true
+prost-types.workspace = true
+rune.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio = { workspace = true, features = ["io-util", "fs"] }
+tonic.workspace = true
+url.workspace = true
+uuid.workspace = true
+webpki-roots = "1"

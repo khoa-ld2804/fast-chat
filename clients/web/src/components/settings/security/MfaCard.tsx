@@ -2,6 +2,7 @@ import { component$, useComputed$ } from "@qwik.dev/core";
 import { CopyButton } from "~/components/auth/shared";
 import { Icon } from "~/components/Icon";
 import { Button } from "~/components/ui/Button";
+import { Checkbox } from "~/components/ui/Checkbox";
 import { groupSecret } from "~/core/auth/base32";
 import { formatCountdown } from "~/core/auth/labels";
 import { encodeQr, qrSvgPath } from "~/core/auth/qr";
@@ -145,22 +146,16 @@ export const MfaCard = component$<MfaCardProps>((props) => {
               class="h-7 text-[11.5px]"
             />
           </div>
-          <label class="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5 text-[12.5px] leading-snug text-[var(--text-primary)]">
-            <input
-              type="checkbox"
-              checked={totp.recoveryAck}
-              class="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
-              onChange$={(event) =>
-                handlers.onRecoveryAck$(
-                  (event.target as HTMLInputElement).checked,
-                )
-              }
-            />
+          <Checkbox
+            checked={totp.recoveryAck}
+            onChange$={(next) => handlers.onRecoveryAck$(next)}
+            class="flex w-full cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--surface-inset)] px-3 py-2.5 text-[12.5px] leading-snug text-[var(--text-primary)]"
+          >
             <span>
               I’ve saved these codes somewhere safe and understand they won’t be
               shown again.
             </span>
-          </label>
+          </Checkbox>
           <div class="flex justify-end">
             <Button
               type="button"

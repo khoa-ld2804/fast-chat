@@ -106,6 +106,16 @@ func TestRecoveryCodeFormatAndHash(t *testing.T) {
 	}
 }
 
+func TestDefaultAppearanceIsNotebookLight(t *testing.T) {
+	a := defaultAppearance()
+	if a.Palette != "notebook" || a.ThemeMode != "light" {
+		t.Fatalf("defaultAppearance = %s/%s, want notebook/light", a.Palette, a.ThemeMode)
+	}
+	if err := validateAppearance(a); err != nil {
+		t.Fatalf("default appearance invalid: %v", err)
+	}
+}
+
 func TestValidateAppearance(t *testing.T) {
 	base := func() *chatv1.AppearancePreferences {
 		return &chatv1.AppearancePreferences{

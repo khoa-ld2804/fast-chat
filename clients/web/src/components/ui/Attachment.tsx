@@ -1,5 +1,6 @@
 import { component$, type QRL } from "@qwik.dev/core";
 import { Icon } from "~/components/Icon";
+import { ProgressBar } from "./ProgressBar";
 import { cx } from "./cx";
 
 type IconName = Parameters<typeof Icon>[0]["name"];
@@ -144,12 +145,13 @@ export const Attachment = component$<AttachmentProps>((props) => {
         </p>
         {state === "uploading" ? (
           <>
-            <div class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
-              <div
-                class="h-full rounded-full bg-[var(--accent)]"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+            <ProgressBar
+              value={progress}
+              size="md"
+              track="muted"
+              label={`Uploading ${props.name}`}
+              class="mt-1.5"
+            />
             <p class="mt-1 font-mono text-[10.5px] tabular-nums text-[var(--text-tertiary)]">
               Uploading {progress}%
             </p>

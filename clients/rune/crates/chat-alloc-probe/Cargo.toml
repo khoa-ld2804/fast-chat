@@ -1,0 +1,9 @@
+[package]
+name = "chat-alloc-probe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Opt-in exact allocation counters used by FASTCHAT_ALLOC_TRACE"
+
+[dependencies]

@@ -5,6 +5,7 @@ import { Badge, CountBadge } from "./Badge";
 import { Button } from "./Button";
 import { Card, CardHeader } from "./Card";
 import { EmptyState } from "./EmptyState";
+import { ProgressBar } from "./ProgressBar";
 import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
 import { cx } from "./cx";
@@ -214,9 +215,13 @@ export const LabData = component$<LabDataProps>((props) => {
               <p class="mt-3 font-display text-[24px] leading-none font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
                 1.8 GB
               </p>
-              <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-3)]">
-                <div class="h-1.5 w-[36%] rounded-full bg-[var(--accent)]" />
-              </div>
+              <ProgressBar
+                value={36}
+                size="lg"
+                track="muted"
+                label="36% of the 5 GB plan"
+                class="mt-3"
+              />
               <p class="mt-1.5 text-[11.5px] text-[var(--text-tertiary)]">36% of the 5 GB plan</p>
             </Card>
           </div>

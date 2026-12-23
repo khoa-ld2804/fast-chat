@@ -37,6 +37,16 @@ const (
 	// ultra-common terms (tens of millions of matches) keep search snappy by
 	// bounding the client wait and falling back to an unranked matching
 	// window while the exact ranked result finishes into the short cache.
+	//
+	// WHY not just cancel the slow query: ParadeDB's TopK scan does not stop
+	// promptly on PostgreSQL query cancellation, so waiting on it still blocks
+	// the request for hundreds of ms. Detaching the scan, returning a bounded
+	// window after the short budget, and warming the cache lets normal queries
+	// stay exact while common terms stay responsive.
+	//
+	// WHY the cache key includes caller + sorted joined room IDs + query +
+	// limit + offset: room membership changes must not reuse another
+	// visibility scope's hits, and offset/limit pages are independent.
 	rankedSearchBudget = 100 * time.Millisecond
 	rankedCacheTTL     = 10 * time.Second
 	rankedCacheMax     = 256
@@ -228,6 +238,8 @@ func (s *Service) rankedHits(
 	err := s.st.BunDB().RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Keep the background exact scan to a couple of cores so a slow
 		// ultra-common query cannot starve live searches or the HTTP worker.
+		// WHY a transaction: SET LOCAL scopes the worker cap to this one query
+		// instead of mutating the pooled connection's session settings.
 		if _, err := tx.ExecContext(ctx, "SET LOCAL max_parallel_workers_per_gather = 2"); err != nil {
 			return err
 		}
@@ -317,6 +329,9 @@ func (s *Service) startRankedSearch(
 
 // unrankedHits returns a bounded matching window without ordering the entire
 // match set, then computes BM25 scores only for the selected page rows.
+// WHY compute scores for the page only: BM25 ranking is the expensive part;
+// once a bounded matching window is chosen, scoring its 26 rows is cheap and
+// keeps the API response's score field meaningful without rescanning 100m docs.
 func (s *Service) unrankedHits(
 	ctx context.Context,
 	query string,
@@ -327,6 +342,12 @@ func (s *Service) unrankedHits(
 	// room term-set pushdown, then enforce room visibility in app code (still
 	// page-safe: no unjoined room data leaves this method). If the caller's
 	// joined rooms are sparse in this window, fall back to the filtered scan.
+	//
+	// WHY: a caller in hundreds of rooms creates a huge Tantivy term-set
+	// filter, which is costly even when only a page of hits is needed. The
+	// unfiltered window is tiny; application filtering stays authoritative
+	// because no message or room ID is returned before the room allow-list
+	// check. BM25 scores are computed only for the final page IDs.
 	candidateLimit := max(256, (offset+limit)*4)
 	candidateLimit = min(candidateLimit, 4096)
 	type candidateRow struct {

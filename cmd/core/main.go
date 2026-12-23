@@ -24,10 +24,8 @@ import (
 	"example.com/chat/internal/docs"
 	"example.com/chat/internal/forum"
 	"example.com/chat/internal/httpx"
-	"example.com/chat/internal/projects"
 	"example.com/chat/internal/ratelimit"
 	"example.com/chat/internal/realtime"
-	"example.com/chat/internal/search"
 	"example.com/chat/internal/seed"
 	"example.com/chat/internal/store"
 	"example.com/chat/internal/workspace"
@@ -91,21 +89,24 @@ func run() error {
 	roomSvc := chat.NewRoomService(st)
 	workspaceSvc := workspace.NewService(st)
 	messageSvc := chat.NewMessageService(st, pub)
-	searchSvc := search.NewService(st, messageSvc)
-	searchSvc.SetPMEnabled(cfg.PMEnabled)
-
-	// Warm the BM25 indexes into shared_buffers after startup so the first
-	// searches do not pay cold index reads.
-	go func() {
-		started := time.Now()
-		if err := st.PrewarmBM25(ctx); err != nil {
-			if ctx.Err() == nil {
-				logger.Warn("bm25 prewarm failed", "error", err)
-			}
-			return
-		}
-		logger.Info("bm25 indexes prewarmed", "duration_ms", time.Since(started).Milliseconds())
-	}()
+	// NOTE: the three feature flows at the end of this file are intentionally
+	// commented out (not deleted) while the repo is used for the learning
+	// rewrite; the old implementation stays in git history (commit dfa6d8e).
+	// REWRITE FLOW 2 (search): disabled in repo dev code; keep old code as reference.
+	// searchSvc := search.NewService(st, messageSvc)
+	// searchSvc.SetPMEnabled(cfg.PMEnabled)
+	// // Warm the BM25 indexes into shared_buffers after startup so the first
+	// // searches do not pay cold index reads.
+	// go func() {
+	// 	started := time.Now()
+	// 	if err := st.PrewarmBM25(ctx); err != nil {
+	// 		if ctx.Err() == nil {
+	// 			logger.Warn("bm25 prewarm failed", "error", err)
+	// 		}
+	// 		return
+	// 	}
+	// 	logger.Info("bm25 indexes prewarmed", "duration_ms", time.Since(started).Milliseconds())
+	// }()
 	pushSvc := chat.NewPushService(st)
 	forumSvc := forum.NewService(st, pub)
 	docSvc := docs.NewService(st, pub)
@@ -118,21 +119,23 @@ func run() error {
 		logger.Warn("attachments bucket not ready; uploads will fail until S3 is reachable", "error", err)
 	}
 	cancelBucket()
-	pmSvc := projects.NewService(st, projects.Options{
-		Publisher:       pub,
-		PresignDownload: attachSvc.PresignGet,
-		PMEnabled:       cfg.PMEnabled,
-	})
-	rtSvc := realtime.NewService(pub, func(ctx context.Context) (string, bool) {
-		p, ok := auth.PrincipalFromContext(ctx)
-		return p.UserID, ok
-	}, st, realtime.TokenConfig{
-		WSURL:         cfg.CentrifugoWSURL,
-		TokenSecret:   cfg.CentrifugoClientTokenHMACSecret,
-		TokenTTL:      cfg.CentrifugoTokenTTL,
-		PMEnabled:     cfg.PMEnabled,
-		ProjectAccess: pmSvc.FilterViewable,
-	})
+	// REWRITE FLOW 3 (project management): disabled in repo dev code; keep old code as reference.
+	// pmSvc := projects.NewService(st, projects.Options{
+	// 	Publisher:       pub,
+	// 	PresignDownload: attachSvc.PresignGet,
+	// 	PMEnabled:       cfg.PMEnabled,
+	// })
+	// REWRITE FLOW 1 (realtime): disabled in repo dev code; keep old code as reference.
+	// rtSvc := realtime.NewService(pub, func(ctx context.Context) (string, bool) {
+	// 	p, ok := auth.PrincipalFromContext(ctx)
+	// 	return p.UserID, ok
+	// }, st, realtime.TokenConfig{
+	// 	WSURL:         cfg.CentrifugoWSURL,
+	// 	TokenSecret:   cfg.CentrifugoClientTokenHMACSecret,
+	// 	TokenTTL:      cfg.CentrifugoTokenTTL,
+	// 	PMEnabled:     cfg.PMEnabled,
+	// 	ProjectAccess: pmSvc.FilterViewable,
+	// })
 
 	handlerOpts := []connect.HandlerOption{connect.WithInterceptors(
 		authenticator.Interceptor(),
@@ -148,13 +151,16 @@ func run() error {
 			mux.Handle(chatv1connect.NewRoomServiceHandler(roomSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewWorkspaceServiceHandler(workspaceSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewMessageServiceHandler(messageSvc, handlerOpts...))
-			mux.Handle(chatv1connect.NewSearchServiceHandler(searchSvc, handlerOpts...))
+			// REWRITE FLOW 2 (search): uncomment after reimplementing.
+			// mux.Handle(chatv1connect.NewSearchServiceHandler(searchSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewForumServiceHandler(forumSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewDocumentServiceHandler(docSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewAttachmentServiceHandler(attachSvc, handlerOpts...))
-			mux.Handle(chatv1connect.NewRealtimeServiceHandler(rtSvc, handlerOpts...))
+			// REWRITE FLOW 1 (realtime): uncomment after reimplementing.
+			// mux.Handle(chatv1connect.NewRealtimeServiceHandler(rtSvc, handlerOpts...))
 			mux.Handle(chatv1connect.NewPushServiceHandler(pushSvc, handlerOpts...))
-			mux.Handle(chatv1connect.NewProjectServiceHandler(pmSvc, handlerOpts...))
+			// REWRITE FLOW 3 (project management): uncomment after reimplementing.
+			// mux.Handle(chatv1connect.NewProjectServiceHandler(pmSvc, handlerOpts...))
 		},
 	})
 

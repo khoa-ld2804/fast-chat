@@ -51,12 +51,11 @@ import {
   buildListGroups,
   groupNotificationsByDay,
   unreadByProject,
-  type ProjectSection,
   type Task,
   type TaskComment,
-  type ProjectView,
 } from "../index.ts";
 import type { Notification } from "../types.ts";
+import { makeView, section, task } from "./support/projects-fixtures.ts";
 
 /* ---------------- RBAC ---------------- */
 
@@ -218,42 +217,6 @@ test("rank: rebalance preserves order", () => {
 });
 
 /* ---------------- move ---------------- */
-
-function section(id: string, kind: ProjectSection["kind"], rank: string): ProjectSection {
-  return {
-    id,
-    projectId: "p1",
-    name: id,
-    kind,
-    rank,
-    version: 1,
-    createdAt: "2026-12-19T00:00:00.000Z",
-    updatedAt: "2026-12-19T00:00:00.000Z",
-  };
-}
-
-function task(id: string, sectionId: string, rank: string, overrides: Partial<Task> = {}): Task {
-  return {
-    id,
-    projectId: "p1",
-    sectionId,
-    number: 1,
-    title: id,
-    descriptionMarkdown: "",
-    assigneeId: null,
-    priority: "none",
-    dueDate: null,
-    labelIds: [],
-    createdBy: "alex",
-    completedAt: null,
-    rank,
-    version: 1,
-    createdAt: "2026-12-19T00:00:00.000Z",
-    updatedAt: "2026-12-19T00:00:00.000Z",
-    deletedAt: null,
-    ...overrides,
-  };
-}
 
 test("move: task move derives completion from target section kind", () => {
   const sections = [section("s1", "todo", "V"), section("s2", "done", "W")];
@@ -452,31 +415,6 @@ test("selectors: query <-> filter url round-trip", () => {
 });
 
 /* ---------------- events/sequencer ---------------- */
-
-function makeView(): ProjectView {
-  return {
-    project: {
-      id: "p1",
-      workspaceId: "chat",
-      key: "OPS",
-      name: "Ops",
-      descriptionMarkdown: "",
-      visibility: "workspace",
-      leadId: "alex",
-      status: "active",
-      version: 1,
-      activitySeq: 0,
-      createdBy: "alex",
-      createdAt: "2026-12-19T00:00:00.000Z",
-      updatedAt: "2026-12-19T00:00:00.000Z",
-    },
-    callerPermissions: permissionsFor({ visibility: "workspace", role: "lead", isWorkspaceMember: true }),
-    sections: [section("s1", "todo", "V")],
-    labels: [],
-    members: [],
-    activitySeq: 0,
-  };
-}
 
 test("events: sequencer orders contiguous seq, buffers gaps, ignores duplicates", () => {
   const seq = new ProjectEventSequencer("p1", 0);

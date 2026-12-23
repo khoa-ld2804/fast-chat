@@ -1,0 +1,19 @@
+[package]
+name = "chat-projects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+chat-core.workspace = true
+chat-ui.workspace = true
+rune.workspace = true
+prost-types.workspace = true
+tonic.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+chat-proto.workspace = true
+tonic = { workspace = true, features = ["router"] }
